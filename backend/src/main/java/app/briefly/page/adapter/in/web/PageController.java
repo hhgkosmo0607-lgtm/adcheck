@@ -1,0 +1,140 @@
+package app.briefly.page.adapter.in.web;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import app.briefly.page.adapter.in.web.PageViews.PageBlock;
+import app.briefly.page.adapter.in.web.PageViews.PageCreated;
+import app.briefly.page.adapter.in.web.PageViews.PageDropped;
+import app.briefly.page.adapter.in.web.PageViews.PageExported;
+import app.briefly.page.adapter.in.web.PageViews.PageFact;
+import app.briefly.page.adapter.in.web.PageViews.PageFinding;
+import app.briefly.page.adapter.in.web.PageViews.PageReportView;
+import app.briefly.page.adapter.in.web.PageViews.PageSection;
+import app.briefly.page.adapter.in.web.PageViews.PageSummary;
+import app.briefly.page.adapter.in.web.PageViews.PageView;
+import app.briefly.page.application.EditPage;
+import app.briefly.page.application.PageQueries;
+import app.briefly.page.application.PageRequests;
+import app.briefly.page.domain.Page;
+import app.briefly.page.domain.PageKind;
+import app.briefly.page.domain.PageOptions;
+import app.briefly.platform.storage.SignedUrls;
+import app.briefly.shared.domain.UserId;
+
+/** 블로그 글·상세페이지 API. 남의 글·제품은 404다. */
+@RestController
+public class PageController {
+
+	/** 화면에 보여 줄 이미지 주소의 수명 (카드 이미지와 같다) */
+	private static final Duration VIEW_TTL = Duration.ofHours(1);
+	/** 내보낸 HTML에 넣는 사진 주소의 수명. 쇼핑몰에 붙여 두고 쓰므로 길게 잡는다 */
+	private static final Duration EXPORT_TTL = Duration.ofDays(365);
+
+	private final PageRequests requests;
+	private final PageQueries queries;
+	private final EditPage editor;
+	private final SignedUrls signedUrls;
+
+	public PageController(PageRequests requests, PageQueries queries, EditPage editor, SignedUrls signedUrls) {
+		this.requests = requests;
+		this.queries = queries;
+		this.editor = editor;
+		this.signedUrls = signedUrls;
+	}
+
+	/**
+	 * @param includePrice 가격을 글에 넣을지 (비우면 넣는다)
+	 * @param mustInclude  꼭 넣을 내용 (선택)
+	 * @param tone         말투 메모 (선택)
+	 */
+	public record CreatePage(@NotNull PageKind kind, Boolean includePrice, @Size(max = 500) String mustInclude,
+			@Size(max = 200) String tone) {
+	}
+
+	/**
+	 * @param text   고친 글 (지울 때는 비운다)
+	 * @param remove true면 블록을 지운다
+	 */
+	public record EditBlock(@NotNull @Min(0) Integer sectionIndex, @NotNull @Min(0) Integer blockIndex,
+			@Size(max = 2000) String text, Boolean remove) {
+	}
+
+	@PostMapping("/api/products/{productId}/pages")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	PageCreated create(UserId user, @PathVariable UUID productId, @Valid @RequestBody CreatePage body) {
+		var options = new PageOptions(body.includePrice() == null || body.includePrice(), body.mustInclude(), body.tone());
+		return new PageCreated(requests.create(user, productId, body.kind(), options));
+	}
+
+	@GetMapping("/api/products/{productId}/pages")
+	List<PageSummary> list(UserId user, @PathVariable UUID productId) {
+		return queries.list(user, productId).stream()
+				.map(p -> new PageSummary(p.id(), p.kind(), p.status(), p.title(), p.exportable(), p.createdAt())).toList();
+	}
+
+	@GetMapping("/api/pages/{id}")
+	PageView get(UserId user, @PathVariable UUID id) {
+		return view(queries.get(user, id));
+	}
+
+	/** 블록 하나를 고치거나 지운다. 규칙 검수를 다시 돌린 결과를 돌려준다 (상세페이지는 이미지도 다시 그린다) */
+	@PatchMapping("/api/pages/{id}/blocks")
+	PageView edit(UserId user, @PathVariable UUID id, @Valid @RequestBody EditBlock body) {
+		Page edited = editor.edit(user, id, body.sectionIndex(), body.blockIndex(), body.text(), Boolean.TRUE.equals(body.remove()));
+		return view(queries.detail(user, edited));
+	}
+
+	/** 실패한 글을 다시 만든다 */
+	@PostMapping("/api/pages/{id}/retry")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	PageCreated retry(UserId user, @PathVariable UUID id) {
+		return new PageCreated(requests.retry(user, id));
+	}
+
+	/** @param format md 또는 html. 검수를 통과하지 못한 글은 409 */
+	@GetMapping("/api/pages/{id}/export")
+	PageExported export(UserId user, @PathVariable UUID id, @RequestParam(defaultValue = "md") String format) {
+		var exported = queries.export(user, id, format, path -> signedUrls.publicUrl(path, EXPORT_TTL));
+		return new PageExported(exported.format(), exported.content());
+	}
+
+	@DeleteMapping("/api/pages/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void delete(UserId user, @PathVariable UUID id) {
+		requests.delete(user, id);
+	}
+
+	private PageView view(PageQueries.Detail detail) {
+		Page page = detail.page();
+		var sections = page.draft().sections().stream().map(s -> {
+			String path = s.photoId() == null ? null : detail.photoPaths().get(s.photoId());
+			return new PageSection(s.kind(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL),
+					s.blocks().stream().map(b -> new PageBlock(b.type(), b.text(), b.factIds())).toList());
+		}).toList();
+		var findings = page.report().findings().stream().map(f -> new PageFinding(f.rule(), f.severity(), f.sectionIndex(),
+				f.blockIndex(), f.found(), f.suggest(), f.message())).toList();
+		return new PageView(page.id(), page.productId(), page.kind(), page.locale(), page.status(),
+				page.stage() == null ? null : page.stage().label(), page.title(), sections,
+				new PageReportView(page.report().passed(), findings),
+				page.dropped().stream().map(d -> new PageDropped(d.text(), d.reason())).toList(),
+				detail.facts().stream().map(f -> new PageFact(f.code(), f.content(), f.evidence())).toList(),
+				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error());
+	}
+}

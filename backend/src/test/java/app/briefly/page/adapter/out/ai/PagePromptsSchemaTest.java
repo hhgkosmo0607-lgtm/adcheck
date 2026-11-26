@@ -1,0 +1,43 @@
+package app.briefly.page.adapter.out.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import app.briefly.page.domain.PageDraft;
+import app.briefly.page.domain.PageKind;
+import app.briefly.page.domain.PageOptions;
+import app.briefly.shared.domain.ai.Stage;
+import app.briefly.support.Samples;
+
+/** 글 쓰기·고치기·의미 검수 호출은 답의 모양(JSON 스키마)을 함께 넘긴다. 모양은 지시문의 "출력"과 같다. */
+class PagePromptsSchemaTest {
+	final PagePrompts prompts = new PagePrompts();
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void writeRepairAndReviewCallsCarryTheirSchema() {
+		var write = prompts.write(PageKind.BLOG, Samples.ctx(), new PageOptions(true, null, null));
+		var draft = new PageDraft("제목", List.of());
+		var repair = prompts.repair(Samples.ctx(), draft, List.of());
+		var review = prompts.review(Samples.ctx(), draft);
+
+		assertThat(write.stage()).isEqualTo(Stage.COPY);
+		assertThat(write.json()).isTrue();
+		assertThat(write.schema().name()).isEqualTo("page_write");
+		var top = (Map<String, Object>) write.schema().schema().get("properties");
+		assertThat(top.keySet()).containsExactly("plan", "title", "sections");
+		assertThat(write.schema().schema().get("additionalProperties")).isEqualTo(false);
+		assertThat((List<String>) write.schema().schema().get("required")).containsExactly("plan", "title", "sections");
+		assertThat(prompts.write(PageKind.DETAIL, Samples.ctx(), new PageOptions(true, null, null)).schema()).isEqualTo(write.schema());
+
+		assertThat(repair.schema().name()).isEqualTo("page_repair");
+		assertThat(((Map<String, Object>) repair.schema().schema().get("properties")).keySet()).containsExactly("blocks");
+		assertThat(review.stage()).isEqualTo(Stage.REVIEW);
+		assertThat(review.schema().name()).isEqualTo("page_review");
+		assertThat(((Map<String, Object>) review.schema().schema().get("properties")).keySet()).containsExactly("findings");
+	}
+}

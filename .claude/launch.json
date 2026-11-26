@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-fake",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381'"
+      ],
+      "port": 8091
+    },
+    {
+      "name": "web-fake",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd web && NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= NEXT_PUBLIC_API_URL=http://localhost:8091 npx next dev --webpack -p 3011"
+      ],
+      "port": 3011
+    }
+  ]
+}

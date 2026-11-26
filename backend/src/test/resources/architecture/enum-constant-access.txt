@@ -1,0 +1,139 @@
+# 업무 enum -> 그 상수를 직접 고르는 클래스. EnumSpreadTest가 읽는다.
+# 새 줄이 생기면 먼저 enum 메서드·정책 객체로 모을 수 있는지 본다. 그 자리가 맞으면 줄을 더한다.
+# 장르·방향·틀·카드 역할은 ObjectDesignTest의 허용 목록이 따로 본다.
+account.domain.Kind -> account.adapter.in.web.ConsentController
+ad.domain.AdRequest$Phase -> ad.adapter.in.web.RequestController
+ad.domain.AdRequest$Phase -> ad.application.request.AnswerQuestions
+ad.domain.AdRequest$Phase -> ad.application.request.CreateAd
+ad.domain.AdRequest$Phase -> ad.application.request.Regenerate
+ad.domain.AdRequest$Phase -> ad.application.request.SubmitAd
+ad.domain.AdSubject$Mode -> ad.adapter.out.ai.AdContextText
+ad.domain.AdSubject$Mode -> ad.application.port.CatalogReader
+ad.domain.AdSubject$Mode -> ad.application.query.AdQueries
+ad.domain.AdSubject$Mode -> ad.domain.CardCount
+ad.domain.AdSubject$Mode -> ad.domain.brief.BriefAssembly
+ad.domain.AdSubject$Mode -> ad.domain.brief.BriefResolver
+ad.domain.AdSubject$Mode -> ad.domain.check.CopyValidator
+ad.domain.AdSubject$Mode -> ad.domain.check.FallbackFacts
+ad.domain.AdSubject$Mode -> ad.domain.context.AdMaterials
+ad.domain.AdSubject$Mode -> ad.domain.context.CreativeMaterials
+ad.domain.BriefField -> ad.application.request.AnswerQuestions
+ad.domain.BriefField -> ad.domain.brief.BriefResolver
+ad.domain.Content$Origin -> ad.adapter.out.persistence.ContentRepository
+ad.domain.Content$Origin -> ad.application.content.EditCopy
+ad.domain.Content$Origin -> ad.application.content.RestoreVersion
+ad.domain.Content$Origin -> ad.application.content.RewriteCard
+ad.domain.Content$Origin -> ad.application.content.SwapPhoto
+ad.domain.CopyNotice$Kind -> ad.domain.CardAdjustment
+ad.domain.CopyNotice$Kind -> ad.domain.check.CopyQuality
+ad.domain.CopyNotice$Kind -> ad.domain.check.FallbackEdits
+ad.domain.CopyNotice$Kind -> ad.domain.check.FallbackNotices
+ad.domain.Goal -> ad.domain.TemplateType
+ad.domain.Goal -> ad.domain.brief.BriefAssembly
+ad.domain.Goal -> ad.domain.brief.BriefResolver
+ad.domain.Goal -> ad.domain.look.CardStyle
+ad.domain.JobStage -> ad.application.generate.GenerateAd
+ad.domain.JobStage -> ad.application.paint.CardMaker
+ad.domain.JobStage -> ad.application.write.CopyAttempt
+ad.domain.JobStage -> ad.application.write.CopyEngine
+ad.domain.JobStage -> publishing.adapter.in.job.PublishJob
+ad.domain.PhotoKind -> ad.domain.AdSubject
+ad.domain.PhotoKind -> ad.domain.CardFlow
+ad.domain.PhotoKind -> ad.domain.MixedFlow
+ad.domain.PhotoKind -> ad.domain.TemplateType
+ad.domain.PhotoKind -> ad.domain.photo.PhotoSelection
+ad.domain.check.CopyRule -> ad.application.write.AutomaticCopyRepair
+ad.domain.check.CopyRule -> ad.application.write.CardRewriter
+ad.domain.check.CopyRule -> ad.application.write.CopyAttempt
+ad.domain.check.CopyRule -> ad.domain.CardFlow
+ad.domain.check.CopyRule -> ad.domain.MixedFlow
+ad.domain.check.CopyRule -> ad.domain.check.CaptionQuality
+ad.domain.check.CopyRule -> ad.domain.check.CopyQuality
+ad.domain.check.CopyRule -> ad.domain.check.CopyValidator
+ad.domain.check.CopyRule -> ad.domain.check.Problem
+ad.domain.check.CopyRule -> ad.domain.check.StyleRules
+ad.domain.check.CopyRule -> ad.domain.context.ComparisonMaterial
+ad.domain.check.CopyRule -> ad.domain.context.CreativeMaterial
+ad.domain.check.CopyRule -> ad.domain.write.SlotRepairPlan
+ad.domain.check.Fallback -> ad.application.write.CopyEngine
+ad.domain.check.Fallback -> ad.domain.check.CopyRule
+ad.domain.check.Fallback -> ad.domain.check.FallbackEdits
+ad.domain.check.Problem$Kind -> ad.adapter.ProblemJson
+ad.domain.check.Problem$Kind -> ad.domain.check.CopyFallback
+ad.domain.check.Problem$Kind -> ad.domain.check.StyleRules
+ad.domain.context.AdBrand$Category -> ad.adapter.out.ai.PromptAssembler
+ad.domain.context.AdBrand$Category -> ad.domain.check.ComplianceProfile
+ad.domain.context.AdPhoto$Kind -> ad.adapter.out.ai.PromptPhotoPicker
+ad.domain.context.AdPhoto$Kind -> ad.application.photo.CardImages
+ad.domain.context.AdPhoto$Kind -> ad.domain.context.AdContext
+ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoAccess
+ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoAdjustment
+ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoSelection
+ad.domain.context.AdPhoto$Kind -> catalog.application.PhotoFocusFiller
+ad.domain.look.CardStyle$Placement -> ad.domain.render.PlacementPolicy
+ad.domain.look.CreativeChoice$Layout -> ad.adapter.out.ai.CreativeChoiceText
+ad.domain.look.CreativeChoice$Layout -> ad.adapter.out.render.CardHtml
+ad.domain.look.CreativeChoice$Preference -> ad.adapter.out.ai.CreativeChoiceText
+ad.domain.render.PhotoPlacement -> ad.adapter.out.render.CardHtml
+ad.domain.render.PhotoPlacement -> ad.adapter.out.render.MixedCardHtml
+ad.domain.render.PhotoPlacement -> ad.adapter.out.render.TemplatePainter
+ad.domain.render.PhotoPlacement -> ad.domain.render.PhotoFit
+ad.domain.render.PhotoPlacement -> ad.domain.render.PlacementPolicy
+ad.domain.render.RenderInput$TextLayout -> ad.adapter.out.ai.CardDesigner
+ad.domain.render.RenderInput$TextLayout -> ad.adapter.out.render.DesignPainter
+ad.domain.render.RenderInput$TextLayout -> ad.domain.render.PlacementPolicy
+catalog.domain.Asset$AnalysisStatus -> catalog.adapter.out.persistence.BrandRepository
+catalog.domain.Asset$Kind -> catalog.adapter.out.ai.PhotoKindSuggester
+catalog.domain.Asset$Kind -> catalog.application.BrandService
+catalog.domain.Asset$Kind -> catalog.application.ManageBrands
+catalog.domain.Asset$Kind -> catalog.domain.PhotoRules
+catalog.domain.Asset$Kind -> catalog.domain.ProductPhotos
+catalog.domain.Brand$Category -> catalog.adapter.out.persistence.BrandRepository
+catalog.domain.Brand$Category -> catalog.application.ManageBrands
+notification.domain.Notice$Type -> notification.application.PushNotifications
+publishing.domain.IgAccount$Nature -> publishing.application.PublishText
+publishing.domain.IgAccount$Status -> publishing.adapter.in.web.InstagramController
+publishing.domain.IgAccount$Status -> publishing.application.PublishHandler
+publishing.domain.Post$Status -> publishing.application.PostStatusForAds
+publishing.domain.Post$Status -> publishing.application.PublishService
+publishing.domain.ReturnTo -> publishing.adapter.in.web.InstagramController
+publishing.domain.ReturnTo -> publishing.adapter.out.persistence.OAuthStateRepository
+publishing.domain.ReturnTo -> publishing.application.InstagramService
+shared.domain.JobKind -> ad.adapter.in.job.GenerateJob
+shared.domain.JobKind -> ad.application.query.AdQueries
+shared.domain.JobKind -> ad.application.request.SubmitAd
+shared.domain.JobKind -> platform.job.JobQueue
+shared.domain.JobKind -> publishing.adapter.in.job.PublishJob
+shared.domain.JobKind -> publishing.application.PublishService
+shared.domain.JobStatus -> ad.application.request.SubmitAd
+shared.domain.PhotoUse -> ad.application.photo.PhotoPlanner
+shared.domain.PhotoUse -> ad.domain.brief.BriefAssembly
+shared.domain.PhotoUse -> ad.domain.look.Look
+shared.domain.TextLayout -> ad.domain.look.Look
+shared.domain.ai.AiUsageEntry$Outcome -> ad.application.content.ContentVersions
+shared.domain.ai.AiUsageEntry$Outcome -> ad.application.generate.GenerateAd
+shared.domain.ai.AiUsageEntry$Outcome -> ad.application.request.CreateAd
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.AdMaterialFinder
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.FactFinder
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.PhotoKindFinder
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.ReviewFinder
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.SpecFinder
+shared.domain.ai.Stage -> ad.adapter.out.ai.AdContextText
+shared.domain.ai.Stage -> ad.adapter.out.ai.PromptAssembler
+shared.domain.ai.Stage -> ad.adapter.out.ai.PromptPhotoPicker
+shared.domain.ai.Stage -> catalog.adapter.out.ai.FactPrompts
+shared.domain.ai.Stage -> catalog.application.AdMaterialFinder
+
+# AI 연결 콜백의 기본 복귀 대상
+account.domain.AiReturnTo -> account.application.AiConnections
+# page 모듈 (블로그 글·상세페이지)
+page.domain.BlockType -> page.domain.Block # 블록의 기본 모양(문단)
+page.domain.PageStage -> page.application.MakePage # 제작 흐름이 진행 단계를 차례로 알린다
+page.domain.Rule -> page.domain.PageRules # 규칙 검수가 규칙마다 결과를 만든다
+page.domain.SectionKind -> page.domain.PageAssembly # 코드가 채우는 구역(상세 정보·구매 안내)을 만든다
+page.domain.Severity -> page.domain.Finding # 검수 결과의 무게를 정하는 생성 메서드
+shared.domain.JobKind -> page.adapter.in.job.PageJob # 글 제작 작업의 처리기
+shared.domain.JobKind -> page.application.PageRequests # 글 제작 작업 등록
+shared.domain.JobStatus -> page.domain.Page # 글의 제작 상태 바꾸기
+shared.domain.ai.AiUsageEntry$Outcome -> page.application.MakePage # 제작 성공·실패의 사용량 기록
+shared.domain.ai.Stage -> page.adapter.out.ai.PagePrompts # 쓰기는 COPY, 의미 검수는 REVIEW 모델

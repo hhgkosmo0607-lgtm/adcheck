@@ -1,0 +1,62 @@
+{
+  "_comment": "시험용 브리프 묶음 (설계서 18장): 가상 브랜드 3개 × 브리프 5개. ./gradlew test -Plive 로 실제 AI에 돌린다.",
+  "brands": [
+    {
+      "key": "ongiro",
+      "name": "온기로", "productName": "온기로 데일리 텀블러 480ml", "price": "29,000원", "salesUrl": "https://example.com/ongiro",
+      "target": "20대 후반 직장인 여성", "tone": {"honorific": true, "emoji": false, "personality": "친근함"},
+      "forbiddenTerms": ["스타벅스", "써모스"], "primaryColor": "#E8A87C",
+      "facts": [
+        {"content": "보온 12시간", "evidence": "자체 시험 결과 (95℃ → 12시간 후 62℃)"},
+        {"content": "무게 280g", "evidence": "실측"},
+        {"content": "식기세척기 사용 가능", "evidence": "제품 설명서"},
+        {"content": "이중 진공 스테인리스 구조", "evidence": "제품 사양서"}
+      ],
+      "briefs": [
+        {"goal": "PURCHASE", "template": "PRODUCT_INTRO", "key": "fact_01", "notes": []},
+        {"goal": "AWARENESS", "template": "PRODUCT_INTRO", "key": "fact_02", "notes": ["출근길 분위기"]},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_01", "notes": []},
+        {"goal": "PURCHASE", "template": "PRODUCT_INTRO", "key": "fact_03", "notes": ["경쟁 제품 언급 금지"]},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_04", "notes": ["겨울 시즌"]}
+      ]
+    },
+    {
+      "key": "sobok",
+      "name": "소복", "productName": "소복 린넨 앞치마", "price": "38,000원", "salesUrl": "https://example.com/sobok",
+      "target": "홈카페·베이킹을 즐기는 30대", "tone": {"honorific": true, "emoji": true, "personality": "차분함"},
+      "forbiddenTerms": [], "primaryColor": "#5B6B4E",
+      "facts": [
+        {"content": "린넨 100%", "evidence": "원단 시험성적서"},
+        {"content": "세탁기 세탁 가능", "evidence": "케어 라벨"},
+        {"content": "주머니 3개", "evidence": "제품 사양"},
+        {"content": "국내 봉제", "evidence": "제조사 확인서"}
+      ],
+      "briefs": [
+        {"goal": "PURCHASE", "template": "PRODUCT_INTRO", "key": "fact_01", "notes": []},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_01", "notes": ["린넨 관리법"]},
+        {"goal": "AWARENESS", "template": "PRODUCT_INTRO", "key": "fact_03", "notes": []},
+        {"goal": "PURCHASE", "template": "PRODUCT_INTRO", "key": "fact_02", "notes": []},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_02", "notes": []}
+      ]
+    },
+    {
+      "key": "deulmaru",
+      "name": "들마루", "productName": "들마루 접이식 캠핑 의자", "price": "59,000원", "salesUrl": null,
+      "target": "주말 캠핑을 다니는 30~40대", "tone": {"honorific": false, "emoji": false, "personality": "발랄함"},
+      "forbiddenTerms": ["헬리녹스"], "primaryColor": "#FFE66D",
+      "facts": [
+        {"content": "무게 1.2kg", "evidence": "실측"},
+        {"content": "최대 하중 120kg", "evidence": "자체 하중 시험"},
+        {"content": "10초 만에 펼치는 구조", "evidence": "사내 시연 측정"},
+        {"content": "생활 방수 원단", "evidence": "원단 사양서"}
+      ],
+      "briefs": [
+        {"goal": "PURCHASE", "template": "PRODUCT_INTRO", "key": "fact_01", "notes": []},
+        {"goal": "EVENT", "template": "PRODUCT_INTRO", "key": "fact_03", "notes": ["봄 캠핑 시즌"]},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_01", "notes": ["캠핑 의자 고르는 기준"]},
+        {"goal": "AWARENESS", "template": "PRODUCT_INTRO", "key": "fact_02", "notes": []},
+        {"goal": "INTEREST", "template": "INFO", "key": "fact_04", "notes": []}
+      ]
+    }
+  ]
+}

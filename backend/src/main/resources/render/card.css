@@ -1,0 +1,442 @@
+/* Briefly 카드 디자인. 칸 크기는 TemplateType의 최대 글자 수에 맞춰 잡았다.
+   배치 규격(카드 크기·여백·띠 높이·글 칸 몫·옆 상자 너비)은 숫자로 쓰지 않는다. 렌더러가 LayoutSpec 값으로 :root에 넣는 변수를 읽는다:
+   --card-w·--card-h(1080×1350, 4:5), --gutter(7%), --band-h·--quiet-band-h(띠), --top/side/mixed/cutout/quiet-panel-min·max(글 칸 몫), --side-box-w */
+@font-face {
+  font-family: "Pretendard";
+  src: url("{{fontUrl}}") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--card-w); height: var(--card-h); overflow: hidden; }
+body {
+  font-family: "Pretendard", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg);
+  color: var(--fg);
+}
+.card { position: relative; width: var(--card-w); height: var(--card-h); overflow: hidden; background: var(--bg); color: var(--fg); }
+/* 사진 없는 카드가 이어질 때 번갈아 쓰는 밝은 톤 */
+.card.light { --bg: var(--light-bg); --fg: var(--light-fg); }
+
+/* 사진을 카드 전체에 까는 카드(.with-photo): 표지·생활 장면(.full-bleed), 사용자가 '사진 위'를 고른 카드(s-*), 구매 안내·혜택 조건(.shade).
+   다른 사진 카드는 아래 .split처럼 사진 칸과 글 칸을 나눈다. 사진은 비율이 달라도 빈 띠 없이 꽉 채워 자른다(cover) */
+.photo { position: absolute; left: 0; top: 0; width: var(--card-w); height: var(--card-h); object-fit: cover; }
+/* 그늘은 구매 안내·혜택 조건 카드에만 (HTML이 그 카드에만 넣는다) */
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.72) 78%); }
+
+.panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 72px 88px 96px; display: flex; flex-direction: column; gap: 28px; }
+.with-photo .panel { top: auto; color: #fff; padding-bottom: 120px; }
+.no-photo .panel { top: 0; justify-content: center; align-items: center; text-align: center; padding: 160px 96px; gap: 40px; }
+.cover.with-photo .panel { top: auto; color: #fff; padding-bottom: 120px; }
+
+.eyebrow { font-size: 34px; font-weight: 700; letter-spacing: .04em; opacity: .75; }
+.footer { position: absolute; left: 96px; right: 96px; bottom: 72px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: .04em; opacity: .55; }
+.title { font-size: 70px; line-height: 1.24; font-weight: 800; letter-spacing: -0.02em; max-height: 174px; overflow: hidden; }
+.no-photo .title { font-size: 84px; max-height: 312px; }
+.cover .title { font-size: 96px; line-height: 1.18; max-height: 340px; }
+.subtitle { font-size: 40px; line-height: 1.45; font-weight: 500; opacity: .9; max-height: 116px; overflow: hidden; }
+.body { font-size: 40px; line-height: 1.5; font-weight: 500; opacity: .92; max-height: 300px; overflow: hidden; }
+.no-photo .body { font-size: 46px; max-height: 420px; }
+
+.cta-box { margin-top: 12px; padding: 36px 40px; border-radius: 28px; background: var(--fg); color: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.cta-box .product { font-size: 38px; font-weight: 700; max-height: 52px; overflow: hidden; }
+.cta-box .price { font-size: 52px; font-weight: 800; }
+.cta-box .link { font-size: 32px; font-weight: 600; opacity: .8; }
+
+.logo { position: absolute; top: 72px; left: 88px; height: 72px; max-width: 320px; object-fit: contain; }
+
+/* 사진 없는 카드 장식: 강조선, 장점·지식 카드의 큰 번호 */
+.no-photo:not(.cover):not(.cta) .panel::before { content: ""; width: 80px; height: 10px; border-radius: 5px; background: var(--fg); opacity: .35; align-self: center; }
+.bignum { position: absolute; right: 48px; bottom: -70px; font-size: 600px; font-weight: 900; line-height: 1; letter-spacing: -0.05em; opacity: .08; pointer-events: none; }
+.light .bignum { opacity: .1; }
+
+/* ===== 레이아웃 변형 (l-*): 칸 크기·글자 수는 그대로, 배치만 바꾼다. 클래스가 없으면 위 기본 배치 ===== */
+
+/* 사진 있음 · 글 위쪽: 글을 위에 (기본은 아래쪽) */
+.with-photo.l-bottom:not(.cover) .panel { top: 0; bottom: auto; justify-content: flex-start; padding: 170px 88px 56px; }
+
+/* 사진 없음: 글만 있는 카드는 모든 배치에서 가로·세로 가운데 (위 .no-photo .panel). 배치마다 여백·장식만 다르다 */
+/* 사진 없음 · 가운데: 양옆 여백을 더 넓게 */
+.no-photo.l-center .panel { padding: 140px 110px; }
+.no-photo.l-center .title { max-height: 312px; }
+
+/* 사진 없음 · 인용구: 큰 따옴표 장식, 제목은 크게, 본문은 아래 구분선 아래 */
+.no-photo.l-quote .panel { padding: 160px 96px; gap: 34px; }
+.no-photo.l-quote:not(.cover):not(.cta) .panel::before { content: "\201C"; width: auto; height: auto; background: none; opacity: .22; font-size: 300px; line-height: .6; height: 150px; font-weight: 900; border-radius: 0; }
+.no-photo.l-quote .body { padding-top: 34px; border-top: 6px solid currentColor; border-top-color: rgba(127,127,127,.35); }
+.no-photo.l-quote .bignum { display: none; }
+
+/* 사진을 꽉 채운 카드는 아래쪽이 글 띠라 제품(보통 위쪽 가운데)이 보이게 초점을 위쪽으로.
+   제품 위치를 아는 사진은 렌더러가 제품 쪽으로 자르는 위치(object-position)를 따로 넣는다 */
+.cover.with-photo .photo, .full-bleed .photo { object-position: 50% 28%; }
+/* 나눈 사진 칸에서 제품이 크게 잘려 사진 전체를 보일 때(contain, 최후 수단), 빈 곳은 같은 사진을 흐리게 키워 뒤에 깐다 (렌더러가 .photo-fill 복사본을 넣는다).
+   키운 만큼(1.25배) clip-path로 원래 칸 크기에 맞춰 잘라 옆 글 칸으로 번지지 않게 한다 */
+.photo-fill { object-fit: cover; object-position: 50% 50%; filter: blur(24px) saturate(1.05) brightness(.95); transform: scale(1.25); clip-path: inset(10%); }
+.card.style-casual .mixed-photo.photo-fill { clip-path: inset(calc(10% + 19px) round 38px); }
+
+/* ===== 사진 꽉 채우기 + 띠 (표지·생활 장면): 사진이 아래로 갈수록 카드 색으로 진해지고, 글은 그 띠 위 아래쪽에 =====
+   광고 분석의 '아래 짧은 설명' 안: 띠는 카드 아래 38%(--band-h), 글은 전환을 뺀 단색 영역의 가운데, 양옆 여백 --gutter, 왼쪽 정렬, 제목:본문 약 2:1.
+   글 뒤는 카드 색 단색이라 사진이 밝아도 대비가 지켜진다. 사진을 검게 어둡게 하지 않는다. 글 배치 변형(l-*)보다 앞선다 */
+.card.with-photo.full-bleed .panel { top: auto; bottom: 0; justify-content: flex-start; color: var(--fg); overflow: hidden; }
+.card.full-bleed .eyebrow { opacity: .8; }
+.card.full-bleed .title { font-size: 76px; line-height: 1.2; max-height: 184px; }
+.card.full-bleed.cover .title { font-size: 84px; line-height: 1.18; max-height: 300px; }
+.card.full-bleed .body, .card.full-bleed .subtitle { font-size: 38px; line-height: 1.45; }
+.card.full-bleed.cover .subtitle { font-size: 42px; max-height: 124px; }
+/* 제품이 사진 아래쪽에 있으면 띠를 위로(.band-top): '위 제목·아래 제품' 안. 위에서 아래로 옅어지는 띠의 단색 영역 가운데 정렬 (어느 쪽인지는 PhotoPlacement가 고른다) */
+.card.full-bleed.band-top .panel { top: 0; bottom: auto; align-items: center; text-align: center; }
+
+/* ===== 룩북형 사진 카드(.caption): 사진이 주인공. 사진을 꽉 채우고 짧은 글을 사진 위에 바로 =====
+   카드 색 띠·글 상자·나눈 글 칸을 쓰지 않는다. 글 쪽 가장자리에만 글 시작 쪽부터 짙어지는 검은 그늘(.veil, 사진 밝기에 따라 최대 65%)과 글자 그림자로 읽히게 한다.
+   글은 제품 반대쪽: 기본 아래, 제품이 아래쪽이면 위(.caption-top). 어느 쪽인지는 PhotoPlacement가 고른다 */
+.card.caption .photo { object-position: 50% 35%; }
+.veil { position: absolute; left: 0; right: 0; bottom: 0; height: var(--veil-height); background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,var(--veil-middle)) var(--veil-stop), rgba(0,0,0,var(--veil-base))); }
+.caption-top .veil { top: 0; bottom: auto; background: linear-gradient(0deg, rgba(0,0,0,0), rgba(0,0,0,var(--veil-middle)) var(--veil-stop), rgba(0,0,0,var(--veil-base))); }
+.card.with-photo.caption .panel { top: auto; bottom: 0; max-height: 620px; overflow: hidden; justify-content: flex-start; padding: 56px var(--gutter) 100px; gap: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 18px rgba(0,0,0,.35); }
+.card.with-photo.caption-top .panel { top: 0; bottom: auto; padding: 100px var(--gutter) 56px; }
+.card.caption .eyebrow { font-size: 28px; opacity: .95; }
+.t-fashion_look.caption .title { font-size: 72px; line-height: 1.2; max-height: 260px; }
+.t-fashion_look.caption.cover .title { font-size: 88px; line-height: 1.16; max-height: 310px; }
+.t-fashion_look.caption .body, .t-fashion_look.caption .subtitle { font-size: 36px; line-height: 1.45; font-weight: 600; opacity: 1; max-height: 160px; }
+
+/* ===== 한쪽 제품·옆 짧은 글 (.beside, 제품 등장·장점): 사진을 꽉 채우고 제품 반대쪽 빈 곳에 카드 색 상자 =====
+   상자는 카드 가장자리에서 7%(--gutter), 너비 --side-box-w, 세로 가운데. 제품 쪽으로 넓히지 않고, 넘치면 렌더러가 위아래 분할로 다시 그린다 */
+.card.with-photo.beside .panel { top: 0; bottom: 0; left: auto; right: var(--gutter); width: var(--side-box-w); height: fit-content; max-height: 1080px; margin: auto 0; text-align: left; align-items: stretch; overflow: hidden; justify-content: flex-start; padding: 44px 40px; gap: 18px; border-radius: 28px; background: var(--bg); color: var(--fg); }
+.card.with-photo.beside.text-left .panel { left: var(--gutter); right: auto; }
+.card.beside .eyebrow { font-size: 28px; }
+.card.beside .title { font-size: 60px; line-height: 1.22; max-height: 300px; }
+.card.beside .body, .card.beside .subtitle { font-size: max(var(--body-min), 30px); line-height: 1.5; max-height: 450px; }
+
+/* ===== 장르별 글자 크기: 글이 짧은 틀(룩북형·서비스 소개형)은 피드에서 읽히게 크게 ===== */
+.t-fashion_look .title, .t-app_showcase .title { font-size: 86px; line-height: 1.18; max-height: 320px; }
+.t-fashion_look.cover .title, .t-app_showcase.cover .title { font-size: 100px; line-height: 1.16; max-height: 420px; }
+.t-fashion_look .body, .t-app_showcase .body { font-size: 46px; max-height: 300px; }
+.t-fashion_look .subtitle, .t-app_showcase .subtitle { font-size: 44px; max-height: 130px; }
+.t-fashion_look.no-photo .title, .t-app_showcase.no-photo .title { font-size: 98px; max-height: 360px; }
+
+/* ===== 사진 없는 진한 카드: 표지 사진을 아주 흐리게 깔고 카드 색을 덮어, 글 카드도 사진 카드들과 한 세트로 보이게 ===== */
+/* 사진 밝기는 낮추지 않는다. 카드 색을 진하게(.9) 덮어 흰 배경 사진이어도 흰 글자 대비(4.5:1)가 카드 색보다 크게 떨어지지 않게 */
+.backdrop { position: absolute; inset: 0; width: var(--card-w); height: var(--card-h); object-fit: cover; filter: blur(56px) saturate(1.1); transform: scale(1.25); }
+.tint { position: absolute; inset: 0; background: var(--bg); opacity: .9; }
+
+/* ===== 화면 캡처 카드 (앱·서비스 장르): 캡처를 기기 틀 안에 통째로 보이고 글은 그 아래 칸에. 캡처 속 글자 위에 광고 글을 겹치지 않는다 =====
+   카드를 세로로 나눠 글 칸이 필요한 만큼 먼저 차지하고, 남는 높이에 캡처를 비율 그대로 넣는다 (폰 캡처는 세로로 긴 폰 모양, PC 캡처는 가로 창 모양) */
+.card.screen { display: flex; flex-direction: column; }
+/* 캡처는 기기 칸 안(위 168·양옆 88·아래 8 여백)에 가운데 두고 칸을 넘지 않게 비율 그대로 줄인다 */
+.screen .device { position: relative; flex: 1; min-height: 0; }
+.screen .frame { position: absolute; inset: 168px 88px 8px; display: flex; align-items: center; justify-content: center; }
+.screen .screen-shot { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; border: 14px solid #0e0e10; border-radius: 44px; background: #0e0e10; box-shadow: 0 36px 90px rgba(0,0,0,.45), 0 0 0 2px rgba(255,255,255,.12); }
+.card.screen .panel { position: relative; inset: auto; color: var(--fg); padding: 48px 88px 96px; gap: 22px; }
+.card.screen .title { font-size: 70px; line-height: 1.2; max-height: 170px; }
+.card.screen.cover .title { font-size: 84px; line-height: 1.16; max-height: 200px; }
+.card.screen .body, .card.screen .subtitle { font-size: 40px; line-height: 1.45; max-height: 240px; }
+
+/* ===== 사진 칸 + 글 칸 (사진 카드의 기본, 광고 분석의 '사진·글 분리' 안): 사진 위에 글을 올리지 않는다 =====
+   글 칸은 글 양에 맞춰 줄고(글 높이 + 위아래 여백 --panel-pad), 남는 자리는 모두 사진 칸이 쓴다.
+   글 칸 몫은 --panel-min~--panel-max(카드 높이의 --top-panel-min~max) 안에서 정해지고, 최대에서도 넘치면 글 칸 전체가 .fit이라 글자를 줄여 맞춘다.
+   제품이 사진 칸에 크게 잘리면 렌더러가 --panel-max를 낮춰 사진 칸을 지키고, 가로로 넓은 사진은 사진 칸이 사진보다 높아지면
+   확대돼 좌우 끝이 잘리므로 --panel-min을 높여 사진 칸을 사진 모양 가까이에 둔다 (PhotoPlacement.room). 아래 글 칸은 카드 색(흐린 사진 질감 위)에
+   글을 세로 가운데·왼쪽 정렬, 양옆 여백 7%(--gutter), 제목:본문 약 2:1 */
+.card.split { display: flex; flex-direction: column; --panel-min: var(--top-panel-min); --panel-max: var(--top-panel-max); }
+.split .area { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.split .area-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card.split .panel { text-align: left; align-items: stretch; position: relative; inset: auto; flex: none; height: auto; min-height: var(--panel-min); max-height: var(--panel-max); overflow: hidden; justify-content: center; color: var(--fg); padding: var(--panel-pad) var(--gutter); gap: 14px; }
+.card.split .eyebrow { font-size: 30px; }
+.card.split .title { font-size: 72px; line-height: 1.2; max-height: 174px; }
+.card.split.cover .title { font-size: 80px; line-height: 1.18; max-height: 190px; }
+.card.split .body, .card.split .subtitle { font-size: 36px; line-height: 1.45; max-height: 280px; opacity: .92; }
+.card.split.cover .subtitle { font-size: 40px; }
+
+/* 좌우 분할 (세로로 긴 사진): 오른쪽 글 칸 너비가 글에 맞춰 카드 너비의 --side-panel-min~max, 나머지는 왼쪽 사진 칸. 글은 세로 가운데.
+   fit-content는 글이 줄바꿈되면 최대 너비가 되므로, 렌더러가 줄바꿈된 가장 긴 줄 폭까지 다시 좁힌다 (PageScripts.HUG) */
+.card.split.side { flex-direction: row; --panel-min: var(--side-panel-min); --panel-max: var(--side-panel-max); }
+.split.side .area { height: var(--card-h); }
+.card.split.side .panel { width: fit-content; min-width: var(--panel-min); max-width: var(--panel-max); height: var(--card-h); min-height: 0; max-height: none; padding: var(--panel-pad) var(--gutter); gap: 20px; }
+.card.split.side .title { font-size: 62px; line-height: 1.24; max-height: 380px; }
+.card.split.side.cover .title { font-size: 68px; max-height: 420px; }
+.card.split.side .body, .card.split.side .subtitle { font-size: max(var(--body-min), 32px); line-height: 1.5; max-height: 600px; }
+/* 누끼는 사진 칸을 넓게 두는 고정 몫(글 칸 --cutout-panel-min~max) */
+.card.split.cutout { --panel-min: var(--cutout-panel-min); --panel-max: var(--cutout-panel-max); }
+/* 누끼(배경 지운 투명 PNG): 밝은 단색 위에 제품을 잘리지 않게 통째로, 은은한 그림자 */
+.split.cutout .area-shot { inset: 150px 110px 16px; width: calc(100% - 220px); height: calc(100% - 166px); object-fit: contain; filter: drop-shadow(0 28px 36px rgba(0,0,0,.18)); }
+
+/* ===== 사진 위 글 모양 (s-*): 광고 전체에서 하나. 표지도 적용, 구매 안내·혜택 조건·분리·캡처·누끼는 제외 =====
+   HTML은 겹쳐 쓰는 사진 카드에만 s-*를 붙인다. l-bottom과 같이 써도 글은 아래쪽에 둔다.
+   사진을 어둡게 하지 않는다(그늘·밝기 낮추기·검은 덮개 금지). 글자 그림자·외곽선·글 상자로 글자 자체가 읽히게 한다 */
+.card.with-photo.s-shadow .panel,
+.card.with-photo.s-box .panel,
+.card.with-photo.s-outline .panel,
+.card.with-photo.s-bubble .panel,
+.card.with-photo.s-quiet .panel { top: auto; bottom: 0; justify-content: flex-start; }
+
+/* 글자 그림자: 흰 굵은 글씨 둘레에 짙은 그림자를 겹쳐, 사진은 그대로 두고 글자만 떠 보이게 */
+.card.with-photo.s-shadow .panel { text-shadow: 0 2px 4px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.75), 0 0 32px rgba(0,0,0,.5); }
+.card.with-photo.s-shadow .eyebrow,
+.card.with-photo.s-shadow .subtitle,
+.card.with-photo.s-shadow .body { opacity: 1; font-weight: 600; }
+.card.with-photo.s-shadow .body { max-height: 360px; }
+
+/* 밝은 네모 상자: 상자 배경으로 대비를 지킨다 */
+.card.with-photo.s-box .panel { left: 72px; right: 72px; bottom: 96px; padding: 36px 40px; gap: 22px; border: 2px solid #dededb; border-radius: 18px; background: #fffefa; color: #191919; }
+.card.with-photo.s-box .title { font-size: 64px; line-height: 1.24; max-height: 160px; }
+.card.with-photo.s-box.cover .title { font-size: 78px; max-height: 194px; }
+.card.with-photo.s-box .body,
+.card.with-photo.s-box .subtitle { font-size: 38px; line-height: 1.5; max-height: 342px; opacity: 1; }
+
+/* 외곽선: 흰 글자 가장자리를 검게 칠해 밝거나 어두운 사진 모두에서 읽히게 */
+.card.with-photo.s-outline .panel { padding: 56px 88px 120px; gap: 24px; color: #fff; }
+.card.with-photo.s-outline .title { font-size: 76px; line-height: 1.24; max-height: 190px; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 0 3px 5px #111; }
+.card.with-photo.s-outline.cover .title { font-size: 84px; max-height: 210px; }
+.card.with-photo.s-outline .eyebrow { font-size: 30px; opacity: 1; }
+.card.with-photo.s-outline .body,
+.card.with-photo.s-outline .subtitle,
+.card.with-photo.s-outline .eyebrow { font-weight: 700; -webkit-text-stroke: 1.5px #111; paint-order: stroke fill; text-shadow: 0 0 3px #111, 0 2px 4px #111; opacity: 1; }
+.card.with-photo.s-outline .body { font-size: 40px; line-height: 1.5; max-height: 360px; }
+
+/* 말풍선: 제목은 위에, 부제·본문은 꼬리 달린 흰 상자 안에. 꼬리는 글자를 만들지 않는다 */
+.card.with-photo.s-bubble .panel { padding: 56px 88px 120px; gap: 24px; }
+.card.with-photo.s-bubble .title { font-size: 68px; line-height: 1.24; max-height: 170px; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 0 2px 4px #111; }
+.card.with-photo.s-bubble.cover .title { font-size: 82px; max-height: 204px; }
+.card.with-photo.s-bubble .eyebrow { opacity: 1; text-shadow: 0 1px 3px #111, 0 0 6px #111; }
+.card.with-photo.s-bubble .bubble-copy { position: relative; padding: 30px 32px; border-radius: 36px; background: #fff; color: #191919; display: flex; flex-direction: column; gap: 20px; }
+.card.with-photo.s-bubble .bubble-copy::after { content: ""; position: absolute; left: 48px; bottom: -20px; width: 40px; height: 40px; background: #fff; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.card.with-photo.s-bubble .body,
+.card.with-photo.s-bubble .subtitle { font-size: 38px; line-height: 1.5; max-height: 342px; opacity: 1; }
+
+/* 작은 글: 사진을 넓게 남긴다. 글자 바로 둘레의 그림자로 대비를 지킨다 */
+.card.with-photo.s-quiet .panel { padding: 48px 88px 112px; gap: 16px; text-shadow: 0 1px 3px #111, 0 0 6px #111, 0 0 16px rgba(0,0,0,.6); }
+.card.with-photo.s-quiet .eyebrow { font-size: 26px; opacity: 1; }
+.card.with-photo.s-quiet .title { font-size: 44px; line-height: 1.3; max-height: 116px; }
+.card.with-photo.s-quiet.cover .title { font-size: 52px; max-height: 136px; }
+.card.with-photo.s-quiet .body,
+.card.with-photo.s-quiet .subtitle { font-size: max(var(--body-min), 32px); line-height: 1.5; max-height: 240px; opacity: 1; }
+
+/* 예시에서 고른 배치는 기본 틀로 돌아와도 지킨다. 사진 칸은 빈 띠 없이 꽉 채운다 (누끼는 위 .cutout 규칙대로 통째로) */
+.card.creative .area { flex: none; height: var(--creative-photo); min-height: 0; max-height: none; }
+.card.creative .panel { flex: 1; min-height: 0; max-height: none; padding: 28px 70px 52px; gap: 14px; }
+.card.creative .title, .card.creative.cover .title { font-size: 64px; max-height: 160px; }
+.card.creative .body, .card.creative .subtitle { font-size: 34px; max-height: 180px; }
+.card.creative.copy-first .panel { order: 0; justify-content: center; }
+.card.creative.copy-first .area { order: 1; }
+
+/* 사진만: 사진을 카드에 꽉 채워 자른다. 앱 캡처·누끼(whole)만 통째로 보이고 남는 자리는 브랜드 배경색.
+   표지 글은 사진을 어둡게 하지 않고 글자 그림자로 읽히게 한다 */
+.minimal-image { position: absolute; inset: 0; width: var(--card-w); height: var(--card-h); object-fit: cover; }
+.minimal-photo.whole .minimal-image { object-fit: contain; }
+.minimal-copy { position: absolute; left: 72px; right: 72px; bottom: 80px; color: #fff; display: flex; flex-direction: column; gap: 18px; text-shadow: 0 2px 4px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.75), 0 0 32px rgba(0,0,0,.5); }
+.minimal-title { font-size: 48px; line-height: 1.3; font-weight: 700; max-height: 250px; overflow: hidden; }
+.minimal-subtitle { font-size: 32px; line-height: 1.4; max-height: 135px; overflow: hidden; }
+
+/* 혼합형: 예시의 4:5 배치·글 비율을 그대로 확대한다. */
+.mixed { background: var(--light-bg); color: var(--light-fg); }
+.mixed .mixed-brand { position:absolute;left:86px;top:var(--panel-pad);font-size:34px;font-weight:600;z-index:3; }
+.mixed-photo { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
+.mixed-copy { position:absolute;left:86px;right:86px;top:216px;z-index:2; }
+.mixed .title { font-size:100px;line-height:1.3;font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere; }
+.mixed .body { margin-top:28px;font-size:46px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere; }
+.mixed .subtitle { margin-top:28px;font-size:50px;line-height:1.3; }
+.mixed-cover.with-photo,.mixed-scene.with-photo,.mixed-benefit.full-bleed,.mixed-quote { color:var(--fg);background:var(--bg); }
+.mixed-cover .mixed-copy { top:auto;bottom:86px; }
+.mixed-cover .title { font-weight:500; }
+/* 사진 위 브랜드는 평평한 글자. 대비·제품 겹침은 PageScripts가 판단한다. */
+.mixed.with-photo:not(.band-top) .mixed-brand:not(.in-band) { color:#fff;text-shadow:none; }
+/* 표지·장면: 사진을 꽉 채우고 아래로 갈수록 카드 색으로 진해지는 띠 위에 글 (글 뒤는 단색이라 대비가 지켜진다) */
+.mixed.full-bleed .mixed-photo { object-position:50% 28%; }
+.mixed.full-bleed .mixed-copy { top:auto;bottom:0;left:0;right:0; }
+.mixed.full-bleed.band-top .mixed-copy { top:0;bottom:auto;text-align:center; }
+/* 위 띠에서는 브랜드와 제목이 같은 자리를 쓰지 않게 브랜드를 작게 둔다. */
+.mixed.full-bleed.band-top .mixed-brand { position:static;font-size:28px;color:var(--fg);text-shadow:none;text-align:center; }
+.mixed.full-bleed.band-top .mixed-brand + .title { margin-top:.4em; }
+/* 특징: 글 칸은 글 양에 맞춰 줄고 남는 칸은 사진. 몫은 LayoutSpec의 변수로 정한다. */
+.mixed-benefit .body { font-size:40px;line-height:1.25; }
+/* 후기: 위 사진 칸 36%, 아래 카드 색 칸에 따옴표·후기 글. 사진 위에 글 상자를 올리지 않는다 */
+.mixed-quote.with-photo .mixed-photo { height:36%; }
+.mixed-quote.with-photo .mixed-copy { top:calc(36% + 16px);padding-top:56px;max-height:840px; }
+.mixed-quote.with-photo .quote-mark { font-size:140px; }
+.mixed-quote .mixed-copy { top:270px; }
+.mixed-quote .title { font-size:48px; }
+.mixed-quote .body { font-size:52px;line-height:1.35; }
+.quote-mark { font-family:serif;font-size:200px;line-height:.7;opacity:.6; }
+.mixed-source { margin-top:36px;font-size:24px;line-height:1.3;overflow-wrap:anywhere; }
+.mixed-terms .mixed-photo { height:60%; }
+.mixed-terms .mixed-copy { top:62.5%; }
+.mixed-terms .title { font-size:42px; }
+.mixed-terms .body { font-size: max(var(--body-min), 26px);line-height:1.3;margin-top:12px; }
+.mixed-dates { font-size:26px;line-height:1.3; }
+.mixed-regular { text-decoration:line-through;opacity:.6;font-size:32px; }
+.mixed-sale { font-size:64px;font-weight:800; }
+.mixed-conditions { font-size:22px;line-height:1.3;overflow-wrap:anywhere; }
+/* 혜택 표시는 사진 칸 오른쪽 아래에 붙여 글 칸(61%부터)을 가리지 않는다 */
+.mixed-badge { position:absolute;top:calc(60% - 250px);right:64px;width:220px;height:220px;border-radius:50%;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;z-index:3; }
+.mixed-cta .mixed-photo { height:50%; }
+.mixed-cta .mixed-copy { top:56%; }
+.mixed-product { margin-top:32px;font-size:48px; }
+.mixed-price { margin-top:24px;font-size:64px; }
+.mixed-link { margin-top:24px;font-size:36px; }
+
+.mixed .mixed-copy { max-height:1050px;overflow:hidden; }
+.mixed .title { max-height:330px; }
+.mixed .body { max-height:500px; }
+.mixed-benefit .mixed-copy { max-height:450px; }
+.mixed-benefit.split.with-photo .mixed-copy { max-height:440px; }
+.mixed-benefit .title { font-size:84px;max-height:220px; }
+.mixed-benefit .body { max-height:210px; }
+.mixed-quote .mixed-copy { max-height:1000px; }
+.mixed-quote .body { max-height:610px; }
+.mixed-terms .mixed-copy { max-height:490px; }
+.mixed-cta .mixed-copy { max-height:540px; }
+.mixed-terms .body { font-size: max(var(--body-min), 22px);line-height:1.3;max-height:400px; }
+.mixed-cta .mixed-copy { top:52%;max-height:620px; }
+.mixed-cta .mixed-photo { height:46%; }
+.mixed-cta .title { font-size:56px;max-height:140px; }
+.mixed-cta .body { font-size: max(var(--body-min), 32px);max-height:150px; }
+.mixed-cta .mixed-product { font-size:36px;margin-top:16px; }
+.mixed-cta .mixed-price { font-size:48px;margin-top:16px; }
+.mixed-cta .mixed-link { font-size:28px;margin-top:16px; }
+.mixed .subtitle { max-height:160px; }
+.mixed-source { font-size:18px; }
+
+/* 혼합형은 공통 표지·사진 스타일의 높이 제한보다 역할별 칸 규격을 우선한다. */
+.card.mixed-cover .title { font-size:84px;line-height:1.3;max-height:328px; }
+.card.mixed-cover .subtitle { font-size:46px;line-height:1.35;max-height:187px;white-space:pre-wrap;overflow-wrap:anywhere; }
+
+/* 글만 있는 혼합형 카드: 글을 가로·세로 가운데로 (사진 자리를 비워 두지 않는다) */
+.mixed.no-photo .mixed-copy { top:150px;bottom:150px;max-height:none;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center; }
+.mixed.no-photo .mixed-badge { top:40px; }
+
+/* 상세 정보: 제목 + 항목·내용 표 (표 값은 입력 그대로). 사진은 위쪽을 꽉 채우고 어둡게 하지 않는다.
+   표가 길면(dense) 사진을 줄이고 글자를 줄여 6줄·항목 20자·내용 40자에서도 넘치지 않게 한다 */
+.mixed-spec .mixed-photo { height:42%; }
+.mixed-spec:has(.dense) .mixed-photo { height:34%; }
+.mixed-spec.with-photo .mixed-copy { top:46%;bottom:56px;max-height:none; }
+.mixed-spec.with-photo:has(.dense) .mixed-copy { top:38%; }
+.mixed-spec .title { font-size:60px;line-height:1.25;max-height:150px; }
+.mixed-specs { margin-top:28px;border-radius:24px;background:#ffffffcc;color:var(--light-fg);overflow:hidden;text-align:left; }
+.mixed-spec-row { display:grid;grid-template-columns:300px 1fr;border-bottom:2px solid rgba(0,0,0,.07); }
+.mixed-spec-row:last-child { border-bottom:0; }
+.mixed-spec-label,.mixed-spec-value { padding:12px 20px;font-size:32px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere; }
+.mixed-spec-label { opacity:.65; }
+.mixed-spec-value { font-weight:700; }
+.mixed-specs.dense .mixed-spec-label,.mixed-specs.dense .mixed-spec-value { padding:10px 20px;font-size:26px; }
+.mixed-spec.no-photo .title { font-size:76px;max-height:200px; }
+.mixed-spec.no-photo .mixed-specs { align-self:stretch;margin-top:40px; }
+
+/* 표지·장면도 띠가 제품을 가리거나 글이 길면 사진 60%·글 40%로 나눈다. */
+.mixed.split:is(.mixed-cover,.mixed-scene) .mixed-photo { height:60%; }
+.mixed.split:is(.mixed-cover,.mixed-scene) .mixed-copy { top:60%;bottom:0;left:0;right:0;padding:var(--panel-pad) var(--gutter);max-height:540px;text-align:left;display:flex;flex-direction:column;justify-content:center; }
+/* 배치 안의 제목·본문 비율은 장르별 글 크기보다 우선한다. */
+.card.mixed.full-bleed .title { font-size:76px;max-height:184px; }
+.card.mixed.full-bleed .body,.card.mixed.full-bleed .subtitle { font-size:38px;max-height:124px;margin-top:22px; }
+.card.mixed.split:is(.mixed-cover,.mixed-scene) .title { font-size:72px;max-height:174px; }
+.card.mixed.split:is(.mixed-cover,.mixed-scene) .body,.card.mixed.split:is(.mixed-cover,.mixed-scene) .subtitle { font-size:36px;max-height:160px; }
+
+/* 분위기 글꼴은 렌더러가 같은 출처에서만 읽는다. 없으면 Pretendard로 그린다. */
+@font-face { font-family: "Noto Serif KR"; src: url("/fonts/NotoSerifKR-Medium.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Black Han Sans"; src: url("/fonts/BlackHanSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Jua"; src: url("/fonts/Jua-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Gowun Batang"; src: url("/fonts/GowunBatang-Regular.woff2") format("woff2"); font-weight: 400; font-display: block; }
+.card[class*="style-"] { font-family: var(--body-font), "Pretendard", sans-serif; font-weight: var(--body-weight); }
+.card[class*="style-"] .title { font-family: var(--title-font), "Pretendard", sans-serif; font-weight: var(--title-weight); }
+.card[class*="style-"] :is(.body, .subtitle) { font-family: var(--body-font), "Pretendard", sans-serif; font-weight: var(--body-weight); }
+.card.style-clean .panel { gap: 40px; }
+.card.style-clean .title { letter-spacing: -.025em; }
+.card.style-premium :is(.panel, .mixed-copy) { align-items: center; text-align: center; }
+.card.style-premium .title { letter-spacing: .03em; }
+.card.style-premium .title::after { margin-left: auto; margin-right: auto; }
+.card.style-premium .title::after, .card.style-emotional .title::after { content: ""; display: block; width: 100px; border-bottom: 1px solid currentColor; margin-top: 24px; }
+.card.style-bold .title { letter-spacing: -.04em; }
+.card.style-bold .mixed-sale, .card.style-bold .price { font-size: 96px; font-weight: 900; }
+.card:is(.style-casual, .style-emotional, .style-premium).mixed { background: var(--bg); color: var(--fg); }
+/* 캐주얼: 밝은 바탕, 큰 주아 제목, 둥근 사진·글 상자와 스티커. */
+.card.style-casual :is(.backdrop, .tint) { display: none; }
+.card.style-casual :is(.area, .mixed-photo) { clip-path: inset(24px round 48px); }
+.card.style-casual :is(.panel, .mixed-copy) { border-radius: 48px; background: var(--bg); color: var(--fg); }
+.card.style-casual .title, .card.style-casual:is(.split, .full-bleed, .mixed) .title, .card.style-casual.mixed.split .title { font-size: 88px; line-height: 1.2; letter-spacing: .015em; max-height: 220px; }
+.card.style-casual.split.side .title { font-size: 68px; max-height: 380px; }
+.card.style-casual :is(.eyebrow, .mixed-badge) { width: fit-content; border: 3px solid currentColor; border-radius: 999px; background: var(--fg); color: var(--bg); padding: 14px 28px; font-size: 32px; font-weight: 700; opacity: 1; transform: rotate(-4deg); }
+.card.style-casual .mixed-badge { width: 220px; height: 220px; font-size: 52px; }
+.card.style-casual:is(.mixed-quote, .mixed-terms, .mixed-cta, .mixed-spec) .title { font-size: 60px; max-height: 156px; }
+.card.style-casual .eyebrow { align-self: flex-start; }
+.card.style-casual :is(.price, .mixed-price, .mixed-sale) { display: inline-block; width: fit-content; border-radius: 999px; padding: 12px 28px; background: var(--fg); color: var(--bg); font-family: "Jua", "Pretendard", sans-serif; font-size: 60px; transform: rotate(-3deg); }
+.card.style-casual .cta-box .price { background: var(--bg); color: var(--fg); }
+/* 감성: 따뜻한 바탕과 작은 바탕체. 짧은 설명은 사진 아래 좁은 띠에 둔다. */
+.card.style-emotional :is(.backdrop, .tint, .bignum, .quote-mark) { display: none; }
+.card.style-emotional .panel::before { display: none; }
+.card.style-emotional :is(.panel, .mixed-copy) { gap: 18px; text-align: left; align-items: stretch; }
+.card.style-emotional .title, .card.style-emotional:is(.split, .full-bleed, .mixed) .title, .card.style-emotional.mixed.split .title { font-size: 54px; line-height: 1.5; letter-spacing: .08em; max-height: 243px; }
+.card.style-emotional.full-bleed .title, .card.style-emotional.mixed.full-bleed .title { max-height: 162px; }
+.card.style-emotional .title::after { width: 64px; margin-top: 18px; }
+.card.style-emotional :is(.body, .subtitle), .card.style-emotional:is(.split, .full-bleed, .mixed) :is(.body, .subtitle), .card.style-emotional.mixed.split :is(.body, .subtitle) { font-size: max(var(--body-min), 32px); line-height: 1.6; }
+.card.style-emotional :is(.eyebrow, .mixed-badge) { border: 0; border-radius: 0; background: none; color: var(--fg); padding: 0; transform: none; font-size: 24px; letter-spacing: .06em; }
+.card.style-emotional.full-bleed :is(.body, .subtitle) { max-height: 104px; margin-top: 18px; }
+/* 사진·설명 분할과 사용자가 고른 배치의 칸은 지킨다. */
+.card.style-emotional.split:not(.mixed):not(.side):not(.creative):not(.cutout):not(.screen) { --panel-min: var(--quiet-panel-min); --panel-max: var(--quiet-panel-max); }
+.card.style-bold .bignum { font-size: 400px; opacity: .2; }
+
+/* 혼합형 장점은 공통 split의 사진 칸과 PHOTO_SHARE를 함께 쓴다. 다른 역할의 고정 칸은 지킨다. */
+.card.mixed-benefit.split.with-photo { --panel-min:var(--mixed-panel-min);--panel-max:var(--mixed-panel-max); }
+.card.mixed-benefit.split.with-photo .mixed-photo { height:100%; }
+.card.mixed-benefit.split.with-photo .mixed-copy { position:relative;inset:auto;flex:none;height:auto;min-height:var(--panel-min);max-height:var(--panel-max);padding:var(--panel-pad) var(--gutter);display:flex;flex-direction:column;justify-content:center; }
+/* 그늘 위 구매 안내의 작은 브랜드도 흰 글과 그림자로 읽히게 한다. */
+.card.cta.with-photo .footer { color:#fff;opacity:1;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75); }
+
+/* 밝은 사진의 글 자리 농도는 PageScripts가 대비를 재서 정한다. */
+.card.caption { --veil-limit: var(--veil-max); --caption-contrast: var(--text-contrast); }
+
+/* 글 칸으로 옮긴 브랜드도 제목과 함께 가운데 맞추고 넘침 검사에 포함한다. */
+.mixed .mixed-brand.in-band { position:static;font-size:28px;color:var(--fg);text-shadow:none;flex-shrink:0; }
+.mixed .mixed-brand.in-band + .title { margin-top:.4em; }
+.mixed .mixed-brand.on-photo { left:var(--gutter);width:max-content;max-width:calc(100% - 2 * var(--gutter)); }
+.mixed.split:is(.mixed-cover,.mixed-scene) .mixed-copy > :is(.title,.subtitle,.body) { flex-shrink:0; }
+
+/* 모든 틀의 띠: 전환 구간을 뺀 단색 영역에서 글 묶음을 가운데 둔다.
+   전환 길이 + 위 여백을 먼저 확보하고, 위 띠에서는 방향을 뒤집는다. */
+.card.with-photo.full-bleed :is(.panel, .mixed-copy) {
+  --band-limit: var(--band-h);
+  top: auto; bottom: 0; left: 0; right: 0;
+  height: var(--band-limit); max-height: var(--band-limit);
+  padding: calc(var(--band-fade) + var(--band-pad)) var(--gutter) var(--band-pad);
+  display: flex; flex-direction: column; justify-content: center; gap: 22px; overflow: hidden;
+  background: linear-gradient(180deg, transparent, var(--bg) var(--band-fade));
+}
+.card.style-emotional.with-photo.full-bleed :is(.panel, .mixed-copy) { --band-limit: var(--quiet-band-h); }
+.card.with-photo.full-bleed.band-top :is(.panel, .mixed-copy) {
+  top: 0; bottom: auto;
+  padding: var(--band-pad) var(--gutter) calc(var(--band-fade) + var(--band-pad));
+  background: linear-gradient(0deg, transparent, var(--bg) var(--band-fade));
+}
+.card.with-photo.full-bleed :is(.panel, .mixed-copy) > *,
+.card.split :is(.panel, .mixed-copy) > * { flex-shrink: 0; }
+.card.mixed.with-photo.full-bleed .mixed-copy > * { margin-top: 0; }
+/* 사진 위 브랜드는 공통 대비 검사로 색을 고르고, 겹치면 제목 위 글 칸으로 옮긴다. */
+.card .cover-brand,
+.card.with-photo .cover-brand:is(.on-photo, .in-band) { text-shadow: none; -webkit-text-stroke: 0; opacity: 1; }
+.card .cover-brand.on-photo { position: absolute; top: var(--panel-pad); left: var(--gutter); width: max-content; max-width: calc(100% - 2 * var(--gutter)); z-index: 3; }
+.card .cover-brand.in-band { position: static; color: inherit; }
+
+/* 사진 위 글은 틀·사용자 배치가 먼저다. 분위기는 글꼴·굵기·간격만 바꾼다. */
+.card.overlay-locked.with-photo :is(.panel, .mixed-copy, .cta-box) {
+  background: none; border: 0; border-radius: 0; color: #fff;
+}
+.card.overlay-locked.with-photo :is(.photo, .area, .mixed-photo) { clip-path: none; }
+.card.overlay-locked.with-photo :is(.veil, .backdrop, .tint) { display: block; }
+.card.overlay-locked.with-photo :is(.eyebrow, .price, .mixed-price, .mixed-sale) {
+  background: none; border: 0; border-radius: 0; color: inherit; transform: none; padding: 0;
+}
+.card.overlay-locked.with-photo .panel { color: #fff; }
+.card.overlay-locked.with-photo .panel :is(.title, .body, .subtitle, .product, .price, .link) {
+  color: #fff; opacity: 1; text-shadow: 0 2px 4px rgba(0,0,0,.8);
+}
+/* 설명·작은 글씨는 장식 글꼴을 쓰지 않는다. 반투명 글씨가 대비를 낮추지 않게 한다. */
+.card :is(.body, .subtitle, .product, .link, .footer, .mixed-source, .mixed-product, .mixed-link, .mixed-dates, .mixed-conditions, .mixed-spec-label, .mixed-spec-value) {
+  font-family: "Pretendard", sans-serif; font-weight: 500; opacity: 1; text-shadow: none;
+}
+/* 혼합형 정보 모양 특징(사진 없이 글만): 제목을 크게 가운데, 위에 짧은 선 */
+.mixed-benefit.no-photo .mixed-copy::before { content:""; width:80px; height:10px; border-radius:5px; background:currentColor; opacity:.35; margin-bottom:48px; }
+.mixed-benefit.no-photo .title { font-size:92px; }
+/* 혼합형 룩북 모양 특징(사진 꽉·띠 위 글): 장면 카드와 같은 크기 */
+.mixed-benefit.full-bleed .title { font-size:72px; }
+.mixed-benefit.full-bleed .body { font-size:max(var(--body-min), 40px); }

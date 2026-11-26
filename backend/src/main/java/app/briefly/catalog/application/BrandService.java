@@ -1,0 +1,65 @@
+package app.briefly.catalog.application;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import app.briefly.catalog.application.port.BrandStore;
+import app.briefly.catalog.application.port.ProductStore;
+import app.briefly.catalog.domain.Asset;
+import app.briefly.catalog.domain.Brand;
+import app.briefly.catalog.domain.BrandFact;
+import app.briefly.catalog.domain.Product;
+import app.briefly.shared.domain.UserId;
+import app.briefly.shared.domain.error.BadRequestException;
+import app.briefly.shared.domain.error.NotFoundException;
+
+public class BrandService {
+
+	public record Materials(Brand brand, Product product, List<BrandFact> facts, List<Asset> assets, List<Product> products) {
+		Materials(Brand brand, Product product, List<BrandFact> facts, List<Asset> assets) {
+			this(brand, product, facts, assets, product == null ? List.of() : List.of(product));
+		}
+	}
+
+	private final BrandStore brands;
+	private final ProductStore products;
+
+	public BrandService(BrandStore brands, ProductStore products) {
+		this.brands = brands;
+		this.products = products;
+	}
+
+	/** 제품 광고 하나에 필요한 정보: 제품의 브랜드, 제품의 장점, 제품 사진 + 브랜드 로고. */
+	public Materials context(UserId user, UUID productId) {
+		Product product = products.find(user, productId).orElseThrow(() -> new NotFoundException("제품"));
+		Brand brand = brands.find(user, product.brandId()).orElseThrow(() -> new NotFoundException("브랜드"));
+		var assets = new ArrayList<>(brands.productPhotos(user, productId));
+		UUID logo = brand.design() == null ? null : brand.design().logoAssetId();
+		if (logo != null) brands.asset(user, logo).ifPresent(assets::add);
+		return new Materials(brand, product, products.facts(user, productId), assets);
+	}
+
+	/** 제품별 원래 사실·사진과 브랜드 사진을 읽는다. */
+	public record ProductMaterials(Product product, List<BrandFact> facts, List<Asset> assets) {}
+	public record SubjectMaterials(Brand brand, List<ProductMaterials> products, List<Asset> assets) {}
+
+	public SubjectMaterials materials(UserId user, UUID brandId, List<UUID> productIds, List<UUID> photoIds) {
+		Brand brand = brands.find(user, brandId).orElseThrow(() -> new NotFoundException("브랜드"));
+		var selected = new ArrayList<ProductMaterials>();
+		for (UUID id : productIds) {
+			Product p = products.find(user, id).orElseThrow(() -> new NotFoundException("제품"));
+			if (!brandId.equals(p.brandId())) throw new BadRequestException("같은 브랜드의 제품을 골라주세요");
+			selected.add(new ProductMaterials(p, products.facts(user, p.id()), brands.productPhotos(user, p.id())));
+		}
+		var assets = new ArrayList<Asset>();
+		for (UUID id : photoIds) {
+			Asset a = brands.asset(user, id).filter(x -> brandId.equals(x.brandId()) && x.productId() == null && x.kind() != Asset.Kind.LOGO)
+					.orElseThrow(() -> new NotFoundException("주제 사진"));
+			assets.add(a);
+		}
+		UUID logo = brand.design() == null ? null : brand.design().logoAssetId();
+		if (logo != null) brands.asset(user, logo).ifPresent(assets::add);
+		return new SubjectMaterials(brand, List.copyOf(selected), List.copyOf(assets));
+	}
+}

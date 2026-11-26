@@ -1,0 +1,99 @@
+// 손으로 적은 page API 타입. 백엔드 규격이 나오면 생성 타입(api/schema.d.ts)으로 바꾼다.
+// 근거: docs/page-module.md 5장 (경로·JSON 칸 이름 그대로).
+
+export type PageKind = "BLOG" | "DETAIL";
+export type PageStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+export type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE";
+export type BlockType = "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
+export type Severity = "FAIL" | "CHECK";
+export type ExportFormat = "md" | "html";
+
+/** POST /api/products/{productId}/pages 요청 */
+export interface CreatePage {
+  kind: PageKind;
+  includePrice: boolean;
+  mustInclude?: string;
+  tone?: string;
+}
+
+/** 만들기·다시 만들기 응답 (202) */
+export interface PageId {
+  id: string;
+}
+
+/** GET /api/products/{productId}/pages 의 한 줄 */
+export interface PageSummary {
+  id: string;
+  kind: PageKind;
+  status: PageStatus;
+  title?: string | null;
+  passed?: boolean | null;
+  createdAt?: string | null;
+}
+
+export interface PageBlock {
+  type: BlockType;
+  text: string;
+  factIds?: string[] | null;
+}
+
+export interface PageSection {
+  kind: SectionKind;
+  heading?: string | null;
+  photoUrl?: string | null;
+  blocks?: PageBlock[] | null;
+}
+
+export interface PageFinding {
+  rule: string;
+  severity: Severity;
+  sectionIndex?: number | null;
+  blockIndex?: number | null;
+  found?: string | null;
+  suggest?: string | null;
+  message?: string | null;
+}
+
+export interface PageReport {
+  passed: boolean;
+  findings?: PageFinding[] | null;
+}
+
+export interface PageDropped {
+  text: string;
+  reason: string;
+}
+
+export interface PageFact {
+  code: string;
+  content: string;
+  evidence?: string | null;
+}
+
+/** GET /api/pages/{id}, PATCH /api/pages/{id}/blocks 응답 */
+export interface PageView {
+  id: string;
+  productId: string;
+  kind: PageKind;
+  locale?: string | null;
+  status: PageStatus;
+  stage?: string | null;
+  title?: string | null;
+  sections?: PageSection[] | null;
+  report?: PageReport | null;
+  dropped?: PageDropped[] | null;
+  facts?: PageFact[] | null;
+  images?: string[] | null;
+  error?: string | null;
+}
+
+/** PATCH /api/pages/{id}/blocks 요청: 글 고치기 또는 지우기 */
+export type BlockPatch =
+  | { sectionIndex: number; blockIndex: number; text: string }
+  | { sectionIndex: number; blockIndex: number; remove: true };
+
+/** GET /api/pages/{id}/export?format=md|html 응답 */
+export interface PageExport {
+  format: ExportFormat;
+  content: string;
+}

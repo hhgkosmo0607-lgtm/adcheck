@@ -1,0 +1,102 @@
+spring:
+  application:
+    name: briefly
+  config:
+    # 로컬에서만 (git에 안 올라감): backend/.env = 비밀값·접속 정보(환경 변수 이름, .env.example 참고),
+    # backend/local.properties = 이 컴퓨터의 개발 설정. 같은 이름의 환경 변수가 있으면 환경 변수가 이긴다
+    import: optional:file:./.env[.properties],optional:file:./local.properties
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:}
+    username: ${DATABASE_USER:}
+    password: ${DATABASE_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  error:
+    include-message: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+
+briefly:
+  web-origin: ${WEB_ORIGIN:http://localhost:3000}
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  auth:
+    supabase-url: ${SUPABASE_URL:}
+    jwt-secret: ${SUPABASE_JWT_SECRET:}
+  crypto:
+    # 버전: base64(32바이트). 예) openssl rand -base64 32
+    keys:
+      1: ${BRIEFLY_ENC_KEY_V1:}
+    current-version: 1
+    url-signing-key: ${BRIEFLY_URL_SIGNING_KEY:}
+  # AI 키. 쓰는 곳 하나만 있으면 된다
+  fal:
+    api-key: ${FAL_KEY:}
+  openrouter:
+    api-key: ${OPENROUTER_API_KEY:}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+  # 아래 셋은 단계별 경로(LLM_PROVIDER=routed)에서만 쓴다 (docs/ai-routing.md)
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    # 비우면 SDK 기본 주소. GVC가 Anthropic 형식의 중계 주소를 주면 넣는다
+    base-url: ${ANTHROPIC_BASE_URL:}
+    model: ${ANTHROPIC_MODEL:claude-opus-5-5}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    # 아직 정해지지 않았다. 비어 있으면 OpenAI는 "설정 안 됨"으로 건너뛴다
+    model: ${OPENAI_MODEL:}
+  gpu:
+    base-url: ${GPU_LLM_BASE_URL:}
+    api-key: ${GPU_LLM_API_KEY:}
+    model: ${GPU_LLM_MODEL:}
+    # 선정 뒤 확인해서 켠다: 이미지 입력, JSON 모드(response_format)
+    images: ${GPU_LLM_IMAGES:false}
+    json-mode: ${GPU_LLM_JSON_MODE:false}
+  # AI 모델 고르기 (engine/llm/README.md "모델 바꾸기"). 바꾸고 서버를 다시 띄우면 된다
+  llm:
+    # fal | openrouter | gemini | auto (키가 있는 쪽: fal → openrouter → gemini) | routed (단계마다 다른 제공자: Claude·OpenAI·자체 GPU)
+    provider: ${LLM_PROVIDER:auto}
+    # routed 전용. 단계별 1순위 덮어쓰기는 BRIEFLY_LLM_ROUTE_<단계>=provider[:model]
+    # 제공자별 월 지출 한도(USD). 비우면 한도 없음. 80%에서 양 많은 단계를 자체 GPU로, 100%에서 그 제공자를 건너뜀
+    budget:
+      anthropic: ${LLM_BUDGET_ANTHROPIC:}
+      openai: ${LLM_BUDGET_OPENAI:}
+    # 단가표 추가 (100만 토큰당 USD): 모델=입력/출력[/캐시읽기], 쉼표로 여러 개. Claude 단가는 기본으로 들어 있다
+    prices: ${LLM_PRICES:}
+    # 모든 단계를 이 모델로 (예: anthropic/claude-haiku-5.5). 비우면 모델 설정표(model_config)의 단계별 배정
+    model: ${LLM_MODEL:}
+    # 일시 장애·한도 때 부를 예비 모델 (예: google/gemini-3.8-flash). 비우면 원래 배정의 예비 모델
+    fallback-model: ${LLM_FALLBACK_MODEL:}
+  cutout:
+    # 누끼(제품 사진 배경 지우기) 보류 중: 단색 배경만 지울 수 있어서 서비스에서는 끈다. 켜면 광고 옵션의 '배경 지우기'가 동작한다
+    enabled: ${CUTOUT_ENABLED:false}
+  design:
+    # AI가 광고마다 카드 디자인(HTML·CSS)을 짠다. 끄거나 디자인이 검사를 통과하지 못하면 기본 틀(card.css)로 그린다
+    ai: ${DESIGN_AI:true}
+  storage:
+    type: ${STORAGE_TYPE:local}
+    local-dir: ${STORAGE_LOCAL_DIR:./data/storage}
+    supabase-url: ${SUPABASE_URL:}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    bucket: ${STORAGE_BUCKET:briefly}
+  instagram:
+    app-id: ${INSTAGRAM_APP_ID:}
+    app-secret: ${INSTAGRAM_APP_SECRET:}
+    redirect-uri: ${INSTAGRAM_REDIRECT_URI:http://localhost:8080/api/public/instagram/callback}
+    # 앱에서 연결을 시작했을 때 끝나고 돌아갈 앱 주소. 요청에서는 받지 않는다 (아무 주소로나 보내지 않게)
+    app-return-url: ${INSTAGRAM_APP_RETURN_URL:briefly://instagram/connected}
+  push:
+    # 폰 알림(FCM): Firebase 서비스 계정 키(JSON)를 한 줄로, 또는 base64로. 비우면 알림을 보내지 않는다
+    firebase-service-account: ${FIREBASE_SERVICE_ACCOUNT:}

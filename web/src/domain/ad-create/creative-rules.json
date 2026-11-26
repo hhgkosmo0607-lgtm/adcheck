@@ -1,0 +1,48 @@
+{
+  "directions": {
+    "PHOTO": {
+      "layout": "PHOTO_FIRST",
+      "sceneRequired": false,
+      "evidence": null,
+      "allowsTopic": true
+    },
+    "FEATURE": {
+      "layout": "COPY_FIRST",
+      "sceneRequired": false,
+      "evidence": null,
+      "allowsTopic": true
+    },
+    "LIFESTYLE": {
+      "layout": "PHOTO_FIRST",
+      "sceneRequired": true,
+      "evidence": null,
+      "allowsTopic": true
+    },
+    "COMPARISON": {
+      "layout": "COPY_FIRST",
+      "sceneRequired": false,
+      "evidence": "comparison",
+      "allowsTopic": false
+    },
+    "REVIEW": {
+      "layout": "COPY_FIRST",
+      "sceneRequired": false,
+      "evidence": "review",
+      "allowsTopic": false
+    },
+    "OFFER": {
+      "layout": "COPY_FIRST",
+      "sceneRequired": false,
+      "evidence": "offer",
+      "allowsTopic": false
+    }
+  },
+  "reviewQuoteMax": 120,
+  "comparisonCriterionMax": 30,
+  "comparisonUnitMax": 20,
+  "photoMin": {
+    "photoFirst": 0.62,
+    "bigPhoto": 0.7,
+    "copyFirst": 0.45
+  }
+}

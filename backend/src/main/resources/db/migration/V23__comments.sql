@@ -1,0 +1,247 @@
+-- 모든 업무 표·칸의 설명. Flyway 이력 표는 제외한다.
+
+comment on table users is '회원 정보와 AI 모델 등급·크레딧 잔액';
+comment on column users.id is '회원 ID. Supabase Auth의 사용자 ID와 같은 값';
+comment on column users.email is '이메일';
+comment on column users.nickname is '닉네임; null이면 미등록';
+comment on column users.credit_balance is '크레딧 잔액 (후속 기능)';
+comment on column users.model_tier is 'AI 모델 등급: BASIC / HIGH / SAVING';
+comment on column users.created_at is '가입 시각';
+
+comment on table ai_connections is '사용자가 연결한 AI 서비스의 암호화된 키 정보 (후속 기능)';
+comment on column ai_connections.id is '연결 ID';
+comment on column ai_connections.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column ai_connections.provider is 'AI 서비스 이름 (기본 OPENROUTER, 후속 기능)';
+comment on column ai_connections.key_encrypted is '사용자 API 키 (암호화); null이면 미등록';
+comment on column ai_connections.key_last4 is '키 끝 4자리 (화면 표시); null이면 미등록';
+comment on column ai_connections.key_version is '암호화 키 버전; null이면 미등록';
+comment on column ai_connections.status is 'AI 서비스 연결 상태 (후속 기능; 현재 값 종류 미정)';
+comment on column ai_connections.connected_at is '연결 시각';
+comment on column ai_connections.last_used_at is 'AI 연결을 마지막으로 쓴 시각; null이면 사용 기록 없음';
+
+comment on table brands is '브랜드의 기본 타깃·말투·색·금지 표현';
+comment on column brands.id is '브랜드 ID';
+comment on column brands.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column brands.name is '브랜드 이름';
+comment on column brands.target is '브랜드 기본 타깃; null이면 미등록';
+comment on column brands.tone is '말투 {honorific, emoji, personality}. 광고에서 고른 값을 기억';
+comment on column brands.category is '품목 분류: GENERAL / COSMETICS / HEALTH_FOOD / FOOD / MEDICAL_DEVICE';
+comment on column brands.forbidden_terms is '브랜드 금지 표현 목록';
+comment on column brands.brand_rules is '브랜드 규칙 (반복 수정 요청을 규칙으로, 후속 기능)';
+comment on column brands.design is '디자인 {primaryColor, font, logoAssetId}';
+comment on column brands.created_at is '만든 시각';
+comment on column brands.updated_at is '고친 시각';
+
+comment on table brand_facts is '제품별 장점과 근거; 광고 문장의 사실 번호로 참조한다';
+comment on column brand_facts.id is '장점 ID';
+comment on column brand_facts.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column brand_facts.brand_id is '브랜드 ID (brands.id)';
+comment on column brand_facts.code is '사실 번호 fact_01, fact_02 … (제품 안에서 고유)';
+comment on column brand_facts.content is '장점 내용 (예: 보온 12시간)';
+comment on column brand_facts.evidence is '장점의 근거 (예: 자체 시험 결과); null이나 빈 값이면 장점 문장에 쓸 수 없다';
+comment on column brand_facts.created_at is '만든 시각';
+comment on column brand_facts.product_id is '제품 ID (products.id)';
+
+comment on table assets is '브랜드 로고와 제품 사진의 저장 경로·종류·표시 순서';
+comment on column assets.id is '파일 ID';
+comment on column assets.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column assets.brand_id is '브랜드 ID (brands.id)';
+comment on column assets.kind is '파일 종류: LOGO / PRODUCT(제품 전체) / SCENE(사용 장면) / DETAIL(세부 모습); 사진은 AI가 분류하고 실패하면 기본 규칙을 쓴다';
+comment on column assets.storage_path is '비공개 저장소 안의 경로';
+comment on column assets.content_type is '사진 파일 형식: image/jpeg / image/png / image/webp';
+comment on column assets.original_name is '올린 파일 이름; null이면 미등록';
+comment on column assets.created_at is '올린 시각';
+comment on column assets.product_id is '제품 ID (products.id); null이면 제품에 속하지 않은 파일 (브랜드 로고 등)';
+comment on column assets.sort_order is '제품 사진 표시 순서 (0부터); 맨 앞이 대표 사진이며 새 사진은 맨 뒤에 둔다';
+
+comment on table ig_accounts is '브랜드별 인스타 계정 연결과 암호화된 게시 토큰';
+comment on column ig_accounts.id is '연결 ID';
+comment on column ig_accounts.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column ig_accounts.brand_id is '브랜드 ID. 브랜드 하나에 계정 하나';
+comment on column ig_accounts.ig_user_id is '인스타 계정 ID (게시할 때 사용)';
+comment on column ig_accounts.username is '인스타 사용자 이름 (화면 표시)';
+comment on column ig_accounts.profile_picture_url is '화면에 보여줄 인스타 프로필 사진 주소; null이면 정보 없음';
+comment on column ig_accounts.account_type is '인스타 계정 유형 (BUSINESS / CREATOR 등); null이면 정보 없음';
+comment on column ig_accounts.account_nature is '계정 성격: OFFICIAL(공식) / PROMOTION(홍보·협찬, 광고 표시 강제)';
+comment on column ig_accounts.token_encrypted is '장기 토큰 (서버에서 암호화); null이면 미등록';
+comment on column ig_accounts.token_last4 is '토큰 끝 4자리 (확인용); null이면 미등록';
+comment on column ig_accounts.key_version is '암호화 키 버전 (키 교체 대비); null이면 미등록';
+comment on column ig_accounts.scopes is '허락받은 권한';
+comment on column ig_accounts.expires_at is '인스타 장기 토큰 만료 시각 (보통 약 60일 뒤); null이면 정보 없음';
+comment on column ig_accounts.status is '연결 상태: CONNECTED / NEEDS_REFRESH / EXPIRED / DISCONNECTED';
+comment on column ig_accounts.connected_at is '연결 시각';
+comment on column ig_accounts.refreshed_at is '토큰을 마지막으로 갱신한 시각; null이면 갱신 기록 없음';
+comment on column ig_accounts.last_used_at is '마지막 게시 시각; null이면 사용 기록 없음';
+comment on column ig_accounts.auto_publish is '검수 통과 후 사용자 확인이 필요 없으면 자동 게시할지; 기본은 꺼짐';
+
+comment on table oauth_states is '인스타 연결을 확인하는 일회용 값; 10분 안에 한 번만 쓴다';
+comment on column oauth_states.state is '일회용 확인값 (다른 사이트가 연결을 가로채는 공격 방지)';
+comment on column oauth_states.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column oauth_states.brand_id is '연결할 브랜드 ID; null이면 브랜드 미지정';
+comment on column oauth_states.provider is '연결할 외부 서비스: INSTAGRAM';
+comment on column oauth_states.created_at is '만든 시각';
+comment on column oauth_states.return_to is '인스타 연결 뒤 돌아갈 곳: WEB(웹 화면) / APP(서버에 정한 앱 주소)';
+
+comment on table connection_events is '외부 서비스의 연결·갱신·해제·사용 기록';
+comment on column connection_events.id is '기록 번호';
+comment on column connection_events.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column connection_events.provider is '외부 서비스 이름: INSTAGRAM / OPENROUTER';
+comment on column connection_events.connection_id is '관련 연결 ID (ig_accounts.id 등); null이면 연결 미지정';
+comment on column connection_events.event is '연결 사건 종류: CONNECTED / REFRESHED / REFRESH_FAILED / DISCONNECTED / USED / ERROR';
+comment on column connection_events.detail is '연결 사건 설명; null이면 추가 설명 없으며 토큰 원문은 남기지 않는다';
+comment on column connection_events.created_at is '기록 시각';
+
+comment on table requests is '사용자의 광고 제작 요청과 브리프·진행 상태';
+comment on column requests.id is '요청 ID';
+comment on column requests.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column requests.brand_id is '브랜드 ID (brands.id); null이면 브리프에 브랜드 미지정';
+comment on column requests.raw_text is '사용자가 쓴 요청 문장 (없으면 빈 글자)';
+comment on column requests.brief is '브리프: 목적·틀·핵심 메시지·근거·타깃·말투·Look·장르·장수 등';
+comment on column requests.status is '요청 상태: NEEDS_INPUT / QUEUED / RUNNING / DONE / FAILED';
+comment on column requests.created_at is '요청 시각';
+comment on column requests.updated_at is '상태가 바뀐 시각';
+comment on column requests.product_id is '단일 제품 ID (products.id); null이면 단일 제품 연결 없음 (여러 제품·주제 등은 브리프 참조)';
+
+comment on table jobs is '광고 제작·인스타 게시 작업 대기열과 재시도·진행 상태';
+comment on column jobs.id is '작업 ID';
+comment on column jobs.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column jobs.request_id is '요청 ID (requests.id); null이면 요청과 직접 연결되지 않은 작업';
+comment on column jobs.kind is 'GENERATE(광고 제작) / PUBLISH(인스타 게시)';
+comment on column jobs.status is '작업 상태: QUEUED / RUNNING / DONE / FAILED';
+comment on column jobs.attempts is '작업 실행 시도 횟수 (회)';
+comment on column jobs.max_attempts is '작업 실행의 최대 시도 횟수 (회)';
+comment on column jobs.payload is '작업 입력과 처리 결과 JSON (결과물 ID·게시 ID·미룬 횟수 등); 작업 처리기가 읽고 결과를 합친다';
+comment on column jobs.progress is '화면 표시용 단계: PLAN / COPY / REVIEW / PHOTO / DESIGN / RENDER / PUBLISH 등; null이면 단계 미기록';
+comment on column jobs.error is '실패하거나 실행을 미룬 이유; null이면 오류 기록 없음';
+comment on column jobs.run_after is '실행 가능한 가장 이른 시각; 작업 대기열이 가져갈 작업을 고를 때 쓴다';
+comment on column jobs.locked_at is '작업을 가져가거나 진행 신호를 보낸 시각; 멈춘 작업 찾기에 쓰며 null이면 잠금 없음';
+comment on column jobs.created_at is '등록 시각';
+comment on column jobs.updated_at is '고친 시각';
+
+comment on table contents is '요청별 광고 결과물 버전과 문장·카드 이미지·사용량';
+comment on column contents.id is '결과물 ID';
+comment on column contents.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column contents.request_id is '요청 ID (requests.id)';
+comment on column contents.version is '버전 (1부터, 고칠 때마다 +1)';
+comment on column contents.plan is '카드별 역할·각도를 담은 기획; null이면 저장된 기획 없음';
+comment on column contents.copy is '카드별 문장·사실 번호·캡션·해시태그; null이면 저장된 카피 없음';
+comment on column contents.card_paths is '카드 이미지 저장 경로';
+comment on column contents.caption is '게시할 캡션; null이면 저장된 캡션 없음';
+comment on column contents.knowledge_confirmed is '일반 지식 문장을 사용자가 확인했는지';
+comment on column contents.usage is '단계별 모델·토큰·비용·시간 (원가 기록)';
+comment on column contents.duration_ms is '광고 제작에 걸린 시간 (밀리초); null이면 기록 없음';
+comment on column contents.created_at is '만든 시각';
+comment on column contents.photo_plan is 'AI의 카드별 사진 선택과 뺀 사진·이유; null이면 사진 선택 기록 없음';
+comment on column contents.origin is '버전이 생긴 방법: GENERATE(처음 제작) / EDIT(직접 고침) / REWRITE(AI 다시 쓰기) / RESTORE(되돌림) / PHOTO(사진 바꿈)';
+comment on column contents.note is '버전의 한 줄 설명; null이면 추가 설명 없음';
+comment on column contents.design is 'AI가 만든 카드 HTML·CSS; null이면 기본 카드 틀로 그린다';
+
+comment on table reviews is '광고 결과물의 회차별 검수 결과와 걸린 문장';
+comment on column reviews.id is '검수 ID';
+comment on column reviews.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column reviews.content_id is '결과물 ID (contents.id)';
+comment on column reviews.round is '검수 회차';
+comment on column reviews.passed is '통과 여부';
+comment on column reviews.issues is '걸린 문장: 카드·칸·문장·규칙·이유·고친 예';
+comment on column reviews.created_at is '검수 시각';
+
+comment on table approvals is '고객사 검토 링크와 카드별 수정 요청 (후속 기능)';
+comment on column approvals.id is '검토 ID';
+comment on column approvals.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column approvals.content_id is '결과물 ID (contents.id)';
+comment on column approvals.token_hash is '검토 링크 토큰의 해시 (원문 저장 안 함)';
+comment on column approvals.expires_at is '고객사 검토 링크가 만료되는 시각';
+comment on column approvals.status is '고객사 검토 상태 (후속 기능; 현재 값 종류 미정)';
+comment on column approvals.feedback is '고객사 카드별 수정 요청';
+comment on column approvals.created_at is '만든 시각';
+
+comment on table posts is '인스타 게시 대기·성공·실패 기록';
+comment on column posts.id is '게시 ID';
+comment on column posts.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column posts.content_id is '결과물 ID (contents.id)';
+comment on column posts.ig_account_id is '게시 계정 (ig_accounts.id, 지우면 null)';
+comment on column posts.scheduled_at is '예약 게시 시각 (후속 기능); null이면 예약 없음';
+comment on column posts.ig_media_id is '인스타 게시물 ID; null이면 게시물 ID 미기록';
+comment on column posts.permalink is '인스타 게시물 주소; null이면 주소 미기록';
+comment on column posts.status is '게시 상태: QUEUED / PUBLISHED / FAILED';
+comment on column posts.error is '게시 실패 이유; null이면 오류 기록 없음';
+comment on column posts.created_at is '등록 시각';
+comment on column posts.published_at is '실제로 게시한 시각; null이면 게시 시각 미기록';
+
+comment on table credit_ledger is '회원별 크레딧 증감과 작업 비용 내역 (후속 기능)';
+comment on column credit_ledger.id is '내역 번호';
+comment on column credit_ledger.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column credit_ledger.delta is '크레딧 변화량 (충전 +, 사용 -)';
+comment on column credit_ledger.reason is '사유';
+comment on column credit_ledger.job_id is '관련 작업 ID; null이면 작업 연결 없음';
+comment on column credit_ledger.ai_cost_usd is '작업의 실제 AI 비용 (미국 달러); null이면 비용 미기록';
+comment on column credit_ledger.created_at is '기록 시각';
+
+comment on table prompt_templates is '운영자용 단계·카드 틀별 AI 지시문 버전 (후속 기능)';
+comment on column prompt_templates.id is '템플릿 ID';
+comment on column prompt_templates.stage is '단계';
+comment on column prompt_templates.template is '지시문을 적용할 카드 틀; null이면 특정 카드 틀 미지정';
+comment on column prompt_templates.version is '버전';
+comment on column prompt_templates.body is '지시문 내용';
+comment on column prompt_templates.active is '사용 중 여부';
+comment on column prompt_templates.created_at is '만든 시각';
+
+comment on table model_config is '운영자용 AI 단계·등급별 기본 모델과 예비 모델 배정';
+comment on column model_config.stage is 'AI 단계: BRIEF / PLAN / COPY / REVIEW / PHOTO / PHOTO_KIND / FACTS / REVIEWS / SPECS / DESIGN';
+comment on column model_config.tier is '등급: BASIC / HIGH / SAVING';
+comment on column model_config.model is '기본 모델 이름';
+comment on column model_config.fallback_model is '기본 모델 실패 시 쓸 예비 모델 이름; null이면 예비 모델 미지정';
+
+comment on table examples is '브랜드별 광고 카피 예시 (후속 기능)';
+comment on column examples.id is '예시 ID';
+comment on column examples.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column examples.brand_id is '브랜드 ID (brands.id)';
+comment on column examples.template is '카드 틀';
+comment on column examples.content_id is '원본 결과물 (지우면 null)';
+comment on column examples.copy is '예시 카피';
+comment on column examples.created_at is '저장 시각';
+
+comment on table user_consents is '약관별 동의·철회 기록; 종류별 가장 최근 기록이 현재 상태다';
+comment on column user_consents.id is '동의 기록 ID';
+comment on column user_consents.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column user_consents.kind is '동의 종류: TERMS / PRIVACY / AGE_14 / MARKETING (CHECK 제약)';
+comment on column user_consents.version is '약관 버전';
+comment on column user_consents.agreed is '동의 여부';
+comment on column user_consents.created_at is '동의(또는 철회) 시각';
+
+comment on table products is '브랜드에 속한 제품의 가격·타깃·장르·상세 정보';
+comment on column products.id is '제품 ID';
+comment on column products.user_id is '회원 ID (users.id). 사용자 분리 기준';
+comment on column products.brand_id is '브랜드 ID (brands.id)';
+comment on column products.name is '제품 이름';
+comment on column products.price is '표시용 가격 글자 (예: 29,000원); null이면 미등록';
+comment on column products.sales_url is '판매 링크; null이면 미등록';
+comment on column products.created_at is '만든 시각';
+comment on column products.updated_at is '고친 시각';
+comment on column products.target is '제품별 타깃; null이나 빈 값이면 브랜드 기본 타깃을 쓴다';
+comment on column products.genre is '마지막 광고 장르: FASHION / GOODS / APP / BEAUTY / MUSIC / PERSON; null이면 미선택';
+comment on column products.hidden_at is '제품 목록에서 숨긴 시각; null이면 목록에 보이며 지난 광고·게시 기록은 유지한다';
+comment on column products.specs is '제품 상세 정보의 항목·내용 목록 (최대 6줄); 빈 목록이면 혼합형 상세 카드를 만들지 않는다';
+
+comment on table devices is '폰 알림을 받을 기기의 FCM 토큰과 회원 연결';
+comment on column devices.token is 'FCM 등록 토큰. 같은 기기가 다른 계정으로 로그인하면 그 계정으로 옮긴다';
+comment on column devices.user_id is '회원 ID (users.id). 사용자 분리 기준, 계정을 지우면 같이 지워진다';
+comment on column devices.platform is 'IOS / ANDROID (CHECK 제약)';
+comment on column devices.created_at is '처음 등록한 시각';
+comment on column devices.updated_at is '마지막으로 등록·갱신한 시각';
+
+comment on table ai_usage is '실패한 호출도 포함한 사용자별 AI 호출의 토큰·비용·시간 기록';
+comment on column ai_usage.id is '호출 기록 ID';
+comment on column ai_usage.user_id is '회원 ID (users.id), 회원 삭제 시 함께 삭제';
+comment on column ai_usage.request_id is '요청 ID (requests.id), 요청 삭제 시 null';
+comment on column ai_usage.content_id is '결과물 ID (contents.id), 결과물 삭제 시 null';
+comment on column ai_usage.product_id is '제품 ID (products.id), 제품 삭제 시 null';
+comment on column ai_usage.stage is 'AI 단계: BRIEF / PLAN / COPY / REVIEW / PHOTO / PHOTO_KIND / FACTS / REVIEWS / SPECS / DESIGN; 편집 호출은 EDIT_ 접두사';
+comment on column ai_usage.model is '응답 모델 이름';
+comment on column ai_usage.prompt_tokens is '입력 토큰 수';
+comment on column ai_usage.completion_tokens is '출력 토큰 수 (생각 토큰 포함)';
+comment on column ai_usage.reasoning_tokens is '출력 안의 생각 토큰 수, 제공하지 않으면 0';
+comment on column ai_usage.cost_usd is '응답의 비용 USD, 미제공 시 null';
+comment on column ai_usage.duration_ms is '호출 시간 (밀리초)';
+comment on column ai_usage.outcome is '호출이 속한 작업 결과: SUCCEEDED / FAILED';
+comment on column ai_usage.created_at is '기록 시각';

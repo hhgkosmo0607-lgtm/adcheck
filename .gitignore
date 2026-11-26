@@ -1,0 +1,29 @@
+# 저장소 전체. backend/·web/·deploy/의 .gitignore는 각 도구 기본값 + 그 폴더 전용
+.DS_Store
+.idea/
+*.iml
+.vscode/
+__pycache__/
+
+# 비밀값: 서버 접속 키(모두의 AI 실험실 PEM 등)와 키 파일은 어디에 두든 올리지 않는다
+*.pem
+*.key
+
+# backend: 로컬 설정(키 포함)과 개발 서버 데이터(내장 DB·사진)
+backend/local.properties
+# 백엔드 비밀값 (예시 .env.example 만 올린다)
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/data/
+
+# tools: 시험 사진·결과
+tools/ad-trial/photos/
+tools/ad-trial/runs/
+
+# Claude·Codex 협업 작업 파일 (안내만 커밋)
+.ai/*
+!.ai/README.md
+
+# 조사 자료: 남의 사진·캡션이 든 원본은 올리지 않는다 (README만)
+research/**/*.html

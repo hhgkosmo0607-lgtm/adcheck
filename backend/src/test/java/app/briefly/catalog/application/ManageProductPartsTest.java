@@ -1,0 +1,75 @@
+package app.briefly.catalog.application;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import app.briefly.catalog.application.port.BrandStore;
+import app.briefly.catalog.application.port.PhotoFiles;
+import app.briefly.catalog.application.port.ProductStore;
+import app.briefly.catalog.domain.Asset;
+import app.briefly.catalog.domain.Product;
+import app.briefly.shared.domain.UserId;
+import app.briefly.shared.domain.error.BadRequestException;
+import app.briefly.shared.domain.error.NotFoundException;
+
+/** 나눈 특징·사진 유스케이스의 소유권 검사와 저장 순서를 확인한다. */
+class ManageProductPartsTest {
+    final ProductStore products = mock(ProductStore.class);
+    final BrandStore brands = mock(BrandStore.class);
+    final PhotoFiles files = mock(PhotoFiles.class);
+    final UserId user = new UserId(new UUID(0, 1));
+    final UUID id = new UUID(0, 2);
+    final UUID photoId = new UUID(0, 3);
+    final ManageProductPhotos photos = new ManageProductPhotos(products, brands, files, null, null);
+    final ManageProductFacts facts = new ManageProductFacts(products, null);
+
+    @Test void factsUseOwnedProductAndKeepInputCleanup() {
+        var product = mock(Product.class);
+        when(products.find(user, id)).thenReturn(Optional.of(product));
+        facts.addFact(user, id, new ManageProducts.FactInput(" 특징 ", "  "));
+        verify(products).addFact(user, product, "특징", null);
+        when(products.find(user, id)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> facts.addFact(user, id, new ManageProducts.FactInput("특징", null)))
+                .isInstanceOf(NotFoundException.class);
+        verify(products, times(2)).find(user, id);
+        verifyNoMoreInteractions(products);
+    }
+
+    @Test void photoDeletionChecksProductOwnershipBeforeStorage() {
+        var asset = mock(Asset.class);
+        when(asset.productId()).thenReturn(new UUID(0, 9));
+        when(brands.asset(user, photoId)).thenReturn(Optional.of(asset));
+        assertThatThrownBy(() -> photos.deletePhoto(user, id, photoId)).isInstanceOf(NotFoundException.class);
+        verify(brands, never()).deleteAsset(any(), any());
+        verifyNoInteractions(files);
+        when(asset.productId()).thenReturn(id);
+        when(asset.storagePath()).thenReturn("products/photo.png");
+        photos.deletePhoto(user, id, photoId);
+        var order = inOrder(brands, files);
+        order.verify(brands).deleteAsset(user, photoId);
+        order.verify(files).delete("products/photo.png");
+        order.verify(files).delete("products/photo.png.cutout.png");
+    }
+
+    @Test void missingCutoutDoesNotFailPhotoDeletion() {
+        var asset = mock(Asset.class);
+        when(asset.productId()).thenReturn(id);
+        when(asset.storagePath()).thenReturn("products/photo.png");
+        when(brands.asset(user, photoId)).thenReturn(Optional.of(asset));
+        doThrow(new IllegalStateException("없는 파일")).when(files).delete("products/photo.png.cutout.png");
+        photos.deletePhoto(user, id, photoId);
+        verify(files).delete("products/photo.png");
+    }
+
+    @Test void photoImportNeedsOwnershipConfirmationBeforeFetching() {
+        assertThatThrownBy(() -> photos.photoCandidates(user, id, new ManageProducts.CandidateInput(false)))
+                .isInstanceOf(BadRequestException.class).hasMessage("내가 판매하는 상품의 사진만 가져올 수 있어요. 확인에 체크해주세요");
+        assertThatThrownBy(() -> photos.importPhotos(user, id, new ManageProducts.ImportInput(false, List.of())))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(products, brands, files);
+    }
+}

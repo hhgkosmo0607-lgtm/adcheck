@@ -1,0 +1,21 @@
+{
+  "name": "briefly",
+  "private": true,
+  "description": "저장소 맨 위에서 부르는 실행 이름표. 내용은 Run/local/run.mjs (Run/local/README.md). 의존 패키지 없음",
+  "scripts": {
+    "start": "node Run/local/run.mjs real --open",
+    "start:safe": "node Run/local/run.mjs dev --safe --open",
+    "dev": "node Run/local/run.mjs dev",
+    "dev:safe": "node Run/local/run.mjs dev --safe",
+    "real": "node Run/local/run.mjs real",
+    "backend": "node Run/local/run.mjs backend",
+    "frontend": "node Run/local/run.mjs frontend",
+    "mobile": "node Run/local/run.mjs mobile",
+    "stop": "node Run/local/run.mjs stop",
+    "test": "node Run/local/run.mjs test",
+    "check": "node Run/local/run.mjs check",
+    "gen:api": "node Run/local/run.mjs gen-api",
+    "api-check": "node Run/local/run.mjs api-check",
+    "docs": "node Run/local/run.mjs docs"
+  }
+}

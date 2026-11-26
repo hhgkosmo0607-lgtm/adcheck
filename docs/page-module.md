@@ -1,0 +1,117 @@
+# page 모듈 설계 — 블로그 글·상세페이지
+
+이 저장소는 Briefly(인스타 캐러셀 제작)를 그대로 옮긴 것에서 시작한다. 캐러셀은 `ad` 모듈이 계속 맡는다.
+새 모듈 `page`는 같은 제품·사실 목록으로 **블로그 광고글**과 **쇼핑몰 상세페이지**를 만든다.
+사실 잠금과 검수 규칙은 애드체크(`/Users/oddnoise/01vscode/A-10-INTUITION(2)/src/factlock/domain`)의 로직을 Java로 옮긴다.
+
+언어는 한국어만 만든다. 다만 결과물에 `locale` 칸(지금은 `ko`만)을 두고, 숫자 읽기·낱말 목록은 언어별로 갈아 끼울 수 있게 인터페이스 뒤에 둔다.
+
+## 1. 모듈 위치와 의존
+
+- 패키지: `app.briefly.page` (`domain`·`application`·`adapter`·`config`, 다른 모듈과 같은 계층)
+- `page`는 `ad`의 공개 부분(`ad.application.port.CatalogReader`, `ad.domain.context.*`, `ad.domain.check.ComplianceRules`의 글 검사 함수)과 `shared`만 쓴다. `page.domain`은 자기 모듈과 `shared`만 쓴다 (규칙 A1).
+- `ad`·`catalog`·`publishing`·`notification`·`account`는 `page`를 모른다.
+- 구조 규칙 테스트(`ArchitectureTest`·`ModuleCycleTest` 등)의 모듈 목록에 `page`를 더한다. 규칙을 느슨하게 만들지 않는다.
+
+## 2. 도메인 (순수 Java)
+
+```
+PageKind      BLOG, DETAIL
+PageStatus    shared.domain.JobStatus를 그대로 쓴다 (대기·제작 중·완료·실패)
+PageDraft     title, List<Section>
+Section       kind(SectionKind), heading(없을 수 있음), photoId(없을 수 있음), List<Block>
+SectionKind   블로그: INTRO, BODY, CLOSING
+              상세: HERO, FEATURE, SPECS, HOWTO, PURCHASE
+Block         type(BlockType), text, List<String> factIds
+BlockType     TEXT, BULLET, SPEC_ROW(이름|값), NOTICE
+Finding       rule, severity(FAIL|CHECK), sectionIndex, blockIndex, found(틀린 낱말), suggest(바꿀 값, 없을 수 있음), message
+PageReport    List<Finding>, passed() = FAIL이 하나도 없음
+```
+
+### 사실 잠금 (`FactLock`) — 애드체크 `lock.py`
+
+블록마다 아래 중 하나라도 걸리면 그 블록을 뺀다. 뺀 블록은 이유와 함께 `Dropped(text, reason)`로 남긴다.
+
+1. `factIds`에 사실 목록에 없는 번호가 있다
+2. 글의 숫자(돈·%·10 이상의 개수·규격 수치)가 근거 사실(내용+근거 문장)과 제품 가격·상세 정보 어디에도 없다
+3. 최상급 낱말이 있는데 근거 사실 문장에는 그 낱말이 없다
+4. 숫자·효능·최상급 같은 주장이 있는데 `factIds`가 비었다 (주장이 없는 연결 문장은 근거 없이 허용)
+
+`SPECS` 구역과 `PURCHASE` 구역은 AI가 쓰지 않는다. 제품의 상세 정보(`ProductSpecs`)·가격·판매 링크로 코드가 채운다.
+
+### 숫자 읽기 (`NumberReader` 인터페이스 + `KoreanNumbers`) — 애드체크 `extract.py`
+
+`2백만 원`, `3만 5천 원`, `1억 2천만 원`, `30%`, `2천 석`, `1,200ml` 같은 표기를 (값, 단위)로 읽는다. 원본의 정규식 다섯 개와 테스트 사례를 옮긴다.
+
+### 규칙 검수 (`PageRules`) — 애드체크 `review.py`
+
+| 규칙 | 내용 | 결과 |
+|---|---|---|
+| NUMBER | 근거 사실과 다른 숫자. 사실 목록의 답이 하나면 `suggest`에 넣는다 | FAIL |
+| UNKNOWN_FACT | 없는 사실 번호 | FAIL |
+| LEFTOVER | 남은 작업 메모 (`TODO`, `[ ]`, `(확인 필요)`, `여기에 …` 등) | FAIL |
+| SUPERLATIVE | 근거 없는 최상급·비교 (낱말 목록) | FAIL |
+| MEDICAL | 질병·치료 표현 (`ComplianceRules.medicalTerms`, application에서 부름) | FAIL |
+| FORBIDDEN | 브랜드 금지 표현 | FAIL |
+| EMPTY | 구역에 블록이 하나도 없음, 제목 없음 | FAIL |
+| AI 의미 검수 | 숫자 없이 뜻이 사실과 다른 문장. 글에 실제로 있는 문장을 인용한 지적만 남긴다 | CHECK |
+
+## 3. 제작 흐름 (작업 대기열, `JobKind.PAGE`)
+
+1. 재료 읽기: `CatalogReader.context(user, productId)`
+2. 쓰기: AI 한 번 호출. 계획(타깃, 핵심 메시지, 쓸 사실 번호)과 구역·블록을 JSON으로 받는다. 단계는 `Stage.COPY`
+3. 사실 잠금으로 맞지 않는 블록 빼기
+4. 규칙 검수. FAIL이 있으면 걸린 블록만 한 번 다시 쓰게 하고, 그래도 걸리면 그 블록을 뺀다
+5. AI 의미 검수 (`Stage.REVIEW`). 결과는 CHECK로만 붙인다
+6. 상세페이지면 그리기: 구역을 HTML로 만들고 크로미움으로 폭 860px 긴 이미지를 찍은 뒤 구역 경계에서 높이 약 1,600px 안쪽으로 잘라 저장소에 올린다
+7. 초안·검수 결과·이미지 경로·뺀 블록을 저장하고 상태를 완료로. AI 사용량은 `AiUsageStore`에 기록한다
+
+사진: 상세페이지 구역에는 제품 사진을 순서대로 붙인다 (HERO는 대표 사진, FEATURE는 남은 사진을 차례로). 사진이 모자라면 사진 없이 그린다. AI 이미지 생성은 하지 않는다.
+
+가짜 AI: 개발·테스트용 가짜 AI(`dev` 패키지의 방식)가 page 단계에도 답하게 한다.
+
+## 4. DB (`V30__pages.sql`)
+
+`pages` 표: `id`, `user_id`, `brand_id`, `product_id`, `kind`, `locale`(기본 `ko`), `status`, `stage`, `title`, `options jsonb`, `draft jsonb`, `report jsonb`, `dropped jsonb`, `images jsonb`, `error`, `created_at`, `updated_at`.
+사용자 분리(RLS)와 `comment on`은 기존 마이그레이션과 같은 방식으로 단다. 제품·브랜드를 지우면 함께 지워진다.
+
+## 5. API (화면과의 약속 — 이 모양을 지킨다)
+
+모든 경로는 로그인 사용자 기준이고, 남의 것은 404다.
+
+| 메서드·경로 | 요청 | 응답 |
+|---|---|---|
+| `POST /api/products/{productId}/pages` | `{ "kind": "BLOG"\|"DETAIL", "includePrice": true, "mustInclude": "꼭 넣을 내용(선택)", "tone": "말투 메모(선택)" }` | `202` `{ "id": "uuid" }` |
+| `GET /api/products/{productId}/pages` | | `200` `[PageSummary]` 최신순 |
+| `GET /api/pages/{id}` | | `200` `PageView` |
+| `PATCH /api/pages/{id}/blocks` | `{ "sectionIndex": 0, "blockIndex": 1, "text": "고친 글" }` 또는 `{ "sectionIndex": 0, "blockIndex": 1, "remove": true }` | `200` `PageView` (규칙 검수를 다시 돌린 결과. 상세페이지는 이미지도 다시 그림) |
+| `POST /api/pages/{id}/retry` | | `202` `{ "id": "uuid" }` 실패한 것을 다시 만든다 |
+| `GET /api/pages/{id}/export?format=md\|html` | | `200` `{ "format": "md", "content": "..." }`. 검수를 통과하지 못했으면 `409` |
+| `DELETE /api/pages/{id}` | | `204` |
+
+```
+PageSummary { id, kind, status, title, passed, createdAt }
+PageView {
+  id, productId, kind, locale, status,          // status: QUEUED | RUNNING | DONE | FAILED (JobStatus의 이름 그대로)
+  stage,                                        // 진행 단계 글 (없을 수 있음)
+  title,
+  sections: [ { kind, heading, photoUrl, blocks: [ { type, text, factIds: [string] } ] } ],
+  report: { passed, findings: [ { rule, severity, sectionIndex, blockIndex, found, suggest, message } ] },
+  dropped: [ { text, reason } ],
+  facts: [ { code, content, evidence } ],       // 근거 번호를 풀어 보여 주기 위한 사실 목록
+  images: [ string ],                           // 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
+  error                                         // 실패 문구 (없을 수 있음)
+}
+```
+
+- 블로그 `md` 내보내기: 제목 `#`, 구역 제목 `##`, 문단, 목록. `html`은 네이버·티스토리에 붙여 넣을 수 있는 단순 태그(`h2`, `p`, `ul`, `strong`)만 쓴다.
+- 상세페이지 `html` 내보내기: 자사몰에 붙이는 한 덩어리 HTML (인라인 스타일, 사진은 공개 주소).
+
+## 6. 화면 (`web`)
+
+- 제품 화면(`/products/[id]`)에 "블로그 글 만들기"·"상세페이지 만들기" 단추와 만든 목록
+- 결과 화면(`/pages/[id]`): 진행 상태(완료까지 주기적으로 다시 읽기) → 구역·블록 보기와 고치기, 근거 번호를 누르면 사실 내용 보기, 검수표(틀린 곳으로 이동, `suggest`가 있으면 "…(으)로 고치기"), 뺀 문장과 이유, 내보내기(서식 포함 복사·`.md` 내려받기 / 이미지 내려받기·HTML 복사). 검수를 통과하지 못하면 내보내기 단추를 막고 이유를 보여 준다.
+
+## 7. 이번에 하지 않는 것
+
+외국어, 결제·크레딧 차감, 운영자 화면, 사실 출처 칸 구조화(주소·인용을 따로 저장), 문서(PDF 등)에서 사실 뽑기, 구역 순서 바꾸기, AI 이미지 생성.

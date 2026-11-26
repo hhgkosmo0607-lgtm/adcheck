@@ -1,0 +1,65 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { PageView } from "@/domain/page/types";
+
+const hooks = vi.hoisted(() => {
+  let values: unknown[] = [], cursor = 0;
+  return {
+    reset() { values = []; cursor = 0; },
+    render() { cursor = 0; },
+    useState<T>(value: T) {
+      const i = cursor++;
+      if (!(i in values)) values[i] = value;
+      return [values[i], (next: T) => { values[i] = next; }];
+    },
+  };
+});
+const repository = vi.hoisted(() => ({ patchBlock: vi.fn() }));
+vi.mock("react", () => hooks);
+vi.mock("../repositories", () => ({ useRepositories: () => ({ page: repository }) }));
+import { usePageEditor } from "./use-page-editor";
+
+const page: PageView = {
+  id: "p1", productId: "prod", kind: "BLOG", status: "DONE", title: "제목",
+  sections: [{ kind: "INTRO", blocks: [{ type: "TEXT", text: "용량은 350ml예요.", factIds: ["F1"] }] }],
+  report: { passed: false, findings: [{ rule: "NUMBER", severity: "FAIL", sectionIndex: 0, blockIndex: 0, found: "350ml", suggest: "500ml" }] },
+};
+const fixed: PageView = { ...page, report: { passed: true, findings: [] } };
+const changed = vi.fn();
+function RenderEditor() { hooks.render(); return usePageEditor(page, changed); }
+const editor = RenderEditor;
+beforeEach(() => { hooks.reset(); vi.resetAllMocks(); repository.patchBlock.mockResolvedValue(fixed); });
+
+test("검수 제안은 블록 글의 틀린 낱말을 바꿔 PATCH하고 응답으로 화면을 바꾼다", async () => {
+  expect(await editor().applyFix(page.report!.findings![0])).toBe(true);
+  expect(repository.patchBlock).toHaveBeenCalledWith({ id: "p1" }, { sectionIndex: 0, blockIndex: 0, text: "용량은 500ml예요." });
+  expect(changed).toHaveBeenCalledWith(fixed);
+});
+
+test("바꿀 값이 없거나 글에 그 낱말이 없으면 보내지 않는다", async () => {
+  expect(await editor().applyFix({ rule: "NUMBER", severity: "FAIL", sectionIndex: 0, blockIndex: 0, found: "없는 말", suggest: "500ml" })).toBe(false);
+  expect(await editor().applyFix({ rule: "MEDICAL", severity: "FAIL", sectionIndex: 0, blockIndex: 0, found: "350ml" })).toBe(false);
+  expect(repository.patchBlock).not.toHaveBeenCalled();
+});
+
+test("직접 고친 글은 바뀐 때만 보내고, 지우기는 remove로 보낸다", async () => {
+  expect(await editor().edit(0, 0, "용량은 350ml예요.")).toBe(true);
+  expect(repository.patchBlock).not.toHaveBeenCalled();
+  expect(await editor().edit(0, 0, "용량은 500ml예요. ")).toBe(true);
+  expect(repository.patchBlock).toHaveBeenLastCalledWith({ id: "p1" }, { sectionIndex: 0, blockIndex: 0, text: "용량은 500ml예요." });
+  expect(await editor().remove(0, 0)).toBe(true);
+  expect(repository.patchBlock).toHaveBeenLastCalledWith({ id: "p1" }, { sectionIndex: 0, blockIndex: 0, remove: true });
+});
+
+test("저장 실패는 화면을 그대로 두고 오류를 알린다. 처리 중에는 겹쳐 보내지 않는다", async () => {
+  const error = new Error("저장 실패");
+  let fail!: (e: Error) => void;
+  repository.patchBlock.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+  const first = editor().remove(0, 0);
+  expect(editor().busy).toBe("page-block-0-0");
+  expect(await editor().remove(0, 0)).toBe(false);
+  expect(repository.patchBlock).toHaveBeenCalledTimes(1);
+  fail(error);
+  expect(await first).toBe(false);
+  expect(editor()).toMatchObject({ busy: null, error });
+  expect(changed).not.toHaveBeenCalled();
+});

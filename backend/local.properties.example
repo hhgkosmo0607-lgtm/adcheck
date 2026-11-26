@@ -1,0 +1,29 @@
+# 이 컴퓨터에서만 쓰는 개발 설정. 이 파일을 local.properties 로 복사해서 쓴다 (git에 올라가지 않는다).
+# 비밀값(키·비밀번호·토큰)은 여기에 두지 않고 backend/.env 에 둔다 (.env.example 참고).
+# 배포할 때는 이 파일을 쓰지 않는다 (서버 설정은 deploy/backend.env).
+#
+# 표시: [사용] 지금 우리가 실제로 쓰는 값 · [선택] 필요할 때만 (비워 둬도 서버가 돈다)
+
+# [사용]
+# 화면의 이미지 주소를 localhost로 (PUBLIC_BASE_URL을 인스타용 ngrok 주소로 쓸 때). 예: http://localhost:8080
+# 폰은 공개 주소로 오면 자동으로 공개 주소를 쓴다.
+# briefly.browser-base-url=
+
+# [사용] 폰으로 볼 때
+# 폰에서 개발 화면을 볼 때 허용할 주소 (같은 와이파이의 컴퓨터 주소, 쉼표로 여러 개). 예: http://192.168.0.29:3000
+# briefly.cors-extra-origins=
+
+# [사용]
+# 시험할 때 하루 제작 한도 올리기 (서비스 기본값 20)
+# briefly.limits.daily-generations=100
+
+# [선택] 비우면 backend/.env에 넣은 AI 키를 쓴다
+# 시험용 AI 제공자·모델 (모델 바꾸는 법: src/main/java/app/briefly/platform/ai/README.md)
+# OpenRouter로 모델 비교
+# briefly.llm.provider=openrouter
+# briefly.llm.model=anthropic/claude-haiku-5.5
+# briefly.llm.fallback-model=google/gemini-3.8-flash
+
+# [선택] 기본이 켜짐이라 끌 때만
+# 카드 디자인을 AI가 짤지 (끄면 기본 틀)
+# briefly.design.ai=true

@@ -1,0 +1,59 @@
+package app.briefly.page.domain;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** 글 한 편의 초안: 제목과 구역들. 바꿀 때마다 새 값을 만든다. */
+public record PageDraft(String title, List<Section> sections) {
+
+	public static final PageDraft EMPTY = new PageDraft("", List.of());
+
+	public PageDraft {
+		title = title == null ? "" : title.strip();
+		sections = sections == null ? List.of() : List.copyOf(sections);
+	}
+
+	public Optional<Block> block(int sectionIndex, int blockIndex) {
+		if (sectionIndex < 0 || sectionIndex >= sections.size()) return Optional.empty();
+		var blocks = sections.get(sectionIndex).blocks();
+		return blockIndex < 0 || blockIndex >= blocks.size() ? Optional.empty() : Optional.of(blocks.get(blockIndex));
+	}
+
+	public PageDraft withTitle(String title) {
+		return new PageDraft(title, sections);
+	}
+
+	/** 블록 하나를 바꾼 사본 */
+	public PageDraft withBlock(int sectionIndex, int blockIndex, Block block) {
+		var blocks = new ArrayList<>(sections.get(sectionIndex).blocks());
+		blocks.set(blockIndex, block);
+		return withSection(sectionIndex, sections.get(sectionIndex).withBlocks(blocks));
+	}
+
+	/** 블록 하나를 지운 사본. 구역에 블록이 남지 않으면 구역도 지운다 */
+	public PageDraft withoutBlock(int sectionIndex, int blockIndex) {
+		var blocks = new ArrayList<>(sections.get(sectionIndex).blocks());
+		blocks.remove(blockIndex);
+		if (!blocks.isEmpty()) return withSection(sectionIndex, sections.get(sectionIndex).withBlocks(blocks));
+		var rest = new ArrayList<>(sections);
+		rest.remove(sectionIndex);
+		return new PageDraft(title, rest);
+	}
+
+	public PageDraft withSection(int sectionIndex, Section section) {
+		var changed = new ArrayList<>(sections);
+		changed.set(sectionIndex, section);
+		return new PageDraft(title, changed);
+	}
+
+	/** 읽는 사람이 보는 글 전체 (제목·구역 제목·블록을 줄마다) */
+	public String text() {
+		var out = new StringBuilder(title);
+		for (Section section : sections) {
+			if (section.heading() != null) out.append('\n').append(section.heading());
+			for (Block block : section.blocks()) out.append('\n').append(block.text());
+		}
+		return out.toString();
+	}
+}

@@ -1,0 +1,4109 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Briefly API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "security" : [ {
+    "supabase" : [ ]
+  } ],
+  "paths" : {
+    "/api/products/{id}" : {
+      "get" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/products/{id}/specs" : {
+      "put" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "setSpecs",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SpecsInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/photos/order" : {
+      "put" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "reorderPhotos",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoOrderInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/facts/{factId}" : {
+      "put" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "updateFact",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "factId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FactInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "deleteFact",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "factId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/brands/{id}" : {
+      "get" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BrandInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Brand"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "deleteBrand",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/brands/{brandId}/instagram/nature" : {
+      "put" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "nature",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NatureInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/brands/{brandId}/instagram/auto-publish" : {
+      "put" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "autoPublish",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutoPublishInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/requests" : {
+      "get" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RequestSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/regenerate" : {
+      "post" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "regenerate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/answers" : {
+      "post" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "answer",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{productId}/pages" : {
+      "get" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PageSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/spec-suggestions" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "suggestSpecs",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpecSuggestions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/review-suggestions" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "suggestReviews",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReviewSuggestion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/photos" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "upload",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "LOGO", "PRODUCT", "SCENE", "DETAIL" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/photo-import" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "importPhotos",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Imported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/photo-candidates" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "photoCandidates",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CandidateInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Candidates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/facts" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "addFact",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FactInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandFact"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/fact-suggestions" : {
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "suggestFacts",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Found"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pages/{id}/retry" : {
+      "post" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "retry",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/delete" : {
+      "post" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "deleteAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccount"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/me/consents" : {
+      "get" : {
+        "tags" : [ "consent-controller" ],
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "consent-controller" ],
+        "operationId" : "agree",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices" : {
+      "post" : {
+        "tags" : [ "device-controller" ],
+        "operationId" : "registerDevice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterDevice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/devices/unregister" : {
+      "post" : {
+        "tags" : [ "device-controller" ],
+        "operationId" : "unregisterDevice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnregisterDevice"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/rewrite" : {
+      "post" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "rewrite",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RewriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/restore" : {
+      "post" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "restore",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/photo" : {
+      "post" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "changePhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/edit" : {
+      "post" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "edit",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Edit"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/confirm-knowledge" : {
+      "post" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "confirmKnowledge",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/contents/{contentId}/publish" : {
+      "post" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "publish",
+        "parameters" : [ {
+          "name" : "contentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PostView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brands" : {
+      "get" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "list_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BrandListItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BrandInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Brand"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brands/{id}/topic-photos" : {
+      "post" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "uploadTopicPhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brands/{id}/logo" : {
+      "post" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "uploadLogo",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "brand-controller" ],
+        "operationId" : "deleteLogo",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/brands/{brandId}/products" : {
+      "get" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "create_3",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brands/{brandId}/instagram/connect" : {
+      "post" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "connect",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "returnTo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "WEB",
+            "enum" : [ "WEB", "APP" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectUrl"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-connections/openrouter/connect" : {
+      "post" : {
+        "tags" : [ "ai-connection-controller" ],
+        "operationId" : "aiConnectionStart",
+        "parameters" : [ {
+          "name" : "returnTo",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "WEB",
+            "enum" : [ "WEB", "APP" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiConnectUrl"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}/photos/{photoId}" : {
+      "delete" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "deletePhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "photoId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "product-controller" ],
+        "operationId" : "setKind",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "photoId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KindInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pages/{id}/blocks" : {
+      "patch" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "edit_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EditBlock"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}" : {
+      "get" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequestView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "deleteRequest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/versions" : {
+      "get" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "versions",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VersionSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requests/{id}/versions/{version}" : {
+      "get" : {
+        "tags" : [ "request-controller" ],
+        "operationId" : "version",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "version",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/instagram/callback" : {
+      "get" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "callback",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "state",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "error",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/public/files/**" : {
+      "get" : {
+        "tags" : [ "public-file-controller" ],
+        "operationId" : "file",
+        "parameters" : [ {
+          "name" : "exp",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "sig",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/ai-connections/openrouter/callback" : {
+      "get" : {
+        "tags" : [ "ai-connection-controller" ],
+        "operationId" : "aiConnectionCallback",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "state",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "error",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "302" : {
+            "description" : "Found"
+          }
+        }
+      }
+    },
+    "/api/pages/{id}" : {
+      "get" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/pages/{id}/export" : {
+      "get" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "export",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "format",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "md"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageExported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/ai-usage" : {
+      "get" : {
+        "tags" : [ "ai-usage-controller" ],
+        "operationId" : "listAiUsage",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AiUsageRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/genres" : {
+      "get" : {
+        "tags" : [ "genre-controller" ],
+        "operationId" : "genres",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GenreView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/photo-choices" : {
+      "get" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "photoChoices",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PhotoChoiceView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{id}/download" : {
+      "get" : {
+        "tags" : [ "content-controller" ],
+        "operationId" : "download",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contents/{contentId}/posts" : {
+      "get" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "posts",
+        "parameters" : [ {
+          "name" : "contentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PostView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brands/{brandId}/instagram" : {
+      "get" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IgAccountView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "instagram-controller" ],
+        "operationId" : "disconnect",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/ai-connections" : {
+      "get" : {
+        "tags" : [ "ai-connection-controller" ],
+        "operationId" : "aiConnectionsList",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AiConnection"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai-connections/openrouter" : {
+      "delete" : {
+        "tags" : [ "ai-connection-controller" ],
+        "operationId" : "aiConnectionDelete",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ProductInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "price" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "salesUrl" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "target" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "BrandFact" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PhotoFocus" : {
+        "type" : "object",
+        "properties" : {
+          "x" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "y" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "w" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "h" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "PhotoView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "LOGO", "PRODUCT", "SCENE", "DETAIL" ]
+          },
+          "originalName" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "focus" : {
+            "$ref" : "#/components/schemas/PhotoFocus"
+          },
+          "analysisStatus" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "AI", "USER" ]
+          }
+        }
+      },
+      "Product" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "brandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          },
+          "salesUrl" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "genre" : {
+            "type" : "string"
+          },
+          "specs" : {
+            "$ref" : "#/components/schemas/ProductSpecs"
+          }
+        }
+      },
+      "ProductDetail" : {
+        "type" : "object",
+        "properties" : {
+          "product" : {
+            "$ref" : "#/components/schemas/Product"
+          },
+          "facts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BrandFact"
+            }
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PhotoView"
+            }
+          },
+          "photoLimit" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ProductSpecs" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpecLine"
+            }
+          }
+        }
+      },
+      "SpecLine" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SpecsInput" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpecLine"
+            }
+          }
+        }
+      },
+      "PhotoOrderInput" : {
+        "type" : "object",
+        "properties" : {
+          "photoIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 15,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "photoIds" ]
+      },
+      "FactInput" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "evidence" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "content" ]
+      },
+      "BrandInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "target" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "tone" : {
+            "$ref" : "#/components/schemas/Tone"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "COSMETICS", "HEALTH_FOOD", "FOOD", "MEDICAL_DEVICE" ]
+          },
+          "forbiddenTerms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 40,
+              "minLength" : 0
+            }
+          },
+          "design" : {
+            "$ref" : "#/components/schemas/Design"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "Design" : {
+        "type" : "object",
+        "properties" : {
+          "primaryColor" : {
+            "type" : "string"
+          },
+          "font" : {
+            "type" : "string"
+          },
+          "logoAssetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "photoUse" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "ALL" ]
+          },
+          "textLayout" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "OVERLAY", "SEPARATE" ]
+          },
+          "showPrice" : {
+            "type" : "boolean"
+          },
+          "cutout" : {
+            "type" : "boolean"
+          },
+          "cardStyle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Tone" : {
+        "type" : "object",
+        "properties" : {
+          "honorific" : {
+            "type" : "boolean"
+          },
+          "emoji" : {
+            "type" : "boolean"
+          },
+          "personality" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Brand" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "tone" : {
+            "$ref" : "#/components/schemas/Tone"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "COSMETICS", "HEALTH_FOOD", "FOOD", "MEDICAL_DEVICE" ]
+          },
+          "forbiddenTerms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "design" : {
+            "$ref" : "#/components/schemas/Design"
+          }
+        }
+      },
+      "NatureInput" : {
+        "type" : "object",
+        "properties" : {
+          "nature" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL", "PROMOTION" ]
+          }
+        },
+        "required" : [ "nature" ]
+      },
+      "AutoPublishInput" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AdExtras" : {
+        "type" : "object",
+        "properties" : {
+          "review" : {
+            "$ref" : "#/components/schemas/Review"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/Offer"
+          }
+        }
+      },
+      "AdSubject" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "PRODUCTS", "TOPIC" ]
+          },
+          "topic" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "productIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "photoIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
+      "Comparison" : {
+        "type" : "object",
+        "properties" : {
+          "criterion" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "AWARENESS", "INTEREST", "PURCHASE", "EVENT" ]
+          },
+          "template" : {
+            "type" : "string",
+            "enum" : [ "MIXED", "PHOTO_ONLY", "PRODUCT_INTRO", "FASHION_LOOK", "APP_SHOWCASE", "INFO" ]
+          },
+          "keyFactId" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "target" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "tone" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "look" : {
+            "$ref" : "#/components/schemas/Look"
+          },
+          "genre" : {
+            "type" : "string",
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+          },
+          "cardCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 3
+          },
+          "brandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subject" : {
+            "$ref" : "#/components/schemas/AdSubject"
+          }
+        }
+      },
+      "CreativeChoice" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "string"
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "PHOTO", "FEATURE", "LIFESTYLE", "COMPARISON", "REVIEW", "OFFER" ]
+          },
+          "preferences" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "BIG_PHOTO", "SHORT_COPY", "COLOR", "FLOW", "TONE" ]
+            },
+            "uniqueItems" : true
+          },
+          "layout" : {
+            "type" : "string",
+            "enum" : [ "PHOTO_FIRST", "COPY_FIRST" ]
+          },
+          "evidence" : {
+            "$ref" : "#/components/schemas/CreativeEvidence"
+          }
+        }
+      },
+      "CreativeEvidence" : {
+        "type" : "object",
+        "properties" : {
+          "comparison" : {
+            "$ref" : "#/components/schemas/Comparison"
+          },
+          "review" : {
+            "$ref" : "#/components/schemas/Review"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/Offer"
+          }
+        }
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "factId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Look" : {
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string"
+          },
+          "honorific" : {
+            "type" : "boolean"
+          },
+          "emoji" : {
+            "type" : "boolean"
+          },
+          "photoUse" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "ALL" ]
+          },
+          "textLayout" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "OVERLAY", "SEPARATE" ]
+          },
+          "showPrice" : {
+            "type" : "boolean"
+          },
+          "cutout" : {
+            "type" : "boolean"
+          },
+          "creativeChoice" : {
+            "$ref" : "#/components/schemas/CreativeChoice"
+          },
+          "extras" : {
+            "$ref" : "#/components/schemas/AdExtras"
+          },
+          "cardStyle" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "CLEAN", "PREMIUM", "BOLD", "CASUAL", "EMOTIONAL" ]
+          },
+          "empty" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Offer" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "regularPrice" : {
+            "type" : "number"
+          },
+          "salePrice" : {
+            "type" : "number"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "conditions" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "salesUrl" : {
+            "type" : "string"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Review" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quote" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "approved" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BriefDraft" : {
+        "type" : "object",
+        "properties" : {
+          "brandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "AWARENESS", "INTEREST", "PURCHASE", "EVENT" ]
+          },
+          "template" : {
+            "type" : "string",
+            "enum" : [ "MIXED", "PHOTO_ONLY", "PRODUCT_INTRO", "FASHION_LOOK", "APP_SHOWCASE", "INFO" ]
+          },
+          "keyMessage" : {
+            "type" : "string"
+          },
+          "keyFactId" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "tone" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "look" : {
+            "$ref" : "#/components/schemas/Look"
+          },
+          "genre" : {
+            "type" : "string",
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+          },
+          "cardCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "autoFilled" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "BRAND", "GOAL", "TEMPLATE", "KEY_MESSAGE", "EVIDENCE", "TARGET", "TONE", "NOTES" ]
+            },
+            "uniqueItems" : true
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BriefQuestion"
+            }
+          },
+          "subject" : {
+            "$ref" : "#/components/schemas/AdSubject"
+          },
+          "mixedLayout" : {
+            "$ref" : "#/components/schemas/MixedLayout"
+          },
+          "complete" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BriefQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string",
+            "enum" : [ "BRAND", "GOAL", "TEMPLATE", "KEY_MESSAGE", "EVIDENCE", "TARGET", "TONE", "NOTES" ]
+          },
+          "prompt" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            }
+          },
+          "allowFreeText" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CardView" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "COVER", "PHOTO", "SCENE", "PROBLEM", "PRODUCT", "BENEFIT", "HOW_TO", "KNOWLEDGE", "BRIDGE", "CRITERION", "COMPARE", "SPEC", "QUOTE", "TERMS", "CTA" ]
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "photoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "slots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SlotCopy"
+            }
+          },
+          "limits" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "ContentView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "latest" : {
+            "type" : "boolean"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "GENERATE", "EDIT", "REWRITE", "RESTORE", "PHOTO" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CardView"
+            }
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "hashtags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "coverOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoverOptionView"
+            }
+          },
+          "generalKnowledge" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KnowledgeLine"
+            }
+          },
+          "knowledgeConfirmed" : {
+            "type" : "boolean"
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewRound"
+            }
+          },
+          "photos" : {
+            "$ref" : "#/components/schemas/PhotoNote"
+          },
+          "costUsd" : {
+            "type" : "number"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "notices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CopyNotice"
+            }
+          }
+        }
+      },
+      "CopyNotice" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FIXED", "DROPPED", "CHECK", "STYLE" ]
+          },
+          "card" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slot" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CoverOptionView" : {
+        "type" : "object",
+        "properties" : {
+          "hook" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "subtitle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Excluded" : {
+        "type" : "object",
+        "properties" : {
+          "photoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "KnowledgeLine" : {
+        "type" : "object",
+        "properties" : {
+          "card" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slot" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MixedLayout" : {
+        "type" : "object",
+        "properties" : {
+          "features" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scene" : {
+            "type" : "boolean"
+          },
+          "specs" : {
+            "$ref" : "#/components/schemas/ProductSpecs"
+          },
+          "omitted" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Omitted"
+            }
+          },
+          "facts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "photoCard" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Omitted" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "COVER", "PHOTO", "SCENE", "PROBLEM", "PRODUCT", "BENEFIT", "HOW_TO", "KNOWLEDGE", "BRIDGE", "CRITERION", "COMPARE", "SPEC", "QUOTE", "TERMS", "CTA" ]
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Option" : {
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "recommended" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PhotoNote" : {
+        "type" : "object",
+        "properties" : {
+          "byAi" : {
+            "type" : "boolean"
+          },
+          "used" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "excluded" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Excluded"
+            }
+          }
+        }
+      },
+      "Problem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FORMAT", "COMPLIANCE" ]
+          },
+          "card" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slot" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "rule" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "suggestion" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RequestView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rawText" : {
+            "type" : "string"
+          },
+          "brandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "string",
+            "enum" : [ "PLAN", "COPY", "REVIEW", "PHOTO", "DESIGN", "RENDER", "PUBLISH" ]
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "brief" : {
+            "$ref" : "#/components/schemas/BriefDraft"
+          },
+          "evidenceText" : {
+            "type" : "string"
+          },
+          "content" : {
+            "$ref" : "#/components/schemas/ContentView"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ReviewRound" : {
+        "type" : "object",
+        "properties" : {
+          "round" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "issues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "SlotCopy" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "factIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "generalKnowledge" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "answers" ]
+      },
+      "CreatePage" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BLOG", "DETAIL" ]
+          },
+          "includePrice" : {
+            "type" : "boolean"
+          },
+          "mustInclude" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "tone" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "PageCreated" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "SpecCandidate" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "recommended" : {
+            "type" : "boolean"
+          },
+          "tooLong" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SpecSuggestions" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SpecCandidate"
+            }
+          },
+          "source" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReviewSuggestion" : {
+        "type" : "object",
+        "properties" : {
+          "quote" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ImportInput" : {
+        "type" : "object",
+        "properties" : {
+          "ownPhotos" : {
+            "type" : "boolean"
+          },
+          "urls" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "Imported" : {
+        "type" : "object",
+        "properties" : {
+          "assetIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "failures" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "CandidateInput" : {
+        "type" : "object",
+        "properties" : {
+          "ownPhotos" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Candidate" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Candidates" : {
+        "type" : "object",
+        "properties" : {
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Candidate"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Found" : {
+        "type" : "object",
+        "properties" : {
+          "suggestions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Suggestion"
+            }
+          },
+          "pageRead" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Suggestion" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "PAGE", "PHOTO" ]
+          },
+          "quote" : {
+            "type" : "string"
+          },
+          "warning" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DeleteAccount" : {
+        "type" : "object",
+        "properties" : {
+          "confirm" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ConsentInput" : {
+        "type" : "object",
+        "properties" : {
+          "terms" : {
+            "type" : "boolean"
+          },
+          "privacy" : {
+            "type" : "boolean"
+          },
+          "age14" : {
+            "type" : "boolean"
+          },
+          "marketing" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ConsentStatus" : {
+        "type" : "object",
+        "properties" : {
+          "termsVersion" : {
+            "type" : "string"
+          },
+          "privacyVersion" : {
+            "type" : "string"
+          },
+          "needsConsent" : {
+            "type" : "boolean"
+          },
+          "marketing" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RegisterDevice" : {
+        "type" : "object",
+        "properties" : {
+          "platform" : {
+            "type" : "string",
+            "enum" : [ "IOS", "ANDROID" ]
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 4096,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "platform", "token" ]
+      },
+      "UnregisterDevice" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 4096,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "RewriteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "card" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "instruction" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
+      "Saved" : {
+        "type" : "object",
+        "properties" : {
+          "contentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PhotoChange" : {
+        "type" : "object",
+        "properties" : {
+          "card" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "photoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "photoId" ]
+      },
+      "CardEdit" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slots" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "Edit" : {
+        "type" : "object",
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CardEdit"
+            }
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "hashtags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "acceptWarnings" : {
+            "type" : "boolean"
+          },
+          "coverOption" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PublishInput" : {
+        "type" : "object",
+        "properties" : {
+          "igAccountId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "igAccountId" ]
+      },
+      "PostView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "permalink" : {
+            "type" : "string"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "scheduledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "BrandDetail" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "$ref" : "#/components/schemas/Brand"
+          },
+          "logoUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ConnectUrl" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AiConnectUrl" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "KindInput" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "LOGO", "PRODUCT", "SCENE", "DETAIL" ]
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "EditBlock" : {
+        "type" : "object",
+        "properties" : {
+          "sectionIndex" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "blockIndex" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "remove" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blockIndex", "sectionIndex" ]
+      },
+      "PageBlock" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "BULLET", "SPEC_ROW", "NOTICE" ]
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "factIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "PageDropped" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageFact" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageFinding" : {
+        "type" : "object",
+        "properties" : {
+          "rule" : {
+            "type" : "string",
+            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "MEANING" ]
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "FAIL", "CHECK" ]
+          },
+          "sectionIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "blockIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "found" : {
+            "type" : "string"
+          },
+          "suggest" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageReportView" : {
+        "type" : "object",
+        "properties" : {
+          "passed" : {
+            "type" : "boolean"
+          },
+          "findings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageFinding"
+            }
+          }
+        }
+      },
+      "PageSection" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE" ]
+          },
+          "heading" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageBlock"
+            }
+          }
+        }
+      },
+      "PageView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BLOG", "DETAIL" ]
+          },
+          "locale" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "DONE", "FAILED" ]
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageSection"
+            }
+          },
+          "report" : {
+            "$ref" : "#/components/schemas/PageReportView"
+          },
+          "dropped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageDropped"
+            }
+          },
+          "facts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageFact"
+            }
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "error" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RequestSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rawText" : {
+            "type" : "string"
+          },
+          "brandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "VersionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "GENERATE", "EDIT", "REWRITE", "RESTORE", "PHOTO" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BLOG", "DETAIL" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "DONE", "FAILED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageExported" : {
+        "type" : "object",
+        "properties" : {
+          "format" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "AiUsageRow" : {
+        "type" : "object",
+        "properties" : {
+          "requestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "promptTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "completionTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reasoningTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "costUsd" : {
+            "type" : "number"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "SUCCEEDED", "FAILED" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "cacheReadTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GenreView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "hint" : {
+            "type" : "string"
+          },
+          "available" : {
+            "type" : "boolean"
+          },
+          "notReady" : {
+            "type" : "string"
+          },
+          "template" : {
+            "type" : "string",
+            "enum" : [ "MIXED", "PHOTO_ONLY", "PRODUCT_INTRO", "FASHION_LOOK", "APP_SHOWCASE", "INFO" ]
+          },
+          "minCards" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxCards" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultCards" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "evidenceOptions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "PhotoChoiceView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "excludedReason" : {
+            "type" : "string"
+          },
+          "allowedCards" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "BrandListItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "tone" : {
+            "$ref" : "#/components/schemas/Tone"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "COSMETICS", "HEALTH_FOOD", "FOOD", "MEDICAL_DEVICE" ]
+          },
+          "forbiddenTerms" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "design" : {
+            "$ref" : "#/components/schemas/Design"
+          },
+          "logoUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProductSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          },
+          "salesUrl" : {
+            "type" : "string"
+          },
+          "photoCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "factCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "thumbnailUrl" : {
+            "type" : "string"
+          },
+          "genre" : {
+            "type" : "string"
+          }
+        }
+      },
+      "IgAccountView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string"
+          },
+          "profilePictureUrl" : {
+            "type" : "string"
+          },
+          "nature" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL", "PROMOTION" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CONNECTED", "NEEDS_REFRESH", "EXPIRED", "DISCONNECTED" ]
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "canPublish" : {
+            "type" : "boolean"
+          },
+          "autoPublish" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AiConnection" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "keyLast4" : {
+            "type" : "string"
+          },
+          "connectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "supabase" : {
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}

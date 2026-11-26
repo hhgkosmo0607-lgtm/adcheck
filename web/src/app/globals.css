@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f5;
+  --surface: #ffffff;
+  --ink: #1c1b19;
+  --muted: #6f6a63;
+  --line: #e8e3dc;
+  --accent: #e2552d;
+  --accent-ink: #ffffff;
+  --ok: #1f8a4c;
+  --warn: #b7791f;
+  --bad: #c53030;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+/* 홈 소개 화면의 광고 띠: 같은 카드 목록을 두 번 이어 붙여 -50%까지 밀면 끊김 없이 돈다 */
+@keyframes belt-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes belt-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.belt-track {
+  display: flex;
+  width: max-content;
+  gap: 16px;
+  animation: belt-left var(--belt-duration, 60s) linear infinite;
+}
+.belt-track.reverse { animation-name: belt-right; }
+.belt:hover .belt-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .belt-track { animation: none; }
+}
