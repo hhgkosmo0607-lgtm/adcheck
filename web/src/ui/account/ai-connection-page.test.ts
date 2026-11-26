@@ -52,7 +52,7 @@ test.each(["CONNECTED", "NEEDS_ATTENTION"])("연결 상태 %s와 끝 네 자리,
   const tree = render();
   expect(tree.some(e => typeof e.props.children === "string" && e.props.children.includes("…abcd"))).toBe(true);
   expect(tree.some(e => e.props.children === "다시 연결")).toBe(true);
-  if (status === "NEEDS_ATTENTION") expect(tree.some(e => typeof e.props.children === "string" && e.props.children.includes("지금은 Briefly 기본 AI"))).toBe(true);
+  if (status === "NEEDS_ATTENTION") expect(tree.some(e => typeof e.props.children === "string" && e.props.children.includes("지금은 애드체크 기본 AI"))).toBe(true);
 });
 
 test("끊기 확인을 취소하면 유지하고 승인하면 끊은 뒤 새로 읽는다", async () => {

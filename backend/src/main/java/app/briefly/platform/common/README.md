@@ -23,3 +23,5 @@
 - `UserIsolationTest` 두 계정이 서로의 브랜드·제품을 못 보는지
 
 `SpringUnitOfWork.java`: UnitOfWork를 TransactionTemplate과 PostgreSQL 트랜잭션 잠금으로 구현한다. 사용자 ID와 범위로 잠금 키를 만들고, 끝나면 잠금을 푼다. AI·파일 저장은 호출 전에 마친다.
+
+`ApiErrors.java`: 너무 큰 올리기(413)의 안내는 올린 주소로 가린다. `/documents`로 끝나면 "문서가 너무 커요. 30MB까지", 그 밖은 사진 안내(15MB)다.

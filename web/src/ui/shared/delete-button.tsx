@@ -38,4 +38,4 @@ export function DeleteButton({ label, message, onDelete, onDeleted, compact }: {
 }
 
 export const adDeleteMessage = "이 광고의 요청·모든 결과물 버전·카드 그림·게시 기록을 지워요. 되돌릴 수 없어요. 인스타 게시물은 남아요. 만들거나 게시하는 중에는 지울 수 없어요.";
-export const brandDeleteMessage = "브랜드와 제품(숨긴 것 포함)·사진·특징·모든 광고와 버전·카드 그림·인스타 연결을 함께 지워요. 되돌릴 수 없어요. 인스타 게시물은 남아요. 만들거나 게시하는 중인 광고가 있으면 지울 수 없어요.";
+export const brandDeleteMessage = "가게와 제품(숨긴 것 포함)·사진·사실·문서·모든 광고와 버전·카드 그림·인스타 연결을 함께 지워요. 되돌릴 수 없어요. 인스타 게시물은 남아요. 만들거나 게시하는 중인 광고가 있으면 지울 수 없어요.";

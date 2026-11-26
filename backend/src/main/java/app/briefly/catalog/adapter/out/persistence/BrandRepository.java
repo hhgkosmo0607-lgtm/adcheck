@@ -53,8 +53,9 @@ public class BrandRepository implements BrandStore {
 
 	public UUID insert(UserId user, Brand b) {
 		return db.sql(user, """
-				insert into brands (user_id, name, target, tone, category, forbidden_terms, design)
-				values (:userId, :name, :target, cast(:tone as jsonb), :category, cast(:forbidden as jsonb), cast(:design as jsonb))
+				insert into brands (user_id, name, target, tone, category, forbidden_terms, design, required_notices)
+				values (:userId, :name, :target, cast(:tone as jsonb), :category, cast(:forbidden as jsonb), cast(:design as jsonb),
+				    coalesce(cast(:notices as jsonb), '[]'::jsonb))
 				returning id
 				""")
 				.params(params(b))
@@ -64,7 +65,8 @@ public class BrandRepository implements BrandStore {
 	public boolean update(UserId user, UUID id, Brand b) {
 		return db.sql(user, """
 				update brands set name = :name, target = :target, tone = cast(:tone as jsonb), category = :category,
-				    forbidden_terms = cast(:forbidden as jsonb), design = cast(:design as jsonb), updated_at = now()
+				    forbidden_terms = cast(:forbidden as jsonb), design = cast(:design as jsonb),
+				    required_notices = coalesce(cast(:notices as jsonb), required_notices), updated_at = now()
 				where user_id = :userId and id = :id
 				""")
 				.params(params(b)).param("id", id)
@@ -88,6 +90,8 @@ public class BrandRepository implements BrandStore {
 		p.put("category", (b.category() == null ? Brand.Category.GENERAL : b.category()).name());
 		p.put("forbidden", json.write(b.forbiddenTerms() == null ? List.of() : b.forbiddenTerms()));
 		p.put("design", json.write(b.design() == null ? new Brand.Design(null, null, null) : b.design()));
+		// 필수 고지를 보내지 않은 수정은 저장된 값을 그대로 둔다
+		p.put("notices", b.requiredNotices() == null ? null : json.write(b.requiredNotices()));
 		return p;
 	}
 
@@ -100,7 +104,9 @@ public class BrandRepository implements BrandStore {
 				Brand.Category.valueOf(rs.getString("category")),
 				json.read(rs.getString("forbidden_terms"), new TypeReference<List<String>>() {
 				}),
-				json.read(rs.getString("design"), Brand.Design.class));
+				json.read(rs.getString("design"), Brand.Design.class),
+				json.read(rs.getString("required_notices"), new TypeReference<List<String>>() {
+				}));
 	}
 
 	// ---- 파일 (로고는 브랜드, 사진은 제품) ----

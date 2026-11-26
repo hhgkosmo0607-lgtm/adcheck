@@ -126,7 +126,7 @@ function FactRow({
   }
 
   return (
-    <li className={cx("p-3", selected && "bg-background")}>
+    <li className={cx("p-3", selected && "bg-wash")}>
       <div className="flex items-start gap-3">
         {selectable && (
           <input type="radio" name="key-fact" className="mt-1.5" checked={selected} onChange={onSelect} aria-label={`${fact.content} 강조하기`} />

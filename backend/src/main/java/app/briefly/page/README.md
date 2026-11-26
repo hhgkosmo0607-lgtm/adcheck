@@ -30,3 +30,13 @@
 - `page/application/MakePageTest`: 가짜 포트로 제작 흐름 (다시 쓰기 한 번, 빼기, 의미 검수, 그리기)
 - `page/adapter/out/render/DetailHtmlTest`(기본)·`DetailRenderTest`(`-Prender`, 실제 크로미움)
 - `flow/PageFlowTest`: 가짜 AI·가짜 렌더러로 API 전체 흐름과 사용자 분리
+
+## 고른 사실·필수 고지·받은 글 검수 (docs/store-flow.md 4·5장)
+
+- 만들기 요청의 `factCodes`(고른 사실 번호, 비면 확정 전부)와 `notices`(필수 고지)는 `PageOptions`에 담긴다. AI에는 고른 사실만 주고, 고지는 코드가 마지막 구역에 `NOTICE` 블록으로 붙인다 (`PageAssembly.withNotices`).
+- 검수 규칙 `RETIRED_VALUE`(이전 값이 글에 있음, 지금 값을 `suggest`로)와 `MISSING_NOTICE`(요청한 고지가 글에 없음)가 더해졌다.
+- 받은 글 검수(`POST /api/products/{id}/text-reviews`): `domain/TextReview`가 글을 문장으로 나눠 같은 규칙을 대고, `application/ReviewText`가 AI 의미 검수를 CHECK로 붙인다. 저장하지 않는다.
+- 숫자 읽기(`NumberReader`·`KoreanNumbers`)는 catalog와 함께 쓰려고 `shared/domain/number`로 옮겼다.
+- 이전 값은 `ad.application.port.CatalogReader.retiredFacts`로 읽는다 (page는 catalog를 모른다).
+
+테스트: `page/domain/PageRulesTest`·`TextReviewTest`·`PageAssemblyTest`, `flow/StoreFlowTest`.

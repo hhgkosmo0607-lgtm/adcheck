@@ -34,3 +34,7 @@
 `BrandStore.addProductPhoto`는 제품 줄을 잠가 한도·기본 종류·순서를 함께 정한다. `setAssetKind`는 `Asset.withUserKind`로 사용자 상태를 저장한다.
 
 `BrandDataEraser.java`: 브랜드 소유권·진행 작업 검사와 하위 DB 데이터 삭제를 한 트랜잭션으로 묶고 지울 폴더를 반환한다.
+
+`ProductStore`: `facts`는 모든 상태를 돌려준다. `addFact(user, product, draft, documentId)`가 상태·출처·문서 연결과 함께 번호를 매겨 저장하고(기존 4인수 호출은 확정·직접 입력), `factProduct`는 사실이 속한 제품(남의 것은 비어 있음), `saveFactState`는 상태와 대신한 사실만 바꾼다.
+
+`DocumentStore.java`(문서 저장·목록·상태·삭제), `DocumentFiles.java`(원본 저장·읽기·삭제와 경로 규칙), `DocumentReader.java`(형식별 쪽 글 뽑기, 읽을 수 없으면 `Unreadable`), `DocumentFactAi.java`(쪽 묶음 → 사실 후보와 사용량).

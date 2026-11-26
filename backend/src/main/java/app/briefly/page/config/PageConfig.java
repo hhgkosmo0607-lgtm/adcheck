@@ -10,6 +10,7 @@ import app.briefly.page.application.MakePage;
 import app.briefly.page.application.PageImages;
 import app.briefly.page.application.PageQueries;
 import app.briefly.page.application.PageRequests;
+import app.briefly.page.application.ReviewText;
 import app.briefly.page.application.port.PageFiles;
 import app.briefly.page.application.port.PagePainter;
 import app.briefly.page.application.port.PageStore;
@@ -48,6 +49,11 @@ public class PageConfig {
 	@Bean
 	EditPage editPage(PageStore store, CatalogReader catalog, PageImages images) {
 		return new EditPage(store, catalog, images);
+	}
+
+	@Bean
+	ReviewText reviewText(CatalogReader catalog, PageWriterAi ai, AiUsageStore usage) {
+		return new ReviewText(catalog, ai, usage);
 	}
 
 	@Bean

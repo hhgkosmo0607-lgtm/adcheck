@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** 한국어 낱말 목록: 최상급·비교, 효능·보증, 남은 작업 메모. */
+/** 한국어 낱말 목록: 최상급·비교, 효능·보증, 남은 작업 메모, 광고 표시 문구. */
 public final class KoreanLexicon implements Lexicon {
 
 	private static final List<String> SUPERLATIVES = List.of("최고", "최초", "유일", "업계 최저", "최저가", "100%", "완벽", "무조건", "1위",
@@ -21,6 +21,19 @@ public final class KoreanLexicon implements Lexicon {
 					+ "|(?:사진|이미지|캡처|그림|내용|문구)\\s*(?:추가|삽입|작성|수정)\\s*예정|나중에\\s*(?:수정|추가|작성)"
 					+ "|여기에\\s*[^.\\n]{0,20}(?:입력|작성|넣|적어|추가)[^.\\n ]*",
 			Pattern.CASE_INSENSITIVE);
+
+	private static final List<String> DISCLOSURES = List.of("협찬", "제공받아", "제공 받아", "제공받았", "제공 받았", "지원받아", "지원 받아",
+			"원고료", "유료 광고", "유료광고", "광고입니다", "광고 포함", "광고를 포함", "체험단", "대가를 받", "소정의");
+	/** "광고" 한 낱말만 따로 적은 표시: #광고, [광고], (광고), 한 줄에 "광고"만 있거나 "광고:"로 시작하는 줄 */
+	private static final Pattern AD_MARK = Pattern.compile("#광고|[\\[(（<【]\\s*광고\\s*[\\])）>】]|(?m)^[ \\t]*광고[ \\t]*(?:$|[:·|/-])");
+
+	@Override
+	public List<String> disclosures(String text) {
+		if (text == null) return List.of();
+		var out = new ArrayList<>(present(DISCLOSURES, text));
+		for (var m = AD_MARK.matcher(text); m.find();) out.add(m.group().strip());
+		return out;
+	}
 
 	@Override
 	public List<String> superlatives(String text) {

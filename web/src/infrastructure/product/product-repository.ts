@@ -1,5 +1,15 @@
-import { api, unwrap, uploadFile } from "../http/api";
+import { api, unwrap, uploadFile, uploadRaw } from "../http/api";
 import type { ProductRepository } from "@/application/product/ports";
+import { readReview } from "@/domain/check/check";
+import { readDocuments } from "@/domain/product/documents";
+import { readClashes, readFact } from "@/domain/product/facts";
+import type { RawFact } from "@/domain/product/store-types";
+
+// 내 저장소 API(docs/store-flow.md 6장)는 아직 생성 규격(api/schema.d.ts)에 없다. 같은 클라이언트(로그인 헤더·401 갱신·오류 처리)를
+// 쓰되 경로만 글자로 넘긴다. 백엔드 규격이 나오면 이 느슨한 타입을 지우고 api를 바로 쓴다.
+type Init = { params?: { path?: Record<string, string> }; body?: unknown };
+type Call = <T>(path: string, init?: Init) => Promise<{ data?: T; error?: unknown; response: Response }>;
+const loose = api as unknown as Record<"GET" | "POST" | "DELETE", Call>;
 
 export const productRepository: ProductRepository = {
   uploadPhoto: (productId, file) => uploadFile(`/api/products/${productId}/photos`, file),
@@ -20,4 +30,15 @@ export const productRepository: ProductRepository = {
   remove: (params) => unwrap(api.DELETE("/api/products/{id}", { params: { path: params } })),
   update: (params, body) => unwrap(api.PUT("/api/products/{id}", { params: { path: params }, body })),
   setSpecs: (params, body) => unwrap(api.PUT("/api/products/{id}/specs", { params: { path: params }, body })),
+  confirmFact: async (params) => readFact(await unwrap(loose.POST<RawFact>("/api/facts/{factId}/confirm", { params: { path: params } }))),
+  factClashes: async (params) => readClashes(await unwrap(loose.GET<unknown>("/api/products/{id}/fact-clashes", { params: { path: params } }))),
+  adoptFact: async (params, body) => {
+    const r = await unwrap(loose.POST<{ adopted?: RawFact; retired?: RawFact }>("/api/facts/{factId}/adopt", { params: { path: params }, body }));
+    return { adopted: readFact(r?.adopted), retired: readFact(r?.retired) };
+  },
+  restoreFact: async (params) => readFact(await unwrap(loose.POST<RawFact>("/api/facts/{factId}/restore", { params: { path: params } }))),
+  uploadDocument: (productId, file) => uploadRaw(`/api/products/${productId}/documents`, file),
+  documents: async (params) => readDocuments(await unwrap(loose.GET<unknown>("/api/products/{id}/documents", { params: { path: params } }))),
+  removeDocument: (params) => unwrap(loose.DELETE<void>("/api/documents/{id}", { params: { path: params } })),
+  reviewText: async (params, body) => readReview(await unwrap(loose.POST<unknown>("/api/products/{id}/text-reviews", { params: { path: params }, body }))),
 };

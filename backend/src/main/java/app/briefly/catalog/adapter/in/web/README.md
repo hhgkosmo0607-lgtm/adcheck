@@ -20,3 +20,16 @@
 `ProductController.PhotoView`는 선택 `focus: {x, y, w, h}`를 돌려준다(사진 왼쪽 위 기준 0~1 비율). 제품 상세 `photos[]`와 사진 올리기·종류 변경 응답에 포함되며 위치를 모르면 null이다.
 
 `ProductController`는 제품 조회·저장을 ManageProducts, 특징을 ManageProductFacts, 사진을 ManageProductPhotos에 연결한다. 사진 순서 저장 뒤에는 ManageProducts.get으로 같은 제품 상세 응답을 돌려준다. 경로·응답 필드는 유지한다.
+
+## 사실 확정·문서 API (docs/store-flow.md 6장)
+
+| 파일 | 역할 |
+| --- | --- |
+| FactController.java | `POST /api/facts/{factId}/confirm`(200 사실, 값이 다르면 409 + `clashes`), `GET /api/products/{id}/fact-clashes`, `POST /api/facts/{factId}/adopt`(`{replaces}` → `{adopted, retired}`), `POST /api/facts/{factId}/restore`. 409는 다른 오류처럼 ProblemDetail이고 `clashes` 칸이 더해진다 |
+| DocumentController.java | `POST /api/products/{id}/documents`(multipart `file`, 202 `{id}`), `GET /api/products/{id}/documents`(최신순), `DELETE /api/documents/{id}`(204) |
+
+- 사실 응답(`BrandFact`)에 `status`·`source{kind,name,locator,quote}`·`replacedBy`가 더해졌다. 제품 조회의 `facts`에는 모든 상태가 나온다.
+- `POST /api/products/{id}/facts`는 선택 칸 `source{kind,name,locator,quote}`를 받는다 (응답의 source와 같은 모양, kind는 MANUAL·PAGE·PHOTO).
+- 브랜드 입력·응답·목록에 `requiredNotices`가 더해졌다. 수정에서 보내지 않으면 그대로, 빈 목록이면 지운다.
+- 올리기 크기: 스프링 multipart 한도는 문서에 맞춘 30MB다. 사진은 `Uploads.read`가 15MB에서 막고(413), 문서는 `DocumentController`가 30MB에서 막는다(413). 받지 않는 형식·빈 파일은 400.
+- 남의 제품·사실·문서는 모두 404다 (`flow/StoreFlowTest.otherUsersGet404OnEveryNewApi`).

@@ -58,11 +58,11 @@ export function BriefQuestions({ request, onUpdated }: { request: RequestView; o
                         type="button"
                         onClick={() => setAnswers({ ...answers, [q.field!]: o.value })}
                         className={`rounded-xl border px-3.5 py-2 text-left text-[15px] transition ${
-                          selected ? "border-ink bg-ink text-white" : "border-line bg-surface hover:border-ink"
+                          selected ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface hover:border-accent"
                         }`}
                       >
                         {o.label}
-                        {o.recommended && <span className={`ml-1.5 text-xs ${selected ? "text-white/70" : "text-accent"}`}>추천</span>}
+                        {o.recommended && <span className={`ml-1.5 text-xs ${selected ? "text-accent-strong/80" : "text-accent"}`}>추천</span>}
                       </button>
                     );
                   })}

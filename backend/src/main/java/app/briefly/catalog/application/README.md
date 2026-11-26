@@ -46,3 +46,19 @@
 `AdMaterialFinder.java`는 광고 생성 때 판매 페이지 글과 업로드 사진을 자동으로 모아 `FactSuggesterAi`를 한 번 호출한다. 여러 제품도 글과 사진을 한 입력으로 모은다. 페이지·사진 읽기는 각각 실패해도 다른 쪽을 사용하며, 둘 다 없거나 AI가 실패하면 빈 목록이다. 결과는 저장·캐시하지 않는다. 성공·실패 사용량은 원래 토큰·비용을 보존해 MATERIALS 단계와 요청 ID로 기록한다. `CatalogForAds.advertisingMaterials`가 이 흐름을 광고 포트에 연결한다. 테스트: `AdMaterialFinderTest.java`.
 
 `DeleteBrand.java`: `BrandDataEraser`의 DB 삭제가 커밋된 뒤 `DeletedFiles`로 로고·주제 사진·숨긴 제품의 사진과 파생 파일·광고 카드 폴더를 정리한다. 인스타 게시물은 남는다.
+
+## 사실 확정·문서 (docs/store-flow.md)
+
+| 파일 | 역할 |
+| --- | --- |
+| ReviseFacts.java | `confirm`(확정 대기 → 확정. 값이 다른 확정 사실이 있으면 `FactClashException`), `clashes`(제품의 짝 목록), `adopt`(새 사실 확정 + 옛 사실 이전 값, 짝이 아니면 400), `restore`(이전 값 → 확정, 대신했던 사실은 확정 대기). 같은 사용자의 변경은 `UnitOfWork`로 차례로 한다 |
+| FactClashException.java | 값이 다른 짝을 담은 409 |
+| ManageDocuments.java | 문서 올리기(형식·크기 확인 → 원본 저장 → DB 저장 + `JobKind.DOCUMENT` 등록, DB가 실패하면 원본 삭제)·목록·삭제(문서와 그 문서에서 온 사실, 원본 파일) |
+| ReadDocument.java | 문서 한 건 처리: 글 뽑기 → 묶음마다 AI 후보 → 검증 → 확정 대기 저장 → 못 읽은 쪽 수 기록. 첫 묶음의 AI 실패는 던져서 대기열이 다시 시도하고, 뒤 묶음의 실패는 받은 데까지만 쓴다. 사용량은 FACTS 단계·제품 번호로 기록 |
+
+- `ManageProductFacts.addFact`는 선택 출처(`source`)를 받아 저장한다. 판매 페이지 후보인데 주소가 없으면 제품의 판매 링크를 넣고, 문서 출처는 거절한다(400).
+- `ManageProducts`의 제품 상세는 사실을 모든 상태로 돌려주고, 목록의 `factCount`는 확정 사실만 센다.
+- `BrandService`·`CatalogForAds.facts`는 확정 사실만 넘긴다. `CatalogForAds.retiredFacts`는 이전 값과 대신 쓰는 지금 사실을 page 검수에 넘긴다.
+- 문서 사실의 근거 칸에는 "올린 문서에서 확인 (3쪽)"만 적는다. 인용은 출처에 따로 둔다 (근거 글의 숫자가 글 검수의 허용 숫자를 넓히지 않게).
+
+테스트: `ReviseFactsTest`, `flow/StoreFlowTest`.

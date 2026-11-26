@@ -115,3 +115,16 @@ test("그 밖의 오류는 오류 글로 보여 주고 다시 누를 수 있다"
   expect(after.all.find(e => e.type === "error")?.props.error).toBe(error);
   expect(after.buttons.every(b => !b.props.disabled)).toBe(true);
 });
+
+test("막혔을 때 고칠 곳 보기를 이유 바로 옆에 두고, 통과하면 보이지 않는다", () => {
+  const onShowFixes = vi.fn();
+  hooks.render();
+  const blocked = elements(PageExport({ page: { ...blog, report: { passed: false, findings: [] } }, onShowFixes })).filter(e => e.type === "button");
+  expect(blocked.map(b => b.props.children)).toEqual(["고칠 곳 보기", "글 복사", "서식 포함 복사", ".md 내려받기"]);
+  expect(blocked[0].props.disabled).toBeUndefined();
+  (blocked[0].props.onClick as () => void)();
+  expect(onShowFixes).toHaveBeenCalledTimes(1);
+  hooks.render();
+  const open = elements(PageExport({ page: blog, onShowFixes })).filter(e => e.type === "button");
+  expect(open.map(b => b.props.children)).not.toContain("고칠 곳 보기");
+});

@@ -15,6 +15,7 @@ import app.briefly.ad.domain.context.AdContext;
 import app.briefly.ad.domain.context.AdFact;
 import app.briefly.ad.domain.context.AdPhoto;
 import app.briefly.ad.domain.context.AdProduct;
+import app.briefly.ad.domain.context.RetiredFact;
 import app.briefly.catalog.application.port.BrandStore;
 import app.briefly.catalog.application.port.ProductStore;
 import app.briefly.catalog.domain.Asset;
@@ -76,7 +77,15 @@ public class CatalogForAds implements CatalogReader, CatalogWriter {
 
 	@Override
 	public List<AdFact> facts(UserId user, UUID productId) {
-		return products.facts(user, productId).stream().map(CatalogForAds::fact).toList();
+		return products.facts(user, productId).stream().filter(BrandFact::confirmed).map(CatalogForAds::fact).toList();
+	}
+
+	@Override
+	public List<RetiredFact> retiredFacts(UserId user, UUID productId) {
+		var all = products.facts(user, productId);
+		return all.stream().filter(BrandFact::retired).map(old -> new RetiredFact(fact(old),
+				all.stream().filter(f -> f.confirmed() && f.id().equals(old.replacedBy())).findFirst().map(CatalogForAds::fact).orElse(null)))
+				.toList();
 	}
 
 	private static AdContext context(BrandService.Materials m) {
@@ -147,7 +156,7 @@ public class CatalogForAds implements CatalogReader, CatalogWriter {
 					look.creativeChoice() == null && look.textLayout() != null ? look.textLayout() : d.textLayout(),
 					look.showPrice() != null ? look.showPrice() : d.showPrice(), look.cutout() != null ? look.cutout() : d.cutout(),
 					look.cardStyle() != null ? look.cardStyle().name() : d.cardStyle());
-			brands.update(user, brandId, new Brand(null, b.name(), b.target(), newTone, b.category(), b.forbiddenTerms(), design));
+			brands.update(user, brandId, new Brand(null, b.name(), b.target(), newTone, b.category(), b.forbiddenTerms(), design, b.requiredNotices()));
 		});
 	}
 }

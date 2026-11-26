@@ -45,6 +45,16 @@ class PhotoUploadLimitTest extends ApiTest {
 		mvc.perform(get("/broken")).andExpect(status().isBadRequest());
 	}
 
+	/** 스프링 multipart 한도는 자료 문서(30MB)에 맞춰져 있어, 사진은 올리기 입력에서 15MB로 막는다 */
+	@Test
+	void photoOver15MbIsRejectedEvenThoughDocumentsMayBeLarger() throws Exception {
+		User user = newUser();
+		String product = createProduct(user, "큰 사진");
+		var result = call(user, multipart("/api/products/" + product + "/photos")
+				.file(new MockMultipartFile("file", "big.png", "image/png", new byte[15 * 1024 * 1024 + 1]))).andExpect(status().is(413));
+		assertThat(json(result).path("detail").asString()).isEqualTo(TOO_LARGE);
+	}
+
 	@Test
 	void productAndTopicRejectSmallPhotosAndAccept400px() throws Exception {
 		User user = newUser();

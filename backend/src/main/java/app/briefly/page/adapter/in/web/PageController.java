@@ -63,9 +63,12 @@ public class PageController {
 	 * @param includePrice 가격을 글에 넣을지 (비우면 넣는다)
 	 * @param mustInclude  꼭 넣을 내용 (선택)
 	 * @param tone         말투 메모 (선택)
+	 * @param factCodes    글에 쓸 사실 번호 (선택). 비우면 확정된 사실 전부. 확정이 아닌 번호가 있으면 400
+	 * @param notices      글 끝에 붙일 필수 고지 (선택). AI가 쓰지 않고 서버가 NOTICE 블록으로 붙인다
 	 */
 	public record CreatePage(@NotNull PageKind kind, Boolean includePrice, @Size(max = 500) String mustInclude,
-			@Size(max = 200) String tone) {
+			@Size(max = 200) String tone, @Size(max = 100) List<@Size(max = 40) String> factCodes,
+			@Size(max = 10) List<@Size(max = 200) String> notices) {
 	}
 
 	/**
@@ -79,7 +82,8 @@ public class PageController {
 	@PostMapping("/api/products/{productId}/pages")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	PageCreated create(UserId user, @PathVariable UUID productId, @Valid @RequestBody CreatePage body) {
-		var options = new PageOptions(body.includePrice() == null || body.includePrice(), body.mustInclude(), body.tone());
+		var options = new PageOptions(body.includePrice() == null || body.includePrice(), body.mustInclude(), body.tone(),
+				body.factCodes(), body.notices());
 		return new PageCreated(requests.create(user, productId, body.kind(), options));
 	}
 

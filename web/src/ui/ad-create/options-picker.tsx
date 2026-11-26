@@ -52,7 +52,7 @@ function Choice({ selected, onClick, disabled, children }: { selected: boolean; 
       aria-pressed={selected}
       className={cx(
         "rounded-full border px-3.5 py-1.5 text-sm disabled:opacity-40",
-        selected ? "border-ink bg-ink text-white" : "border-line bg-surface hover:border-ink",
+        selected ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface hover:border-accent",
       )}
     >
       {children}

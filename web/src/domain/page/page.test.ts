@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockFindings, canCreatePage, evidenceLabel, firstFixTarget, kindHint, NEEDS_FACTS, reportCounts,
   applySuggestion, blockKey, blockSeverity, canExport, createBody, createLabel, editPatch, EXPORT_BLOCKED, exportChoices, factOf, fileBase,
   findingTarget, fixLabel, formatWhen, imageFileName, isDone, isFailed, isWorking, kindLabel, plainText, reportSummary, roParticle, ruleLabel,
   sectionLabel, severityLabel, showsImages, specRow, stageText, statusLabel, statusTone, suggestionPatch, summaryCheck,
@@ -152,5 +153,43 @@ describe("내보내기", () => {
   it("만든 때는 한국 시간으로 짧게, 읽을 수 없으면 빈 글", () => {
     expect(formatWhen("2026-11-26T03:05:00Z")).toMatch(/26\. 11\. 26\..*12:05/);
     expect([formatWhen(null), formatWhen("엉뚱한 값")]).toEqual(["", ""]);
+  });
+});
+
+describe("근거 이름·검수 상태·만들기 전 확인", () => {
+  it("내부 번호를 '근거 N'으로 보인다. 숫자가 없으면 목록 순서, 그것도 없으면 '근거'", () => {
+    expect(evidenceLabel("fact_01")).toBe("근거 1");
+    expect(evidenceLabel("fact_12")).toBe("근거 12");
+    expect(evidenceLabel("F2")).toBe("근거 2");
+    expect(evidenceLabel("fact_03_b")).toBe("근거 3");
+    const facts = [{ code: "alpha", content: "가" }, { code: "beta", content: "나" }];
+    expect(evidenceLabel("beta", facts)).toBe("근거 2");
+    expect(evidenceLabel("gamma", facts)).toBe("근거");
+    expect(evidenceLabel("gamma")).toBe("근거");
+  });
+  it("검수 상태는 고쳐야 할 곳과 확인 권장을 따로 센다", () => {
+    expect(reportCounts(page)).toEqual({ passed: false, fails: 1, checks: 1 });
+    expect(reportCounts({ report: { passed: true, findings: [] } })).toEqual({ passed: true, fails: 0, checks: 0 });
+    expect(reportCounts({ report: null })).toEqual({ passed: false, fails: 0, checks: 0 });
+  });
+  it("블록의 지적은 고쳐야 할 것이 앞에 오고, 다른 블록 것은 섞이지 않는다", () => {
+    const extra: PageFinding = { rule: "SUPERLATIVE", severity: "FAIL", sectionIndex: 1, blockIndex: 2, found: "좋아요" };
+    const withExtra = { report: { passed: false, findings: [...page.report!.findings!, extra] } };
+    expect(blockFindings(withExtra, 1, 2).map(f => f.rule)).toEqual(["SUPERLATIVE", "MEANING"]);
+    expect(blockFindings(withExtra, 0, 0).map(f => f.rule)).toEqual(["NUMBER"]);
+    expect(blockFindings(withExtra, 1, 0)).toEqual([]);
+  });
+  it("고칠 곳 보기는 고쳐야 할 첫 지적의 본문 자리로 간다. 확인 권장뿐이거나 본문에 없으면 null", () => {
+    expect(firstFixTarget(page)).toBe("page-block-0-0");
+    const onlyChecks = { ...page, report: { passed: true, findings: [page.report!.findings![1]] } };
+    expect(firstFixTarget(onlyChecks)).toBeNull();
+    const missing = { ...page, report: { passed: false, findings: [{ rule: "EMPTY", severity: "FAIL" as const, sectionIndex: -1, blockIndex: -1 }, page.report!.findings![0]] } };
+    expect(firstFixTarget(missing)).toBe("page-block-0-0");
+    expect(firstFixTarget({ ...page, report: { passed: false, findings: [{ rule: "EMPTY", severity: "FAIL", sectionIndex: 9, blockIndex: 0 }] } })).toBeNull();
+  });
+  it("장점이 없으면 블로그 글·상세페이지를 만들 수 없다고 미리 알린다", () => {
+    expect([canCreatePage(0), canCreatePage(null), canCreatePage(undefined), canCreatePage(1)]).toEqual([false, false, false, true]);
+    expect(NEEDS_FACTS).toContain("장점");
+    expect([kindHint("BLOG"), kindHint("DETAIL")].every(h => h.length > 0)).toBe(true);
   });
 });

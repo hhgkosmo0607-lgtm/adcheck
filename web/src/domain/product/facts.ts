@@ -1,0 +1,128 @@
+import type { Clash, FactSource, FactStatus, RawFact, SourceKind, StoreFact } from "./store-types";
+
+// 사실의 상태(확정·확정 대기·이전 값)와 출처에 따른 판단·라벨은 이 파일 한 곳에서 고른다.
+
+const STATUSES: FactStatus[] = ["CONFIRMED", "PENDING", "RETIRED"];
+const KINDS: SourceKind[] = ["MANUAL", "PAGE", "PHOTO", "DOCUMENT"];
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/** 서버 사실 읽기. 새 칸이 없거나 모르는 값이면 확정·직접 입력으로 본다 (지금 서버에서도 화면이 깨지지 않게) */
+export function readFact(raw: RawFact | null | undefined): StoreFact {
+  const status = STATUSES.find(s => s === raw?.status) ?? "CONFIRMED";
+  const kind = KINDS.find(k => k === raw?.source?.kind) ?? "MANUAL";
+  return {
+    id: raw?.id ?? "",
+    code: raw?.code ?? "",
+    content: raw?.content ?? "",
+    evidence: text(raw?.evidence),
+    status,
+    source: { kind, name: text(raw?.source?.name), locator: text(raw?.source?.locator), quote: text(raw?.source?.quote) },
+    replacedBy: text(raw?.replacedBy),
+  };
+}
+export function readFacts(raw: readonly RawFact[] | null | undefined): StoreFact[] {
+  return (raw ?? []).map(readFact);
+}
+
+export function isConfirmed(fact: Pick<StoreFact, "status">): boolean {
+  return fact.status === "CONFIRMED";
+}
+export function isPending(fact: Pick<StoreFact, "status">): boolean {
+  return fact.status === "PENDING";
+}
+export function isRetired(fact: Pick<StoreFact, "status">): boolean {
+  return fact.status === "RETIRED";
+}
+
+export interface FactGroups {
+  confirmed: StoreFact[];
+  pending: StoreFact[];
+  retired: StoreFact[];
+}
+/** 상태별 묶음. 묶음 안의 순서는 서버 순서 그대로 */
+export function groupFacts(facts: readonly StoreFact[]): FactGroups {
+  return { confirmed: facts.filter(isConfirmed), pending: facts.filter(isPending), retired: facts.filter(isRetired) };
+}
+/** 글에 들어갈 수 있는 사실: 확정된 것만 */
+export function confirmedFacts(facts: readonly StoreFact[]): StoreFact[] {
+  return facts.filter(isConfirmed);
+}
+
+export interface StoreCounts {
+  confirmed: number;
+  pending: number;
+  photos: number;
+}
+/**
+ * 저장소 카드의 숫자. 사실 목록을 읽었으면 상태별로 세고,
+ * 못 읽었으면 목록 응답의 factCount를 확정 수로 본다 (확정 대기는 0).
+ */
+export function storeCounts(summary: { factCount?: number | null; photoCount?: number | null }, facts: readonly StoreFact[] | null | undefined): StoreCounts {
+  const photos = summary.photoCount ?? 0;
+  if (!facts) return { confirmed: summary.factCount ?? 0, pending: 0, photos };
+  const groups = groupFacts(facts);
+  return { confirmed: groups.confirmed.length, pending: groups.pending.length, photos };
+}
+
+const KIND_LABEL: Record<SourceKind, string> = { MANUAL: "직접 입력", PAGE: "판매 페이지", PHOTO: "사진", DOCUMENT: "문서" };
+export function sourceKindLabel(kind: SourceKind): string {
+  return KIND_LABEL[kind];
+}
+/** 출처 한 줄: "직접 입력", "판매 페이지", "사진", "제안서.pdf · 3쪽" */
+export function sourceLabel(source: FactSource): string {
+  if (source.kind !== "DOCUMENT") return KIND_LABEL[source.kind];
+  return [source.name || KIND_LABEL.DOCUMENT, source.locator].filter(Boolean).join(" · ");
+}
+/** 판매 페이지 출처의 주소. http(s) 주소일 때만 링크로 연다 */
+export function sourceLink(source: FactSource): string | null {
+  return source.kind === "PAGE" && source.name && /^https?:\/\//i.test(source.name) ? source.name : null;
+}
+/** 출처를 눌렀을 때 펼칠 것이 있는지: 원문 인용·근거·주소 */
+export function hasSourceDetail(fact: Pick<StoreFact, "source" | "evidence">): boolean {
+  return !!(fact.source.quote || fact.evidence || sourceLink(fact.source));
+}
+
+/** 이전 값을 대신한 지금 사실. 목록에 없으면 null */
+export function replacementOf(fact: Pick<StoreFact, "replacedBy">, facts: readonly StoreFact[]): StoreFact | null {
+  return fact.replacedBy ? facts.find(f => f.id === fact.replacedBy) ?? null : null;
+}
+
+// ── 값이 다른 사실 ──────────────────────────────────────────
+
+type RawClash = { pending?: RawFact | null; current?: RawFact | null; unit?: string | null; pendingValue?: string | null; currentValue?: string | null };
+
+/** 서버의 짝 목록 읽기. 두 사실이 다 있는 짝만 남긴다 */
+export function readClashes(raw: unknown): Clash[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as RawClash[]).flatMap(c => {
+    if (!c?.pending?.id || !c?.current?.id) return [];
+    return [{ pending: readFact(c.pending), current: readFact(c.current), unit: text(c.unit), pendingValue: text(c.pendingValue), currentValue: text(c.currentValue) }];
+  });
+}
+/** 확정이 409로 막혔을 때 오류 본문 { clashes: [...] }에서 짝을 꺼낸다 */
+export function clashesFromError(body: unknown): Clash[] {
+  return readClashes((body as { clashes?: unknown } | null | undefined)?.clashes);
+}
+/** 같은 짝(확정 대기 id + 지금 값 id)은 한 번만 */
+export function mergeClashes(a: readonly Clash[], b: readonly Clash[]): Clash[] {
+  const seen = new Set<string>();
+  return [...a, ...b].filter(c => {
+    const key = `${c.pending.id}:${c.current.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+/** 비교 중인 확정 대기 사실은 대기 목록에서 빼고 비교 칸에서만 보인다 */
+export function pendingWithoutClash(pending: readonly StoreFact[], clashes: readonly Clash[]): StoreFact[] {
+  const inClash = new Set(clashes.map(c => c.pending.id));
+  return pending.filter(f => !inClash.has(f.id));
+}
+/** 나란히 보여 줄 값: 단위가 값에 이미 붙어 있지 않으면 붙인다. 값이 없으면 null */
+export function clashValue(value: string | null | undefined, unit: string | null | undefined): string | null {
+  if (!value) return null;
+  return unit && !value.endsWith(unit) ? `${value}${unit}` : value;
+}

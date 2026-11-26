@@ -1,95 +1,98 @@
 "use client";
 
-import Link from "next/link";
 import { useAuth } from "@/application/auth/auth-provider";
 import { AdBelt } from "@/ui/home/ad-belt";
 import { SHOWCASE_ROWS } from "@/domain/home/showcase";
+import { APP_NAME } from "@/domain/shared/navigation";
 import { SiteHeader } from "@/ui/shared/site-header";
-import { cx } from "@/ui/shared";
+import { Chip, LinkButton } from "@/ui/shared";
 
 const STEPS = [
-  { n: "1", title: "제품과 사진을 올려요", body: "제품 이름, 장점과 근거, 갤러리 사진 몇 장이면 돼요." },
-  { n: "2", title: "AI가 만들어요", body: "기획, 카피, 법규 검수, 사진 고르기, 카드 디자인까지 1분 안팎." },
-  { n: "3", title: "확인하고 바로 올려요", body: "카드를 넘겨보고 인스타그램에 바로 게시하거나 내려받아요." },
+  { title: "제품 자료를 올려요", body: "장점과 근거, 상세 정보, 사진 몇 장이면 돼요." },
+  { title: "자료에 있는 사실만으로 만들어요", body: "인스타 광고, 블로그 글, 쇼핑몰 상세페이지. 자료에 없는 내용은 쓰지 않아요." },
+  { title: "검수를 통과하면 내보내요", body: "자료와 다른 숫자, 근거 없는 표현을 찾아서 고칠 곳을 알려 줘요." },
 ];
 
-const POINTS = [
-  { title: "근거 있는 문장만", body: "적어주신 장점과 근거만 써요. 없는 효능을 지어내지 않아요." },
-  { title: "법규 검수를 한 번 더", body: "과장·최상급·질병 표현을 다른 기준으로 다시 걸러요." },
-  { title: "실제 사진만", body: "올린 사진을 AI가 보고 카드마다 어울리는 사진을 골라요." },
-];
+/** 검수표가 실제로 잡는 것의 예시 (가상의 문장) */
+const CHECKS = [
+  { tone: "bad", label: "고쳐야 함", rule: "자료와 다른 숫자", text: "“용량은 350ml예요”", note: "자료에는 500ml예요" },
+  { tone: "bad", label: "고쳐야 함", rule: "근거 없는 최고·비교 표현", text: "“업계 최고의 보온력”", note: "근거가 자료에 없어요" },
+  { tone: "ok", label: "통과", rule: "근거 1과 일치", text: "“무게는 320g이에요”", note: "자료와 같아요" },
+] as const;
 
-/** 홈: 서비스 소개. 로그인 여부와 상관없이 볼 수 있다. */
+/** 소개 화면(`/`). 로그인 여부와 상관없이 볼 수 있다. 왼쪽 메뉴는 로그인 뒤에만 있다. */
 export default function HomeIntro() {
   const { session } = useAuth();
-  const start = session ? "/new" : "/login";
+  const start = session ? "/home" : "/login";
+  const startLabel = session ? "내 작업으로 가기" : "무료로 시작하기";
 
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
 
-      <section className="mx-auto w-full max-w-5xl px-4 pt-12 pb-10 text-center sm:pt-20">
-        <p className="mb-3 text-sm font-semibold text-accent">인스타그램 광고 캐러셀</p>
-        <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-          요청만 쓰면
-          <br />
-          광고가 완성돼요
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[15px] text-muted sm:text-lg">
-          기획부터 카피, 법규 검수, 디자인까지 AI가 해요.
-          <br className="hidden sm:block" /> 확인하고 인스타그램에 바로 올리기만 하세요.
-        </p>
-        <div className="mt-7 flex justify-center gap-2">
-          <Link href={start} className="rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink hover:brightness-95">
-            {session ? "광고 만들기" : "무료로 시작하기"}
-          </Link>
-          {session && (
-            <Link href="/home" className="rounded-xl border border-line bg-surface px-5 py-3 text-[15px] font-semibold hover:bg-background">
-              현황판
-            </Link>
-          )}
+      <section className="mx-auto grid w-full max-w-5xl gap-10 px-4 pt-12 pb-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+        <div>
+          <h1 className="text-[32px] leading-[1.2] font-extrabold tracking-tight sm:text-5xl sm:leading-[1.15]">
+            자료에 있는 사실만으로
+            <br />
+            광고를 만들어요
+          </h1>
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-muted">
+            제품 자료를 올리면 인스타 광고, 블로그 글, 상세페이지를 만들어요. 자료와 다른 숫자나 근거 없는 표현은 내보내기 전에 걸러요.
+          </p>
+          <div className="mt-8">
+            <LinkButton href={start} className="px-6">{startLabel}</LinkButton>
+          </div>
+        </div>
+
+        {/* 검수표 예시: 이 서비스가 하는 일을 그대로 보여 준다 */}
+        <div className="rounded-2xl border border-line bg-surface" aria-label="검수표 예시">
+          <p className="border-b border-line px-5 py-3 text-sm font-semibold">검수표 <span className="font-normal text-muted">예시</span></p>
+          <ul className="divide-y divide-line">
+            {CHECKS.map((c) => (
+              <li key={c.text} className="flex items-start gap-3 px-5 py-4">
+                <span className="mt-0.5 shrink-0"><Chip tone={c.tone}>{c.label}</Chip></span>
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold">{c.rule}</span>
+                  <span className="mt-0.5 block text-muted">{c.text} · {c.note}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="border-t border-line bg-wash px-5 py-3 text-sm text-muted">고쳐야 할 곳을 모두 고치면 내보낼 수 있어요.</p>
         </div>
       </section>
 
-      {/* 광고 띠 세 줄: 시험으로 만든 예시 광고 (domain/home/showcase.ts). 실제 결과물로 오해하지 않게 예시라고 밝힌다 */}
-      <section className="space-y-4 py-4" aria-label="Briefly로 만든 예시 광고 (가상 브랜드)">
-        <p className="text-center text-xs text-muted">예시 광고 · 가상 브랜드</p>
+      <section className="border-y border-line bg-wash">
+        <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight">이렇게 써요</h2>
+          <ol className="mt-6 grid gap-8 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <span className="text-sm font-bold text-accent">{i + 1}단계</span>
+                <p className="mt-1.5 text-lg font-bold">{s.title}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 광고 띠: 시험으로 만든 예시 광고 (domain/home/showcase.ts). 실제 결과물로 오해하지 않게 예시라고 밝힌다 */}
+      <section className="space-y-4 py-14" aria-label={`${APP_NAME}로 만든 예시 광고 (가상 브랜드)`}>
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+          <h2 className="text-2xl font-bold tracking-tight">인스타 광고는 이런 모습이에요</h2>
+          <p className="mt-1.5 text-sm text-muted">예시 광고 · 가상 브랜드</p>
+        </div>
         <AdBelt images={SHOWCASE_ROWS[0]} seconds={70} />
         <AdBelt images={SHOWCASE_ROWS[1]} seconds={85} reverse />
-        <AdBelt images={SHOWCASE_ROWS[2]} seconds={60} />
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-4 py-16">
-        <h2 className="mb-6 text-center text-2xl font-bold">세 단계면 끝나요</h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {STEPS.map((s) => (
-            <li key={s.n} className="rounded-2xl border border-line bg-surface p-5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{s.n}</span>
-              <p className="mt-3 font-bold">{s.title}</p>
-              <p className="mt-1 text-sm text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-10 grid gap-4 sm:grid-cols-3">
-          {POINTS.map((p) => (
-            <div key={p.title} className="rounded-2xl bg-surface p-5">
-              <p className="font-bold">{p.title}</p>
-              <p className="mt-1 text-sm text-muted">{p.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-14 text-center">
-          <p className="text-xl font-bold">첫 광고, 지금 만들어 보세요</p>
-          <Link
-            href={start}
-            className={cx("rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink hover:brightness-95")}
-          >
-            {session ? "광고 만들기" : "무료로 시작하기"}
-          </Link>
-          <p className="text-xs text-muted">검수는 실수를 줄이는 도구이지 법률 자문이 아니에요. 최종 게시 책임은 사용자에게 있어요.</p>
+      <section className="border-t border-line">
+        <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-4 px-4 py-14 sm:px-6">
+          <p className="text-2xl font-bold tracking-tight">첫 광고를 만들어 보세요</p>
+          <LinkButton href={start} variant="secondary" className="px-6">{startLabel}</LinkButton>
+          <p className="text-xs text-muted">검수는 실수를 줄이는 도구이지 법률 자문이 아니에요. 내보낸 광고의 책임은 사용자에게 있어요.</p>
         </div>
       </section>
     </div>

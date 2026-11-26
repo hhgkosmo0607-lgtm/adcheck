@@ -62,7 +62,7 @@ export function LookPicker({
               type="button"
               key={p}
               onClick={() => set({ tone: p })}
-              className={cx("rounded-full border px-3 py-1.5 text-sm", value.tone === p ? "border-ink bg-ink text-white" : "border-line bg-surface")}
+              className={cx("rounded-full border px-3 py-1.5 text-sm", value.tone === p ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface")}
             >
               {p}
             </button>
@@ -85,12 +85,12 @@ export function LookPicker({
           aria-pressed={auto}
           className={cx(
             "mb-3 flex items-center gap-2.5 rounded-full border py-1.5 pr-4 pl-1.5 text-sm",
-            auto ? "border-ink bg-ink font-semibold text-white" : "border-line bg-surface",
+            auto ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface",
           )}
         >
           <span className="h-7 w-7 rounded-full border-2 border-white" style={{ background: autoShown ?? "transparent" }} />
           자동
-          <span className={cx("text-xs font-normal", auto ? "text-white/70" : "text-muted")}>
+          <span className={cx("text-xs font-normal", auto ? "text-accent-strong/80" : "text-muted")}>
             {photoUrls.length === 0 ? "사진을 올리면 사진에 어울리는 색으로" : predicted === null ? "사진에 색이 적어 기본 남색" : "표지 사진에서 뽑은 색"}
           </span>
         </button>
@@ -108,7 +108,7 @@ export function LookPicker({
                     aria-label={`사진에서 뽑은 색 ${card.color}`}
                     onClick={() => pick(c)}
                     style={{ background: card.color }}
-                    className={cx("h-9 w-9 rounded-full border-2", value.color === card.color ? "border-ink ring-2 ring-ink/30" : "border-white")}
+                    className={cx("h-9 w-9 rounded-full border-2", value.color === card.color ? "border-accent ring-2 ring-accent/30" : "border-white")}
                   />
                 );
               })}
@@ -123,7 +123,7 @@ export function LookPicker({
               aria-label={`지난번 색 ${lastColor}`}
               onClick={() => set({ color: lastColor.toUpperCase() })}
               style={{ background: lastColor }}
-              className={cx("h-9 w-9 rounded-full border-2", value.color === lastColor.toUpperCase() ? "border-ink ring-2 ring-ink/30" : "border-white")}
+              className={cx("h-9 w-9 rounded-full border-2", value.color === lastColor.toUpperCase() ? "border-accent ring-2 ring-accent/30" : "border-white")}
             />
           )}
           {SWATCHES.map((s) => (
@@ -134,7 +134,7 @@ export function LookPicker({
               aria-label={s.name}
               onClick={() => set({ color: s.hex })}
               style={{ background: s.hex }}
-              className={cx("h-9 w-9 rounded-full border-2", value.color === s.hex ? "border-ink ring-2 ring-ink/30" : "border-white")}
+              className={cx("h-9 w-9 rounded-full border-2", value.color === s.hex ? "border-accent ring-2 ring-accent/30" : "border-white")}
             />
           ))}
           <input
@@ -209,7 +209,7 @@ function PhotoEyedropper({ urls, onPick, selectedColor }: { urls: string[]; onPi
   }
   const shown = loadedUrl === url && hover ? cardColor(hover) : null;
   return (
-    <div className="mt-3 min-w-0 max-w-full space-y-2 rounded-xl border border-line bg-background p-3">
+    <div className="mt-3 min-w-0 max-w-full space-y-2 rounded-xl border border-line bg-wash p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">사진을 눌러 색을 골라요</p>
         <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>
@@ -221,7 +221,7 @@ function PhotoEyedropper({ urls, onPick, selectedColor }: { urls: string[]; onPi
           {urls.map((u, i) => (
             <button key={`${u}-${i}`} type="button" aria-label={`${i + 1}번 사진에서 색 고르기`}
               aria-pressed={i === Math.min(index, urls.length - 1)} onClick={() => { setIndex(i); setHover(null); }}
-              className={cx("min-w-0 overflow-hidden rounded-lg border-2", i === Math.min(index, urls.length - 1) ? "border-ink" : "border-transparent opacity-60")}>
+              className={cx("min-w-0 overflow-hidden rounded-lg border-2", i === Math.min(index, urls.length - 1) ? "border-accent" : "border-transparent opacity-60")}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 주소 */}
               <img src={u} alt="" className="h-12 w-full object-cover" />
             </button>

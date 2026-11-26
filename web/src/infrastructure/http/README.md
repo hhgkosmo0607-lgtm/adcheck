@@ -4,7 +4,7 @@
 | --- | --- |
 | `photo-upload.ts` | 도메인 크기 계산으로 캔버스 축소. JPEG 품질 0.9·PNG 투명도 보존, 축소 뒤 15MB 검사. 브라우저가 못 읽는 형식은 그대로 보내 서버가 안내한다. `api.ts`의 제품·주제·로고 업로드에 공통 적용 |
 | `photo-upload.test.ts` | 형식별 축소·투명도·원본 유지·못 읽는 형식 그대로·축소 전후 용량 초과·임시 URL 해제 검사 |
-| `api.ts` | openapi-fetch·unwrap, 인증 헤더, 401 갱신, multipart 올리기·파일 내려받기 |
+| `api.ts` | openapi-fetch·unwrap, 인증 헤더, 401 갱신, multipart 올리기(사진 `uploadFile`, 문서 그대로 `uploadRaw`)·파일 내려받기 |
 | `http.ts` | fetch 실패를 한국어 `OfflineError`로 바꾸기 |
 | `repositories.test.ts` | 가짜 세션·fetch로 401 재시도/만료, 204, 422 본문·경고 확인 저장, multipart 3종, 공유 이미지·내려받기·접속 오류 확인 |
 

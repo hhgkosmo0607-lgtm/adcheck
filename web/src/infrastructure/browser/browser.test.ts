@@ -25,7 +25,7 @@ it("클립보드 복사를 기다리지 않고 같은 누름 안에서 공유를
   const result = browserFeatures.shareFiles(files, "캡션");
   expect(events).toEqual(["복사", "공유"]);
   expect(writeText).toHaveBeenCalledWith("캡션");
-  expect(share).toHaveBeenCalledWith({ files, title: "Briefly 광고 카드" });
+  expect(share).toHaveBeenCalledWith({ files, title: "애드체크 광고 카드" });
   finishCopy();
   expect(await result).toBe("copied");
 });

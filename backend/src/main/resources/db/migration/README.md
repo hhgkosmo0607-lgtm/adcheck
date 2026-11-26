@@ -6,6 +6,7 @@ Flyway가 서버 시작 때 순서대로 적용한다. 이미 적용된 파일�
 
 | 파일 | 역할 |
 | --- | --- |
+| `V32__store_flow.sql` | 자료 문서 표(`product_documents`: 이름·저장 경로·상태·단계·못 읽은 쪽 수, RLS·설명), 사실의 상태·출처 칸(`brand_facts.status`·`source_kind`·`source_name`·`source_locator`·`quote`·`document_id`·`replaced_by`), 가게의 필수 고지(`brands.required_notices`), `jobs`·`pages.options` 설명 고침 |
 | `V30__pages.sql` | 블로그 글·상세페이지(`pages`: 종류·언어·상태·단계·제목·옵션·초안·검수 결과·뺀 글·이미지 경로), RLS 정책, 표·칸 설명. 제품·브랜드·회원을 지우면 함께 지워진다. `jobs.kind`·`payload`·`progress` 설명에 PAGE 작업을 더함 |
 | `V29__ai_connect.sql` | oauth_states.code_verifier와 주석, AI 연결 CONNECTED·NEEDS_ATTENTION 상태 설명 |
 | `V1__init.sql` | 테이블 전체 (설계서 13장) + 모델 설정표 첫 배정 |
@@ -58,3 +59,7 @@ V16 적용 전에 같은 사용자·요청에 진행 중인 GENERATE 작업이 �
 ## 단계별 AI 경로
 
 `V31__ai_routing.sql`: `model_config`에 `provider`·`fallback_provider` 칸(ANTHROPIC·OPENAI·GPU, 기존 줄은 null)을 더하고 등급 `GVC`의 경로표 11줄을 넣는다 (`LLM_PROVIDER=routed`일 때만 읽는다. 모델 칸이 빈 글자면 그 제공자의 기본 모델). `ai_usage`에는 `provider`·`cache_read_tokens` 칸(예전 기록은 null)과 제공자별 지출 합을 읽는 부분 인덱스를 더한다. 새 칸에는 `comment on`을 달았고 `model_config.tier`·`model`의 설명도 고쳤다. 설계는 [docs/ai-routing.md](../../../../../../docs/ai-routing.md).
+
+## 내 저장소 흐름
+
+`V32__store_flow.sql` (설계: [docs/store-flow.md](../../../../../../docs/store-flow.md)): 기존 사실은 `status = CONFIRMED`·`source_kind = MANUAL`로 채워진다. `brand_facts.document_id`는 on delete cascade라 문서를 지우면 그 문서에서 온 사실(확정한 것 포함)이 함께 지워지고, `replaced_by`는 on delete set null이라 대신한 사실이 지워져도 이전 값은 남는다. `product_documents`는 회원·브랜드·제품을 지우면 함께 지워진다. `jobs.kind`에는 제약이 없어 DOCUMENT를 그대로 쓴다 (`request_id` 없음).

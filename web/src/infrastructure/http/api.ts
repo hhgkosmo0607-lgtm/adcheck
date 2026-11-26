@@ -78,6 +78,21 @@ export async function download(path: string, filename: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+/** 문서 올리기 (multipart). 사진과 달리 줄이거나 바꾸지 않고 그대로 보낸다. */
+export async function uploadRaw<T>(path: string, file: File): Promise<T> {
+  const session = await getSession();
+  const form = new FormData();
+  form.append("file", file);
+  const res = await request(`${API_URL}${path}`, {
+    method: "POST",
+    headers: session ? { Authorization: `Bearer ${session.token}` } : {},
+    body: form,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(body?.detail ?? `올리지 못했습니다 (${res.status})`, res.status, body);
+  return body as T;
+}
+
 /** 파일 올리기 (multipart). 사진·로고. 서버가 돌려준 JSON을 그대로 돌려준다. */
 export async function uploadFile<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const session = await getSession();

@@ -30,7 +30,7 @@ export function AiConnectionPanel() {
     setFailure(null);
     try {
       if (disconnect) {
-        if (!await confirm({ title: "OpenRouter 연결을 끊을까요?", message: "앞으로 Briefly 기본 AI로 만들어요.", confirmLabel: "연결 끊기", danger: true })) return;
+        if (!await confirm({ title: "OpenRouter 연결을 끊을까요?", message: "앞으로 애드체크 기본 AI로 만들어요.", confirmLabel: "연결 끊기", danger: true })) return;
         await account.disconnectAi();
         await reload();
       } else {
@@ -42,10 +42,10 @@ export function AiConnectionPanel() {
     finally { working.current = false; setBusy(false); }
   }
 
-  return <div className="mx-auto max-w-xl space-y-4">
-    <h1 className="text-2xl font-bold">AI 계정 연결</h1>
-    <p className="text-sm text-muted">{aiConnectionDescription}</p>
-    {result && <p role="status" className="rounded-xl bg-surface p-3 text-sm">{result}</p>}
+  return <div className="max-w-xl space-y-4">
+    <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">AI 연결 설정</h1>
+    <p className="text-[15px] text-muted">{aiConnectionDescription}</p>
+    {result && <p role="status" className="rounded-lg border border-line bg-wash p-3 text-sm">{result}</p>}
     <ErrorText error={failure ?? error} />
     <Card className="space-y-4">
       <h2 className="text-lg font-bold">OpenRouter</h2>

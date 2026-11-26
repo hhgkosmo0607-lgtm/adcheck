@@ -11,6 +11,7 @@ import app.briefly.catalog.application.port.BrandStore;
 import app.briefly.catalog.application.port.PhotoFiles;
 import app.briefly.catalog.application.port.ProductStore;
 import app.briefly.catalog.domain.Asset;
+import app.briefly.catalog.domain.BrandFact;
 import app.briefly.catalog.domain.Product;
 import app.briefly.shared.domain.UserId;
 import app.briefly.shared.domain.error.BadRequestException;
@@ -31,7 +32,8 @@ class ManageProductPartsTest {
         var product = mock(Product.class);
         when(products.find(user, id)).thenReturn(Optional.of(product));
         facts.addFact(user, id, new ManageProducts.FactInput(" 특징 ", "  "));
-        verify(products).addFact(user, product, "특징", null);
+        // 출처를 보내지 않으면 직접 입력한 확정 사실로 저장한다
+        verify(products).addFact(user, product, BrandFact.confirmedDraft("특징", null, null), null);
         when(products.find(user, id)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> facts.addFact(user, id, new ManageProducts.FactInput("특징", null)))
                 .isInstanceOf(NotFoundException.class);

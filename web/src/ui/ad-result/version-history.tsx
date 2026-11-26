@@ -42,7 +42,7 @@ export function VersionHistory({
               aria-current={v.version === shown ? "true" : undefined}
               className={cx(
                 "flex w-full items-center gap-3 rounded-xl border p-2 text-left transition",
-                v.version === shown ? "border-ink bg-background" : "border-transparent hover:border-line",
+                v.version === shown ? "border-accent bg-wash" : "border-transparent hover:border-line",
               )}
             >
               {v.thumbnailUrl ? (

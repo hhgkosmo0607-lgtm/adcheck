@@ -35,7 +35,7 @@ export function GenrePicker({ value, onChange, showExamples = true, hint }: { va
             }}
             className={cx(
               "rounded-full border px-4 py-2 text-[15px]",
-              value === g.id ? "border-ink bg-ink text-white" : "border-line bg-surface",
+              value === g.id ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface",
               !g.available && "text-muted/70",
             )}
           >

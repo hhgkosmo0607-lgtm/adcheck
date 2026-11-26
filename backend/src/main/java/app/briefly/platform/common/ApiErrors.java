@@ -1,5 +1,6 @@
 package app.briefly.platform.common;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -17,23 +18,30 @@ import app.briefly.shared.domain.error.NotFoundException;
 public class ApiErrors {
 
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
-	ProblemDetail tooLarge(MaxUploadSizeExceededException e) {
-		return largePhoto();
+	ProblemDetail tooLarge(MaxUploadSizeExceededException e, HttpServletRequest request) {
+		return tooLarge(request);
 	}
 
 	@ExceptionHandler(MultipartException.class)
-	ProblemDetail multipart(MultipartException e) {
+	ProblemDetail multipart(MultipartException e, HttpServletRequest request) {
 		for (Throwable cause = e; cause != null; cause = cause.getCause()) {
 			String name = cause.getClass().getSimpleName();
 			if (cause instanceof MaxUploadSizeExceededException || name.equals("SizeLimitExceededException")
-					|| name.equals("FileSizeLimitExceededException")) return largePhoto();
+					|| name.equals("FileSizeLimitExceededException")) return tooLarge(request);
 		}
-		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "사진을 읽지 못했어요. 파일을 다시 골라 주세요");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+				document(request) ? "문서를 읽지 못했어요. 파일을 다시 골라 주세요" : "사진을 읽지 못했어요. 파일을 다시 골라 주세요");
 	}
 
-	private ProblemDetail largePhoto() {
+	/** 사진은 15MB, 자료 문서는 30MB까지 받는다. 어느 쪽인지는 올린 주소로 가린다 */
+	private static ProblemDetail tooLarge(HttpServletRequest request) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
-				"사진이 너무 커요. 한 장에 15MB까지 올릴 수 있어요");
+				document(request) ? "문서가 너무 커요. 30MB까지 올릴 수 있어요" : "사진이 너무 커요. 한 장에 15MB까지 올릴 수 있어요");
+	}
+
+	private static boolean document(HttpServletRequest request) {
+		String path = request == null ? null : request.getRequestURI();
+		return path != null && path.endsWith("/documents");
 	}
 
 	@ExceptionHandler(NotFoundException.class)

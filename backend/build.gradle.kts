@@ -31,6 +31,8 @@ dependencies {
 	implementation("com.microsoft.playwright:playwright:1.63.0")
 	// Claude 직접 호출 (Messages API). OpenAI·자체 GPU는 기존 chat/completions 경로를 쓴다 (docs/ai-routing.md 4장)
 	implementation("com.anthropic:anthropic-java:3.3.0")
+	// 자료 문서(PDF)에서 쪽별 글 뽑기 (docs/store-flow.md 3장). DOCX·PPTX·XLSX는 zip 안의 XML을 직접 읽어 따로 더하지 않는다
+	implementation("org.apache.pdfbox:pdfbox:3.0.5")
 	runtimeOnly("org.postgresql:postgresql")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")

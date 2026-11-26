@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import app.briefly.shared.domain.number.NumberReader;
 
 /**
  * 사실 잠금: AI가 쓴 글에서 근거 사실이 받쳐 주는 블록만 남긴다. 뺀 블록은 이유와 함께 돌려준다.

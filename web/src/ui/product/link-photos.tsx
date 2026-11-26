@@ -106,7 +106,7 @@ export function LinkPhotos({ productId, hasLink, onImported, max = 8 }: { produc
                         return next;
                       })
                     }
-                    className={cx("relative overflow-hidden rounded-xl border-2", on ? "border-ink" : "border-transparent opacity-70")}
+                    className={cx("relative overflow-hidden rounded-xl border-2", on ? "border-accent" : "border-transparent opacity-70")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- 남의 서버 사진 미리보기. 주소를 숨기려고 referrer를 보내지 않는다 */}
                     <img src={c.url} alt="" referrerPolicy="no-referrer" className="aspect-square w-full object-cover" />

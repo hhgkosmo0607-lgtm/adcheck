@@ -29,3 +29,5 @@
 `StoredDeletedFiles.java`: `DeletedFiles` 구현. DB 삭제가 끝난 뒤 브랜드·제품·결과물 폴더를 `FileStorage.deleteAll`로 정리한다. 한 폴더가 실패해도 경로·예외 종류만 로그에 남기고 다른 폴더를 계속 지운다. 테스트: `BrandAdDeleteTest`.
 
 상세페이지 이미지(`{userId}/pages/{pageId}/detail-NN.jpg`)도 카드 이미지와 같이 비공개로 저장하고 서명 주소로 내준다 (`page/adapter/out/storage/StoredPageFiles`).
+
+자료 문서 원본(`{userId}/products/{productId}/documents/{문서 ID}.{확장자}`)도 비공개로 저장한다. 서명 주소는 만들지 않는다 (`catalog/adapter/out/files/StoredDocumentFiles`).

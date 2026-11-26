@@ -38,6 +38,9 @@ public class DemoLlmClient implements LlmClient {
 		// 블로그 글·상세페이지(page 모듈)의 쓰기·고치기·검수 호출은 DemoPageAi가 답한다
 		if (DemoPageAi.handles(call)) return new LlmResult(DemoPageAi.answer(call.user(), mapper),
 				new LlmUsage(call.stage(), "demo/fake", 100, 100, BigDecimal.ZERO, 1));
+		// 문서에서 사실 뽑기(catalog)는 DemoDocumentAi가 문서 글을 그대로 인용해 답한다
+		if (DemoDocumentAi.handles(call)) return new LlmResult(DemoDocumentAi.answer(call.user(), mapper),
+				new LlmUsage(call.stage(), "demo/fake", 100, 100, BigDecimal.ZERO, 1));
 		String text = switch (call.stage()) {
 			case BRIEF -> brief(call.user());
 			case PLAN -> "{\"angle\":\"데모 기획\",\"cards\":[]}";

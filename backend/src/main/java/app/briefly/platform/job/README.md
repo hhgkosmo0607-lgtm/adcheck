@@ -36,3 +36,5 @@
 V16의 `jobs_one_active_generate` 부분 유일 인덱스로 같은 요청의 대기·실행 중 제작 작업 중복을 막는다. JobQueue는 이 인덱스 위반만 기존 ConflictException("이미 만들고 있습니다")으로 바꾼다. ConsistencyTest로 중복 거절과 완료 뒤 재등록을 확인한다.
 
 글 제작(`JobKind.PAGE`) 작업은 `request_id` 없이 등록하고 payload의 `pageId`로 글을 가리킨다. 같은 글의 중복 제작은 글 상태(실패한 글만 다시 만들기)로 막는다.
+
+문서에서 사실 뽑기(`JobKind.DOCUMENT`, 처리기 `catalog/adapter/in/job/DocumentJob`)도 `request_id` 없이 등록하고 payload의 `documentId`로 문서를 가리킨다.

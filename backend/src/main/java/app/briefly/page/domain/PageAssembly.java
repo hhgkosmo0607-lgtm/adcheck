@@ -47,6 +47,32 @@ public final class PageAssembly {
 		return new PageDraft(written.title(), sections);
 	}
 
+	/**
+	 * 필수 고지를 마지막 구역에 안내 블록으로 붙인다. AI가 쓰지 않고 코드가 붙이므로 문구가 요청 그대로 들어간다.
+	 * 블로그는 마무리 구역의 끝에, 상세페이지는 구매 안내 구역의 맨 앞(제품·가격 표 위)에 놓는다. 그 구역이 없으면 만든다.
+	 * 이미 같은 고지 블록이 있으면 다시 붙이지 않는다.
+	 */
+	public static PageDraft withNotices(PageKind kind, PageDraft draft, List<String> notices) {
+		if (notices == null || notices.isEmpty()) return draft;
+		SectionKind home = kind.rendered() ? SectionKind.PURCHASE : SectionKind.CLOSING;
+		int at = -1;
+		for (int i = 0; i < draft.sections().size(); i++) {
+			if (draft.sections().get(i).kind() == home) at = i;
+		}
+		List<Block> existing = at < 0 ? List.of() : draft.sections().get(at).blocks();
+		var added = notices.stream().filter(n -> existing.stream().noneMatch(b -> b.type().notice() && b.text().equals(n.strip())))
+				.map(BlockType::noticeOf).toList();
+		if (added.isEmpty()) return draft;
+		var blocks = new ArrayList<Block>();
+		if (kind.rendered()) blocks.addAll(added);
+		blocks.addAll(existing);
+		if (!kind.rendered()) blocks.addAll(added);
+		if (at >= 0) return draft.withSection(at, draft.sections().get(at).withBlocks(blocks));
+		var sections = new ArrayList<>(draft.sections());
+		sections.add(new Section(home, null, null, blocks));
+		return new PageDraft(draft.title(), sections);
+	}
+
 	private static Section specs(ProductSpecs specs) {
 		return new Section(SectionKind.SPECS, SectionKind.SPECS.label(), null,
 				specs.lines().stream().map(line -> BlockType.row(line.label(), line.value())).toList());

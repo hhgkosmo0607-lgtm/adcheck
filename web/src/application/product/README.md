@@ -19,3 +19,10 @@
 `upload-photos.ts`: 사진을 세 장씩 동시에 올리고, 다 올린 뒤 고른 순서대로 맨 뒤에 붙도록 순서를 저장한다. 일부가 실패해도 나머지를 기다린 뒤 첫 오류를 알린다. `upload-photos.test.ts`: 동시 개수·순서 저장·일부 실패 시험.
 
 `photo-analysis.ts`: 분석 전(`PENDING`) 사진이 있을 때만 3초마다 제품을 다시 읽어 "분석 중" 표시를 갱신한다. 돌려준 함수를 부르면 멈춘다. `photo-analysis.test.ts`: 분석 전일 때만 갱신·멈춤 시험.
+
+## 내 저장소 (docs/store-flow.md 6장)
+
+`ports.ts`에 `confirmFact`(409면 `ApiError.body.clashes`)·`factClashes`·`adoptFact`·`restoreFact`·`uploadDocument`·`documents`·`removeDocument`·`reviewText`를 더했다. 타입은 `domain/product/store-types.ts`·`domain/check/types.ts`(손으로 적음).
+
+- `use-fact-store.ts`: 사실 목록의 동작(확정·버리기·새 값으로 바꾸기·지금 값 유지·되돌리기)과 값이 다른 짝 목록. 확정이 409로 막히면 본문의 짝을 비교 칸에 더한다. 짝 목록을 읽지 못해도 나머지 동작은 그대로 쓴다.
+- `use-documents.ts`: 문서 목록·올리기(형식·30MB를 먼저 보고 하나씩 올림, 실패 이유를 모음)·지우기. 읽는 중인 문서가 있으면 조회가 끝난 2초 뒤 다시 읽고, 읽기가 끝나거나 문서를 지우면 사실 목록을 다시 읽게 알린다.

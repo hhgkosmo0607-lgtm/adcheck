@@ -1,0 +1,66 @@
+import { expect, test } from "vitest";
+import { adHref, composeProblem, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+
+const codes = ["fact_01", "fact_02", "fact_03"];
+const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
+
+test("처음에는 사실·고지가 모두 체크되어 있고 결과물은 고르지 않았다", () => {
+  expect(start).toMatchObject({ outputs: [], factCodes: codes, notices: ["부가세 별도", "개인차가 있을 수 있어요"], includePrice: true });
+  expect(composeProblem(start)).toContain("결과물");
+  expect(composeProblem({ outputs: ["BLOG"], factCodes: [] })).toContain("사실");
+  expect(composeProblem({ outputs: ["BLOG"], factCodes: ["fact_01"] })).toBeNull();
+});
+
+test("체크를 켜고 꺼도 기준 목록의 순서를 지킨다", () => {
+  expect(toggle(["fact_03"], "fact_01", codes)).toEqual(["fact_01", "fact_03"]);
+  expect(toggle(codes, "fact_02", codes)).toEqual(["fact_01", "fact_03"]);
+});
+
+test("블로그·상세는 종류마다 요청 하나, 인스타 광고는 요청하지 않고 따로 넘긴다", () => {
+  const c = { ...start, outputs: ["DETAIL", "INSTAGRAM", "BLOG"] as const, mustInclude: " 3월 말까지 무료 배송 ", tone: "" };
+  const requests = pageRequests({ ...c, outputs: [...c.outputs] }, codes);
+  expect(requests).toEqual([
+    { kind: "BLOG", includePrice: true, mustInclude: "3월 말까지 무료 배송", notices: ["부가세 별도", "개인차가 있을 수 있어요"] },
+    { kind: "DETAIL", includePrice: true, mustInclude: "3월 말까지 무료 배송", notices: ["부가세 별도", "개인차가 있을 수 있어요"] },
+  ]);
+  expect(wantsAd(c.outputs)).toBe(true);
+  expect(pageOutputs(["INSTAGRAM"])).toEqual([]);
+  expect(pageRequests({ ...start, outputs: ["INSTAGRAM"] }, codes)).toEqual([]);
+});
+
+test("사실을 일부만 골랐으면 그 번호만, 모두 골랐으면 칸을 빼고 보낸다. 고지를 다 끄면 칸을 뺀다", () => {
+  const some = pageRequests({ ...start, outputs: ["BLOG"], factCodes: ["fact_03", "fact_01", "없는 번호"], notices: [], includePrice: false, tone: " 편하게 " }, codes);
+  expect(some).toEqual([{ kind: "BLOG", includePrice: false, tone: "편하게", factCodes: ["fact_01", "fact_03"] }]);
+  expect(pageRequests({ ...start, outputs: ["BLOG"] }, codes)[0]).not.toHaveProperty("factCodes");
+});
+
+test("요약은 고른 수와 결과물 이름", () => {
+  expect(compositionSummary({ ...start, outputs: ["BLOG", "INSTAGRAM"], factCodes: ["fact_01"] })).toEqual({ facts: 1, outputs: 2, notices: 2, labels: ["인스타 광고", "블로그 글"] });
+});
+
+test("단계 표시는 앞 단계로만 돌아갈 수 있다", () => {
+  expect(stepLinks(1).map(s => [s.state, s.href])).toEqual([["now", null], ["later", null], ["later", null]]);
+  expect(stepLinks(2, "p 1").map(s => [s.state, s.href])).toEqual([["done", "/make"], ["now", null], ["later", null]]);
+  expect(stepLinks(3, "p1").map(s => s.href)).toEqual(["/make", "/make?product=p1", null]);
+  expect(stepLinks(3, null).map(s => s.href)).toEqual(["/make", null, null]);
+  expect(makeHref("p 1")).toBe("/make?product=p%201");
+  expect(adHref("p1")).toBe("/new?product=p1");
+});
+
+test("결과 주소에 만든 글의 id를 담고 그대로 읽는다", () => {
+  const result = { productId: "p1", ids: ["a", "b"], ad: true, failed: [] };
+  const href = resultHref(result);
+  expect(href).toBe("/make/result?product=p1&ids=a,b&ad=1");
+  const params = new URLSearchParams(href.split("?")[1]);
+  expect(readResult(name => params.get(name))).toEqual(result);
+  expect(readResult(() => null)).toEqual({ productId: null, ids: [], ad: false, failed: [] });
+  const odd = new URLSearchParams("ids=a,,a,b&failed=DETAIL,INSTAGRAM,기타");
+  expect(readResult(name => odd.get(name))).toMatchObject({ ids: ["a", "b"], failed: ["DETAIL"] });
+  expect(resultHref({ productId: "p1", ids: [], ad: false, failed: ["BLOG"] })).toBe("/make/result?product=p1&failed=BLOG");
+});
+
+test("다시 만든 글은 같은 탭 자리에, 지운 글은 탭에서 뺀다", () => {
+  const result = { productId: "p1", ids: ["a", "b"], ad: false, failed: [] };
+  expect(replaceId(result, "a", "c").ids).toEqual(["c", "b"]);
+  expect(removeId(result, "a").ids).toEqual(["b"]);
+});

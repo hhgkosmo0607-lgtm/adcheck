@@ -29,7 +29,7 @@ export function PublishPanel({ brandId, content }: { brandId: string; content: C
         </p>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center gap-4 rounded-2xl bg-background p-4">
+          <div className="flex items-center gap-4 rounded-2xl bg-wash p-4">
             {acc.profilePictureUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- 인스타 프로필 사진
               <img src={acc.profilePictureUrl} alt="" className="h-16 w-16 rounded-full object-cover" />

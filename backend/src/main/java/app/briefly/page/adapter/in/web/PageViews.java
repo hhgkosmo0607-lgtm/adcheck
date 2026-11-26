@@ -61,4 +61,16 @@ public final class PageViews {
 
 	public record PageExported(String format, String content) {
 	}
+
+	/** 받은 글 검수 결과 (docs/store-flow.md 6장의 TextReview). @param passed FAIL이 하나도 없는지 */
+	public record TextReviewView(boolean passed, List<TextFinding> findings) {
+	}
+
+	/**
+	 * @param sentence 걸린 문장. 글 전체에 대한 지적(광고 표시 없음 등)이면 null
+	 * @param found    틀린 낱말 (없을 수 있다)
+	 * @param suggest  바꿀 값 (답이 하나일 때만)
+	 */
+	public record TextFinding(Rule rule, Severity severity, String sentence, String found, String suggest, String message) {
+	}
 }

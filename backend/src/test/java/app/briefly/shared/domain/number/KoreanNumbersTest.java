@@ -1,4 +1,4 @@
-package app.briefly.page.domain;
+package app.briefly.shared.domain.number;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,3 +1,3 @@
 package app.briefly.shared.domain;
 
-public enum JobKind { GENERATE, PUBLISH, PAGE }
+public enum JobKind { GENERATE, PUBLISH, PAGE, DOCUMENT }

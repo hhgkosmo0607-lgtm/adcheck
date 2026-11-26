@@ -1,36 +1,71 @@
 @import "tailwindcss";
 
+/*
+ * 애드체크 색·모양 토큰. 흰 바탕에 파랑 하나.
+ * 파랑은 "누를 수 있는 것·고른 것"에만, 초록·빨강·호박색은 검수 상태(통과·고쳐야 함·확인 권장)에만 쓴다.
+ * 흰 바탕 위 글자 대비는 모두 4.5:1 이상 (ink 17.7, muted 6.0, accent 5.7, ok 5.9, warn 5.8, bad 5.7).
+ */
 :root {
-  --background: #faf8f5;
+  --background: #ffffff;
   --surface: #ffffff;
-  --ink: #1c1b19;
-  --muted: #6f6a63;
-  --line: #e8e3dc;
-  --accent: #e2552d;
+  /* 옅은 회청색 한 단계: 사이드바, 눌렀을 때·올렸을 때 배경, 안쪽 칸 */
+  --wash: #f5f7fa;
+  --ink: #101828;
+  --muted: #5a6475;
+  --line: #e4e8ee;
+  --accent: #1857f0;
+  --accent-strong: #1244c4;
   --accent-ink: #ffffff;
-  --ok: #1f8a4c;
-  --warn: #b7791f;
-  --bad: #c53030;
+  /* 고른 것·현재 위치의 옅은 파랑 배경 */
+  --tint: #ebf1ff;
+  --ok: #177245;
+  --warn: #92570a;
+  --bad: #c4281c;
+  accent-color: var(--accent);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-wash: var(--wash);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
+  --color-tint: var(--tint);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: var(--font-pretendard), system-ui, sans-serif;
+  /* 모서리는 두 가지만: 단추·입력칸 8px, 카드·창 12px */
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
 }
 
 body {
   background: var(--background);
   color: var(--ink);
   word-break: keep-all;
+}
+
+@layer base {
+  /* 키보드로 옮긴 초점은 어디서나 같은 파란 외곽선 */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+  }
+  summary {
+    cursor: pointer;
+  }
 }
 
 /* 홈 소개 화면의 광고 띠: 같은 카드 목록을 두 번 이어 붙여 -50%까지 밀면 끊김 없이 돈다 */

@@ -21,7 +21,7 @@ export const browserFeatures: BrowserFeatures = {
     // 아이폰의 사용자 동작 유효 시간을 유지하려고 공유 전에 기다리지 않는다
     const copied = navigator.clipboard?.writeText(caption).then(() => true, () => false);
     try {
-      await navigator.share({ files, title: "Briefly 광고 카드" });
+      await navigator.share({ files, title: "애드체크 광고 카드" });
       return (await copied) ? "copied" : "shared";
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return "cancelled";

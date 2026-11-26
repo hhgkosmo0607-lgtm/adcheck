@@ -40,7 +40,11 @@ public class ManageProducts {
 	public record ImportInput(boolean ownPhotos, List<String> urls) {}
 	public record CandidateInput(boolean ownPhotos) {}
 
-	public record FactInput(String content, String evidence) {
+	/** @param source 어디서 온 사실인지 (판매 페이지·사진 후보를 저장할 때). 없으면 직접 입력 */
+	public record FactInput(String content, String evidence, BrandFact.Source source) {
+		public FactInput(String content, String evidence) {
+			this(content, evidence, null);
+		}
 	}
 
 	public record KindInput(Asset.Kind kind) {
@@ -59,12 +63,15 @@ public class ManageProducts {
 		}
 	}
 
-	/** 목록용 요약. 새 광고 화면의 제품 고르기에 쓴다. */
+	/** 목록용 요약. 새 광고 화면의 제품 고르기에 쓴다. factCount는 글에 쓸 수 있는 확정 사실 수다 */
 	public record ProductSummary(UUID id, String name, String price, String salesUrl, int photoCount, int factCount,
 			String thumbnailUrl, String genre) {
 	}
 
-	/** @param photoLimit 제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다) */
+	/**
+	 * @param facts      사실 전부 (확정·확정 대기·이전 값)
+	 * @param photoLimit 제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다)
+	 */
 	public record ProductDetail(Product product, List<BrandFact> facts, List<PhotoView> photos, int photoLimit) {
 	}
 
@@ -74,7 +81,7 @@ public class ManageProducts {
 			var photos = brands.productPhotos(user, p.id());
 			String thumb = ProductPhotos.cover(photos).map(this::url).orElse(null);
 			return new ProductSummary(p.id(), p.name(), p.price(), p.salesUrl(), photos.size(),
-					products.facts(user, p.id()).size(), thumb, p.genre());
+					(int) products.facts(user, p.id()).stream().filter(BrandFact::confirmed).count(), thumb, p.genre());
 		}).toList();
 	}
 

@@ -6,12 +6,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import app.briefly.shared.domain.number.NumberReader;
 
 /**
  * 규칙 검수. 같은 글과 사실이면 늘 같은 결과가 나온다.
  * 제목은 구역 순번 -1, 구역 제목은 블록 순번 -1로 적는다.
  */
 public final class PageRules {
+
+	/** 숫자 없는 이전 값은 이보다 짧으면 글과 대조하지 않는다 (짧은 낱말은 우연히 겹친다) */
+	private static final int MIN_RETIRED_WORDS = 4;
 
 	private final NumberReader numbers;
 	private final Lexicon words;
@@ -21,6 +25,14 @@ public final class PageRules {
 		this.words = language.words();
 	}
 
+	/** 검수 한 번에 쓰는 값: 제품 정보의 숫자와 지금 사실 전체의 숫자 (블록마다 다시 읽지 않게 한 번만 읽는다) */
+	private record Known(Set<String> product, Set<String> current) {
+		Known {
+			product = Set.copyOf(product);
+			current = Set.copyOf(current);
+		}
+	}
+
 	/**
 	 * @param forbidden 브랜드 금지 표현
 	 * @param medical   질병·치료 표현 찾기
@@ -28,8 +40,9 @@ public final class PageRules {
 	public PageReport check(PageDraft draft, Grounds grounds, List<String> forbidden, TermFinder medical) {
 		var out = new ArrayList<Finding>();
 		var banned = forbidden == null ? List.<String>of() : forbidden;
+		var known = new Known(numbers.values(grounds.productTexts()), numbers.values(grounds.facts().stream().map(Fact::text).toList()));
 		if (draft.title().isEmpty()) out.add(Finding.fail(Rule.EMPTY, Finding.NONE, Finding.NONE, null, null, "제목이 없습니다"));
-		else text(out, Finding.NONE, Finding.NONE, draft.title(), grounds.facts(), grounds, banned, medical);
+		else text(out, Finding.NONE, Finding.NONE, draft.title(), grounds.facts(), grounds, known, banned, medical);
 		if (draft.sections().isEmpty()) out.add(Finding.fail(Rule.EMPTY, Finding.NONE, Finding.NONE, null, null, "남은 내용이 없습니다. 다시 만들어주세요"));
 		for (int s = 0; s < draft.sections().size(); s++) {
 			Section section = draft.sections().get(s);
@@ -37,15 +50,26 @@ public final class PageRules {
 			boolean byCode = section.kind().filledByCode();
 			if (section.blocks().isEmpty())
 				out.add(Finding.fail(Rule.EMPTY, s, Finding.NONE, null, null, section.kind().label() + " 구역에 내용이 없습니다"));
-			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), byCode ? null : grounds.facts(), grounds, banned, medical);
+			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), byCode ? null : grounds.facts(), grounds, known, banned, medical);
 			for (int b = 0; b < section.blocks().size(); b++) {
 				Block block = section.blocks().get(b);
+				// 요청한 고지를 그대로 담은 안내 블록은 사용자가 넣으라고 한 글이라 숫자·낱말을 보지 않는다
+				if (requestedNotice(block, grounds)) continue;
 				if (!byCode) unknownFacts(out, s, b, block, grounds);
 				List<Fact> cited = grounds.cited(block.factIds());
-				text(out, s, b, block.text(), byCode ? null : cited.isEmpty() ? grounds.facts() : cited, grounds, banned, medical);
+				text(out, s, b, block.text(), byCode ? null : cited.isEmpty() ? grounds.facts() : cited, grounds, known, banned, medical);
 			}
 		}
+		String whole = squash(draft.text());
+		for (String notice : grounds.notices()) {
+			if (!whole.contains(squash(notice)))
+				out.add(Finding.fail(Rule.MISSING_NOTICE, Finding.NONE, Finding.NONE, null, null, "필수 고지가 글에 없습니다: " + notice));
+		}
 		return new PageReport(out);
+	}
+
+	private static boolean requestedNotice(Block block, Grounds grounds) {
+		return block.type().notice() && grounds.notices().stream().anyMatch(n -> squash(n).equals(squash(block.text())));
 	}
 
 	/**
@@ -83,12 +107,13 @@ public final class PageRules {
 	 * 글 한 덩이를 본다.
 	 *
 	 * @param basis 숫자·최상급을 대조할 사실. 블록은 근거 번호의 사실, 제목처럼 번호가 없는 글은 사실 목록 전체.
-	 *              null이면 숫자·최상급은 보지 않는다
+	 *              null이면 숫자·최상급·이전 값은 보지 않는다
 	 */
-	private void text(List<Finding> out, int s, int b, String text, List<Fact> basis, Grounds grounds, List<String> banned,
+	private void text(List<Finding> out, int s, int b, String text, List<Fact> basis, Grounds grounds, Known known, List<String> banned,
 			TermFinder medical) {
 		if (basis != null) {
-			numbers(out, s, b, text, basis, grounds);
+			numbers(out, s, b, text, basis, grounds, known);
+			retiredWords(out, s, b, text, grounds);
 			for (String word : words.superlatives(text)) {
 				if (!grounds.productSays(word) && basis.stream().noneMatch(f -> f.content().contains(word)))
 					out.add(Finding.fail(Rule.SUPERLATIVE, s, b, word, null, "근거 없는 최상급·비교 표현입니다: " + word));
@@ -104,15 +129,41 @@ public final class PageRules {
 		}
 	}
 
-	private void numbers(List<Finding> out, int s, int b, String text, List<Fact> cited, Grounds grounds) {
+	private void numbers(List<Finding> out, int s, int b, String text, List<Fact> cited, Grounds grounds, Known known) {
 		Set<String> allowed = numbers.values(cited.stream().map(Fact::text).toList());
-		Set<String> product = numbers.values(grounds.productTexts());
 		for (var reading : numbers.checked(text)) {
-			if (allowed.contains(reading.key()) || product.contains(reading.key())) continue;
+			// 이전 값은 근거와 다른 숫자보다 먼저 본다: 지금 값을 바꿀 값으로 알려 줄 수 있다
+			var old = retiredFor(reading, grounds, known);
+			if (old.isPresent()) {
+				String now = old.get().current() == null ? null : stated(List.of(new Fact(null, old.get().current(), null)), reading.unit());
+				out.add(Finding.fail(Rule.RETIRED_VALUE, s, b, reading.text(), now, now == null ? "이전 값입니다: " + reading.text()
+						: "이전 값입니다: " + reading.text() + " (지금 값: " + now + ")"));
+				continue;
+			}
+			if (allowed.contains(reading.key()) || known.product().contains(reading.key())) continue;
 			String right = stated(cited, reading.unit());
 			out.add(Finding.fail(Rule.NUMBER, s, b, reading.text(), right,
 					right == null ? "근거 사실에 없는 숫자입니다: " + reading.text()
 							: "근거 사실과 다른 숫자입니다: " + reading.text() + " (사실: " + right + ")"));
+		}
+	}
+
+	/** 이 숫자가 이전 값에만 있는 값이면 그 이전 값. 지금 사실이나 제품 정보에도 있는 값은 이전 값으로 보지 않는다 */
+	private Optional<RetiredValue> retiredFor(NumberReader.Reading reading, Grounds grounds, Known known) {
+		if (grounds.retired().isEmpty() || known.current().contains(reading.key()) || known.product().contains(reading.key())) return Optional.empty();
+		return grounds.retired().stream()
+				.filter(r -> numbers.checked(r.content()).stream().anyMatch(old -> old.key().equals(reading.key()))).findFirst();
+	}
+
+	/** 숫자가 없는 이전 값("소가죽 소재")은 그 문구가 글에 그대로 있을 때 걸린다 */
+	private void retiredWords(List<Finding> out, int s, int b, String text, Grounds grounds) {
+		String squashed = squash(text);
+		for (RetiredValue old : grounds.retired()) {
+			String content = squash(old.content());
+			if (content.length() < MIN_RETIRED_WORDS || !numbers.checked(old.content()).isEmpty() || !squashed.contains(content)) continue;
+			if (grounds.facts().stream().anyMatch(f -> squash(f.content()).contains(content))) continue;
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, b, old.content().strip(), old.current(), old.current() == null
+					? "이전 값입니다: " + old.content().strip() : "이전 값입니다: " + old.content().strip() + " (지금 값: " + old.current() + ")"));
 		}
 	}
 

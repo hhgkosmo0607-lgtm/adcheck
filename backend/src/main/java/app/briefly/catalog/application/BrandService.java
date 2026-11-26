@@ -37,7 +37,7 @@ public class BrandService {
 		var assets = new ArrayList<>(brands.productPhotos(user, productId));
 		UUID logo = brand.design() == null ? null : brand.design().logoAssetId();
 		if (logo != null) brands.asset(user, logo).ifPresent(assets::add);
-		return new Materials(brand, product, products.facts(user, productId), assets);
+		return new Materials(brand, product, confirmedFacts(user, productId), assets);
 	}
 
 	/** 제품별 원래 사실·사진과 브랜드 사진을 읽는다. */
@@ -50,7 +50,7 @@ public class BrandService {
 		for (UUID id : productIds) {
 			Product p = products.find(user, id).orElseThrow(() -> new NotFoundException("제품"));
 			if (!brandId.equals(p.brandId())) throw new BadRequestException("같은 브랜드의 제품을 골라주세요");
-			selected.add(new ProductMaterials(p, products.facts(user, p.id()), brands.productPhotos(user, p.id())));
+			selected.add(new ProductMaterials(p, confirmedFacts(user, p.id()), brands.productPhotos(user, p.id())));
 		}
 		var assets = new ArrayList<Asset>();
 		for (UUID id : photoIds) {
@@ -61,5 +61,10 @@ public class BrandService {
 		UUID logo = brand.design() == null ? null : brand.design().logoAssetId();
 		if (logo != null) brands.asset(user, logo).ifPresent(assets::add);
 		return new SubjectMaterials(brand, List.copyOf(selected), List.copyOf(assets));
+	}
+
+	/** 글에는 확정된 사실만 들어간다. 확정 대기와 이전 값은 광고·블로그·상세 재료에서 뺀다 */
+	private List<BrandFact> confirmedFacts(UserId user, UUID productId) {
+		return products.facts(user, productId).stream().filter(BrandFact::confirmed).toList();
 	}
 }

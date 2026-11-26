@@ -1,89 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { createBody, createLabel, formatWhen, kindLabel, PAGE_KINDS, statusLabel, statusTone, summaryCheck } from "@/domain/page/page";
-import type { PageKind } from "@/domain/page/types";
-import { Button, Chip, ErrorText, Field, Input, Spinner, Textarea } from "@/ui/shared";
+import { formatWhen, kindLabel, statusLabel, statusTone, summaryCheck } from "@/domain/page/page";
+import { makeHref } from "@/domain/make/make";
+import { Button, Chip, ErrorText, LinkButton, Spinner } from "@/ui/shared";
 
-/** 제품 화면의 블로그 글·상세페이지: 만들기 단추, 간단한 선택, 만든 결과 목록. */
+/** 목록이 길면 앞의 몇 개만 보이고 나머지는 펼친다 */
+const SHOWN = 8;
+
+/** 제품 저장소의 "만든 글": 이 제품으로 만든 블로그 글·상세페이지 목록 (제목·종류·만든 때·검수 → `/pages/{id}`). */
 export function ProductPages({ productId }: { productId: string }) {
   const repositories = useRepositories();
-  const router = useRouter();
-  const { data: pages, error: listError, loading } = useLoad(() => repositories.page.list({ productId }), [productId]);
-  const [kind, setKind] = useState<PageKind | null>(null);
-  const [includePrice, setIncludePrice] = useState(true);
-  const [mustInclude, setMustInclude] = useState("");
-  const [tone, setTone] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const { data: pages, error, loading } = useLoad(() => repositories.page.list({ productId }), [productId]);
+  const [all, setAll] = useState(false);
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    if (!kind) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const made = await repositories.page.create({ productId }, createBody(kind, { includePrice, mustInclude, tone }));
-      router.push(`/pages/${made.id}`);
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {PAGE_KINDS.map(k => (
-          <Button key={k} type="button" variant={kind === k ? "primary" : "secondary"} disabled={busy} onClick={() => setKind(kind === k ? null : k)}>
-            {createLabel(k)}
-          </Button>
-        ))}
+  if (loading && !pages) return <Spinner small />;
+  if (error != null) return <ErrorText error={error} />;
+  if (!pages || pages.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
+        <p className="text-sm text-muted">아직 이 제품으로 만든 글이 없어요.</p>
+        <LinkButton href={makeHref(productId)} variant="secondary" className="mt-3">이 제품으로 만들기</LinkButton>
       </div>
-      {kind && (
-        <form onSubmit={create} className="space-y-4 rounded-xl border border-line p-4">
-          <label className="flex items-center gap-2 text-[15px]">
-            <input type="checkbox" checked={includePrice} onChange={e => setIncludePrice(e.target.checked)} />
-            가격 넣기
-          </label>
-          <Field label="꼭 넣을 내용 (선택)" hint="사실 목록에 있는 내용이어야 글에 들어가요">
-            <Textarea maxLength={500} className="min-h-20" placeholder="예: 3월 말까지 무료 배송" value={mustInclude} onChange={e => setMustInclude(e.target.value)} />
-          </Field>
-          <Field label="말투 메모 (선택)">
-            <Input maxLength={200} placeholder="예: 친구에게 말하듯 편하게" value={tone} onChange={e => setTone(e.target.value)} />
-          </Field>
-          <ErrorText error={error} />
-          <div className="flex gap-2">
-            <Button type="submit" busy={busy}>{createLabel(kind)}</Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setKind(null)}>취소</Button>
-          </div>
-        </form>
+    );
+  }
+  return (
+    <>
+      <ul className="divide-y divide-line rounded-xl border border-line">
+        {(all ? pages : pages.slice(0, SHOWN)).map(p => {
+          const check = summaryCheck(p);
+          return (
+            <li key={p.id}>
+              <Link href={`/pages/${p.id}`} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-wash">
+                <span className="min-w-0 flex-1 basis-48">
+                  <span className="block truncate text-[15px] font-semibold">{p.title || "제목 없음"}</span>
+                  <span className="block text-xs text-muted">{kindLabel(p.kind)} · {formatWhen(p.createdAt)}</span>
+                </span>
+                {check ? <Chip tone={check.tone}>{check.label}</Chip> : <Chip tone={statusTone(p.status)}>{statusLabel(p.status)}</Chip>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {pages.length > SHOWN && (
+        <Button variant="ghost" size="sm" className="mt-1" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "접기" : `${pages.length - SHOWN}개 더 보기`}
+        </Button>
       )}
-      {loading && !pages && <Spinner />}
-      {listError != null && <ErrorText error={listError} />}
-      {pages && pages.length === 0 && <p className="text-sm text-muted">아직 만든 글이 없어요.</p>}
-      {pages && pages.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {pages.map(p => {
-            const check = summaryCheck(p);
-            return (
-              <li key={p.id}>
-                <Link href={`/pages/${p.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-background">
-                  <Chip>{kindLabel(p.kind)}</Chip>
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{p.title || "제목 없음"}</span>
-                  <Chip tone={statusTone(p.status)}>{statusLabel(p.status)}</Chip>
-                  {check && <Chip tone={check.tone}>{check.label}</Chip>}
-                  <span className="text-xs text-muted">{formatWhen(p.createdAt)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+    </>
   );
 }

@@ -299,4 +299,4 @@ function OfferFields({ value, onChange, products }: EvidenceProps) {
       </>;
 }
 
-const fieldClass = "mt-1 w-full rounded-lg border border-line bg-background px-3 py-2";
+const fieldClass = "mt-1 w-full rounded-lg border border-line bg-wash px-3 py-2";

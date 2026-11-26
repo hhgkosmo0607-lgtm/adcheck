@@ -34,7 +34,7 @@ export function DeleteAccount() {
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
   return <div>
-    <Button variant="ghost" className="w-full justify-start text-bad" busy={busy} onClick={remove}>{deleted ? "로그아웃 다시 하기" : "계정 삭제"}</Button>
+    <Button variant="ghost" size="sm" className="min-h-10 w-full justify-start font-medium text-bad hover:bg-bad/5 hover:text-bad" busy={busy} onClick={remove}>{deleted ? "로그아웃 다시 하기" : "계정 삭제"}</Button>
     <ErrorText error={error} />
   </div>;
 }

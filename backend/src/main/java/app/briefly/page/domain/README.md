@@ -21,7 +21,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| `NumberReader.java · KoreanNumbers.java` | 숫자 읽기. 정규식 다섯 개(두 덩이 금액 "3만 5천 원"·금액·퍼센트·규격 수치·개수)를 차례로 대고 값과 기본 단위로 바꾼다 (1.2L = 1,200ml). 돈·%·규격 수치는 늘 대조하고 개수는 10 이상만. 날짜·"20대"·"원단"은 읽지 않는다 |
+| 숫자 읽기 | `NumberReader`·`KoreanNumbers`는 [`shared/domain/number`](../../shared/domain/number)로 옮겼다 (catalog의 값 비교와 함께 쓴다) |
 | `Lexicon.java · KoreanLexicon.java` | 낱말 목록: 최상급·비교, 효능·보증, 남은 작업 메모 |
 | `PageLanguage.java` | 언어에 맞는 숫자 읽기·낱말 목록 묶음. 지금은 한국어만 |
 | `FactLock.java` | 사실 잠금. 블록을 빼는 사유 4가지: ① 없는 사실 번호 ② 근거 사실·제품 정보에 없는 숫자 ③ 근거 사실에 없는 최상급 ④ 주장(숫자·효능·최상급)이 있는데 근거 번호 없음. 틀린 구역 제목은 비우고 틀린 제목은 제품 이름으로 바꾼다. `dropFailed`는 검수에 걸린 곳을 뺀다 |
@@ -38,4 +38,15 @@
 
 ## 테스트
 
-`page/domain/KoreanNumbersTest`, `FactLockTest`, `PageRulesTest`, `PageAssemblyTest`. `architecture/ObjectDesignTest`가 record의 컬렉션 불변을 확인한다.
+`page/domain/FactLockTest`·`TextReviewTest`, `shared/domain/number/KoreanNumbersTest`, `PageRulesTest`, `PageAssemblyTest`. `architecture/ObjectDesignTest`가 record의 컬렉션 불변을 확인한다.
+
+## 고른 사실·고지·이전 값·받은 글 (docs/store-flow.md 4·5장)
+
+| 파일 | 역할 |
+| --- | --- |
+| `PageOptions.java` | `factCodes`(글에 쓸 사실 번호, 비면 확정 전부)·`notices`(끝에 붙일 고지, 최대 10줄·한 줄 200자)가 더해졌다. 빈 줄·같은 줄은 버린다. 예전 저장 값(칸 없음)은 빈 목록으로 읽는다 |
+| `Grounds.java · RetiredValue.java` | 근거에 이전 값(`retired`: 내용과 지금 사실의 내용)과 요청한 고지(`notices`)가 더해졌다 |
+| `PageAssembly.withNotices` | 고지를 `NOTICE` 블록으로 붙인다: 블로그는 마무리 구역의 끝, 상세페이지는 구매 안내 구역의 맨 앞(표 위). 그 구역이 없으면 만들고, 같은 고지는 두 번 붙이지 않는다 |
+| `PageRules.java` | `RETIRED_VALUE`: 글의 숫자가 이전 값에만 있는 값이면 실패하고 지금 값을 `suggest`에 넣는다 (지금 사실·제품 정보에도 있는 값은 넘어간다. 이때는 NUMBER를 내지 않는다). 숫자 없는 이전 값은 문구가 그대로 있을 때 걸린다. `MISSING_NOTICE`: 요청한 고지가 글 어디에도 없으면 실패(자리 -1, -1). 요청한 고지를 그대로 담은 안내 블록은 사용자가 넣으라고 한 글이라 숫자·낱말 검사를 하지 않는다 |
+| `TextReview.java` | 받은 글 검수: 줄바꿈과 문장 끝에서 나눠 문장마다 블록 하나인 글로 만들고(제목은 제품 이름) `PageRules`를 그대로 댄다. 근거 번호가 없으므로 숫자·최상급은 확정 사실 전체·제품 정보와 대조된다. 협찬 글이면 광고 표시 문구(`Lexicon.disclosures`)가 없을 때 `DISCLOSURE` 실패. 한도 2만 자 |
+| `Lexicon.disclosures` | 광고 표시 문구: "협찬", "제공받아", "원고료", "유료 광고", "체험단", `#광고`, `[광고]`, 한 줄에 "광고"만 있는 줄 등. 문장 속의 "광고"("광고 아님")는 표시로 보지 않는다 |

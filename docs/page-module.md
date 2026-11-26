@@ -41,6 +41,8 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 
 ### 숫자 읽기 (`NumberReader` 인터페이스 + `KoreanNumbers`) — 애드체크 `extract.py`
 
+(구현 위치: `shared/domain/number`. catalog의 사실 값 비교와 함께 쓰려고 옮겼다 — docs/store-flow.md)
+
 `2백만 원`, `3만 5천 원`, `1억 2천만 원`, `30%`, `2천 석`, `1,200ml` 같은 표기를 (값, 단위)로 읽는다. 원본의 정규식 다섯 개와 테스트 사례를 옮긴다.
 
 ### 규칙 검수 (`PageRules`) — 애드체크 `review.py`

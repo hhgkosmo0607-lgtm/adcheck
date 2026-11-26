@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/{id}/text-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products/{id}/spec-suggestions": {
         parameters: {
             query?: never;
@@ -292,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["upload_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{id}/retry": {
         parameters: {
             query?: never;
@@ -334,6 +366,54 @@ export interface paths {
         get: operations["status"];
         put?: never;
         post: operations["agree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facts/{factId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facts/{factId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/facts/{factId}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adopt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -397,7 +477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["restore"];
+        post: operations["restore_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -475,7 +555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -523,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_3"];
         delete?: never;
@@ -692,6 +772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/{id}/fact-clashes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clashes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{id}": {
         parameters: {
             query?: never;
@@ -852,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai-connections/openrouter": {
         parameters: {
             query?: never;
@@ -872,6 +984,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ProblemDetail: {
+            /** Format: uri */
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            status?: number;
+            detail?: string;
+            /** Format: uri */
+            instance?: string;
+            properties?: {
+                [key: string]: unknown;
+            };
+        };
         ProductInput: {
             name: string;
             price?: string;
@@ -884,6 +1009,11 @@ export interface components {
             code?: string;
             content?: string;
             evidence?: string;
+            /** @enum {string} */
+            status?: "CONFIRMED" | "PENDING" | "RETIRED";
+            source?: components["schemas"]["Source"];
+            /** Format: uuid */
+            replacedBy?: string;
         };
         PhotoFocus: {
             /** Format: double */
@@ -928,6 +1058,13 @@ export interface components {
         ProductSpecs: {
             lines?: components["schemas"]["SpecLine"][];
         };
+        Source: {
+            /** @enum {string} */
+            kind?: "MANUAL" | "PAGE" | "PHOTO" | "DOCUMENT";
+            name?: string;
+            locator?: string;
+            quote?: string;
+        };
         SpecLine: {
             label?: string;
             value?: string;
@@ -941,6 +1078,14 @@ export interface components {
         FactInput: {
             content: string;
             evidence?: string;
+            source?: components["schemas"]["FactSource"];
+        };
+        FactSource: {
+            /** @enum {string} */
+            kind: "MANUAL" | "PAGE" | "PHOTO" | "DOCUMENT";
+            name?: string;
+            locator?: string;
+            quote?: string;
         };
         BrandInput: {
             name: string;
@@ -950,6 +1095,7 @@ export interface components {
             category?: "GENERAL" | "COSMETICS" | "HEALTH_FOOD" | "FOOD" | "MEDICAL_DEVICE";
             forbiddenTerms?: string[];
             design?: components["schemas"]["Design"];
+            requiredNotices?: string[];
         };
         Design: {
             primaryColor?: string;
@@ -979,6 +1125,7 @@ export interface components {
             category?: "GENERAL" | "COSMETICS" | "HEALTH_FOOD" | "FOOD" | "MEDICAL_DEVICE";
             forbiddenTerms?: string[];
             design?: components["schemas"]["Design"];
+            requiredNotices?: string[];
         };
         NatureInput: {
             /** @enum {string} */
@@ -1257,10 +1404,30 @@ export interface components {
             includePrice?: boolean;
             mustInclude?: string;
             tone?: string;
+            factCodes?: string[];
+            notices?: string[];
         };
         PageCreated: {
             /** Format: uuid */
             id?: string;
+        };
+        TextReviewInput: {
+            text: string;
+            sponsored?: boolean;
+        };
+        TextFinding: {
+            /** @enum {string} */
+            rule?: "NUMBER" | "UNKNOWN_FACT" | "LEFTOVER" | "SUPERLATIVE" | "MEDICAL" | "FORBIDDEN" | "EMPTY" | "RETIRED_VALUE" | "MISSING_NOTICE" | "DISCLOSURE" | "MEANING";
+            /** @enum {string} */
+            severity?: "FAIL" | "CHECK";
+            sentence?: string;
+            found?: string;
+            suggest?: string;
+            message?: string;
+        };
+        TextReviewView: {
+            passed?: boolean;
+            findings?: components["schemas"]["TextFinding"][];
         };
         SpecCandidate: {
             label?: string;
@@ -1311,6 +1478,10 @@ export interface components {
             quote?: string;
             warning?: string;
         };
+        DocumentCreated: {
+            /** Format: uuid */
+            id?: string;
+        };
         DeleteAccount: {
             confirm?: boolean;
         };
@@ -1325,6 +1496,14 @@ export interface components {
             privacyVersion?: string;
             needsConsent?: boolean;
             marketing?: boolean;
+        };
+        AdoptInput: {
+            /** Format: uuid */
+            replaces: string;
+        };
+        Adopted: {
+            adopted?: components["schemas"]["BrandFact"];
+            retired?: components["schemas"]["BrandFact"];
         };
         RegisterDevice: {
             /** @enum {string} */
@@ -1422,7 +1601,7 @@ export interface components {
         };
         PageFinding: {
             /** @enum {string} */
-            rule?: "NUMBER" | "UNKNOWN_FACT" | "LEFTOVER" | "SUPERLATIVE" | "MEDICAL" | "FORBIDDEN" | "EMPTY" | "MEANING";
+            rule?: "NUMBER" | "UNKNOWN_FACT" | "LEFTOVER" | "SUPERLATIVE" | "MEDICAL" | "FORBIDDEN" | "EMPTY" | "RETIRED_VALUE" | "MISSING_NOTICE" | "DISCLOSURE" | "MEANING";
             /** @enum {string} */
             severity?: "FAIL" | "CHECK";
             /** Format: int32 */
@@ -1503,6 +1682,28 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        Clash: {
+            pending?: components["schemas"]["BrandFact"];
+            current?: components["schemas"]["BrandFact"];
+            unit?: string;
+            pendingValue?: string;
+            currentValue?: string;
+        };
+        Document: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** @enum {string} */
+            status?: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            stage?: string;
+            /** Format: int32 */
+            factCount?: number;
+            /** Format: int32 */
+            unreadPages?: number;
+            error?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         PageExported: {
             format?: string;
             content?: string;
@@ -1574,6 +1775,7 @@ export interface components {
             forbiddenTerms?: string[];
             design?: components["schemas"]["Design"];
             logoUrl?: string;
+            requiredNotices?: string[];
         };
         ProductSummary: {
             /** Format: uuid */
@@ -2042,6 +2244,32 @@ export interface operations {
             };
         };
     };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextReviewInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextReviewView"];
+                };
+            };
+        };
+    };
     suggestSpecs: {
         parameters: {
             query?: never;
@@ -2217,6 +2445,57 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    upload_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentCreated"];
+                };
+            };
+        };
+    };
     retry: {
         parameters: {
             query?: never;
@@ -2305,6 +2584,103 @@ export interface operations {
             };
         };
     };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                factId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandFact"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                factId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BrandFact"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    adopt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                factId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Adopted"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     registerDevice: {
         parameters: {
             query?: never;
@@ -2375,7 +2751,7 @@ export interface operations {
             };
         };
     };
-    restore: {
+    restore_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2495,7 +2871,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2617,7 +2993,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2939,6 +3315,37 @@ export interface operations {
             };
         };
     };
+    clashes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Clash"][];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     get_3: {
         parameters: {
             query?: never;
@@ -3193,6 +3600,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AiConnection"][];
                 };
+            };
+        };
+    };
+    delete_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

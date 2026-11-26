@@ -20,3 +20,5 @@
 ## 사진 종류·피사체 위치
 
 `PhotoKindSuggester.java`는 PhotoKindAi 구현이다. 사진 한 장을 줄여(`ImageShrink`) PHOTO_KIND 단계로 한 번 보내고 JSON의 kind(PRODUCT·DETAIL·SCENE)와 focus(x·y·w·h)를 읽는다. 위치가 없거나 숫자·범위·넓이가 잘못되면 종류만 쓴다. 예전 한 단어 답도 읽으며 종류를 알아듣지 못하면 유스케이스가 기본 규칙으로 붙인다. `FactPrompts.photoKind`는 버전과 상관없이 `prompts/v2/photo-kind.md`를 쓰고 JSON 응답을 요청한다. 테스트: `PhotoKindSuggesterTest`.
+
+`DocumentFactExtractor.java`: 문서의 쪽 묶음에서 사실 후보를 받는다 (`Stage.FACTS`, 지시문 `prompts/document/facts.md`, 답의 모양은 JSON 스키마로 넘긴다). 쪽은 `{locator, text}` JSON으로 싣고, 사용자 글 첫 줄 `# 문서 작업: FACTS`로 호출을 알린다 (가짜 AI `support/DemoDocumentAi`가 이 줄을 본다). 후보를 믿을지는 `domain/DocumentFacts`가 정한다.

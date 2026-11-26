@@ -32,6 +32,11 @@ public enum BlockType {
 		return new Block(this, text, null);
 	}
 
+	/** 코드가 붙이는 안내(필수 고지) 블록 */
+	public static Block noticeOf(String text) {
+		return new Block(NOTICE, text, null);
+	}
+
 	/** 표 한 줄 ("이름|값") */
 	public static Block row(String label, String value) {
 		return new Block(SPEC_ROW, label + "|" + value, null);

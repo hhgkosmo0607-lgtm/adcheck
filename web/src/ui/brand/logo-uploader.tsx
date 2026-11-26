@@ -31,7 +31,7 @@ export function LogoUploader({ brandId, logoUrl, onChange }: { brandId: string; 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-4">
-        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-line bg-background">
+        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-line bg-wash">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- 서명된 주소
             <img src={logoUrl} alt="로고" className="max-h-full max-w-full object-contain" />

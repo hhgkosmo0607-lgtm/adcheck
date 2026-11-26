@@ -49,7 +49,7 @@ export function CopyNotices({ content }: { content: ContentView }) {
           </p>
           <ul className="mt-1.5 space-y-1.5">
             {g.items.map((n, i) => (
-              <li key={i} className="rounded-xl bg-background p-2.5">
+              <li key={i} className="rounded-xl bg-wash p-2.5">
                 {noticePlace(n) && <span className="mr-2 text-xs text-muted">{noticePlace(n)}</span>}
                 <span>{n.message}</span>
                 {n.text && <p className="mt-1 text-muted">{n.text}</p>}
@@ -95,7 +95,7 @@ export function ReviewSummary({ content }: { content: ContentView }) {
           </p>
           <ul className="space-y-2 text-sm">
             {(last.issues ?? []).map((p, i) => (
-              <li key={i} className="rounded-xl bg-background p-3">
+              <li key={i} className="rounded-xl bg-wash p-3">
                 <Chip tone="warn">{p.rule}</Chip>
                 <span className="ml-2 text-xs text-muted">{where(p)}</span>
                 {p.text && <p className="mt-1.5 text-muted">{p.text}</p>}
@@ -112,7 +112,7 @@ export function ReviewSummary({ content }: { content: ContentView }) {
           <p className="mb-3 text-sm text-muted">검수에서 걸린 문장을 고쳐서 다시 썼어요.</p>
           <ul className="space-y-2 text-sm">
             {fixed.map((p, i) => (
-              <li key={i} className="rounded-xl bg-background p-3">
+              <li key={i} className="rounded-xl bg-wash p-3">
                 <Chip tone="bad">{p.rule}</Chip>
                 <span className="ml-2 text-xs text-muted">{where(p)}</span>
                 {p.text && <p className="mt-1.5 text-muted line-through">{p.text}</p>}

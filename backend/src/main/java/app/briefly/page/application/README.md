@@ -20,3 +20,10 @@
 ## 테스트
 
 `page/application/MakePageTest`(가짜 포트), `flow/PageFlowTest`(API 전체).
+
+## 고른 사실·고지·받은 글 검수
+
+- `PageRequests.create`: `factCodes`에 확정이 아닌 번호(확정 대기·이전 값·없는 번호)가 있으면 400, 고지가 10줄·200자를 넘으면 400.
+- `PageMaterials.of(ctx, options, retired)`: 고른 사실만 남긴 재료(AI에 주는 것)와 근거(이전 값·고지 포함)를 만든다. 제작·고치기·받은 글 검수가 함께 쓴다.
+- `MakePage`: 사실 잠금·다시 쓰기가 끝난 글에 고지를 붙이고 검수를 다시 돌린다. 남은 글이 없으면 붙이지 않는다 (빈 글 실패가 가려지지 않게).
+- `ReviewText.java`: 받은 글 검수. 빈 글·2만 자 초과·확정 사실 없음은 400, 남의 제품은 404. 규칙 검수 뒤 AI 의미 검수(`Stage.REVIEW`)를 CHECK로만 붙이고, AI가 답하지 못하면 "검수를 하지 못했습니다" CHECK를 남긴다. 사용량은 제품 번호로 기록. 저장하지 않는다.

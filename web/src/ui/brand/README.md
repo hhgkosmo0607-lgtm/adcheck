@@ -1,28 +1,27 @@
-# ui/brand — 브랜드
+# ui/brand — 가게 (서버의 브랜드)
 
-브랜드 만들기와 설정 화면의 부품.
+화면에서는 "가게"라고 부른다. 계정에 가게가 없으면 `application/shared/use-shop.ts`가 "내 가게"를 만든다.
 
 ## 주요 파일
 
 | 파일 | 역할 |
 | --- | --- |
-| `brand-onboarding.tsx` | 첫 브랜드 만들기 (이름만) |
-| `brand-form.tsx` | 기본 정보·금지 표현 |
+| `shop-settings.tsx` | 가게 하나의 설정: 기본 정보(아래 폼)·로고·인스타그램 연결·가게 삭제. `/shop`과 `/brands/{id}`가 같이 쓴다 |
+| `brand-form.tsx` | 가게 이름·타깃·말투(글의 느낌, 존댓말, 이모지)·쓰지 않을 표현·필수 고지(줄 더하기·지우기, 10줄)·대표 색을 한 번에 저장. 서버가 필수 고지 칸을 아직 돌려주지 않으면 "다른 칸은 저장했어요…"로 알린다 |
 | `logo-uploader.tsx` | 로고 올리기·삭제 |
 | `instagram-panel.tsx` | 인스타 연결·다시 연결·해제, 계정 성격, 자동 게시 켜기 |
+| `brand-onboarding.tsx` | 가게를 하나 더 만들 때 이름 받기 (`/brands`, 가게 없이 `/new`에 왔을 때) |
+| `brand-products.tsx` | 가게의 제품 목록과 "제품 추가" (`/brands`에서만 쓴다. 메뉴의 내 저장소는 `ui/product/store-page.tsx`) |
 
-API 호출은 `application/repositories.tsx`의 `useRepositories()`로만 한다. 로그인 상태는 `application/auth/auth-provider.tsx`, 읽기 훅은 `application/shared/use-load.ts`를 쓴다. 화면에서 HTTP·Supabase 구현을 직접 가져오지 않는다.
+API 호출은 `application/repositories.tsx`의 `useRepositories()`로만 한다. 화면에서 HTTP·Supabase 구현을 직접 가져오지 않는다.
 
 ## 주소별 화면
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `brands-page.tsx` | 브랜드 목록 화면. 왼쪽 표시는 `domain/brand/brand-mark.ts`가 고른다 (로고가 있으면 흰 바탕 네모 안 로고, 없으면 대표 색) |
-| `brand-settings-page.tsx` | 브랜드 설정·삭제 확인, 성공 뒤 브랜드 목록으로 이동 |
+| `shop-settings-page.tsx` | `/shop` 가게 설정: 지금 가게의 설정. 가게가 여러 개면 위에서 고른다 (고른 가게는 저장소·만들기에도 쓰인다) |
+| `brand-settings-page.tsx` | 예전 주소 `/brands/{id}`: 그 가게의 설정 (같은 `ShopSettings`) |
+| `brands-page.tsx` | 예전 주소 `/brands`: 가게마다 제품 목록, 새 가게 만들기. 메뉴에서는 빠졌다 |
 | `instagram-connected-page.tsx` | 인스타 연결 결과 화면 |
 
-`instagram-panel.tsx`는 연결 주소로 이동할 때 browser 포트를 쓴다.
-
-- 브랜드가 있는 목록·설정 화면 제목은 “브랜드 관리”다. 등록 직후에도 같은 제목을 쓰고 환영 안내는 유지한다. 브랜드가 없으면 첫 브랜드 만들기를 보여 준다.
-
-`logo-uploader.tsx`는 한 장 15MB·자동 축소 안내와 투명 PNG 권장을 보인다. 공통 업로드 경로에서 PNG 투명도를 보존한다.
+`instagram-panel.tsx`는 연결 주소로 이동할 때 browser 포트를 쓴다. `logo-uploader.tsx`는 한 장 15MB·자동 축소 안내와 투명 PNG 권장을 보인다.

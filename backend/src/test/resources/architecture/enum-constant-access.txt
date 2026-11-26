@@ -137,3 +137,12 @@ shared.domain.JobKind -> page.application.PageRequests # 글 제작 작업 등�
 shared.domain.JobStatus -> page.domain.Page # 글의 제작 상태 바꾸기
 shared.domain.ai.AiUsageEntry$Outcome -> page.application.MakePage # 제작 성공·실패의 사용량 기록
 shared.domain.ai.Stage -> page.adapter.out.ai.PagePrompts # 쓰기는 COPY, 의미 검수는 REVIEW 모델
+catalog.domain.ProductDocument$Stage -> catalog.application.ReadDocument # 문서 읽기 흐름이 진행 단계(글 읽기·사실 찾기)를 차례로 알린다
+page.domain.Rule -> page.domain.TextReview # 받은 글 검수만 보는 규칙(광고 표시 문구 없음)의 결과를 만든다
+page.domain.SectionKind -> page.domain.TextReview # 받은 글의 문장을 본문 구역 하나에 담아 글 검수 규칙에 넘긴다
+shared.domain.JobKind -> catalog.adapter.in.job.DocumentJob # 문서에서 사실 뽑기 작업의 처리기
+shared.domain.JobKind -> catalog.application.ManageDocuments # 문서에서 사실 뽑기 작업 등록
+shared.domain.JobStatus -> catalog.domain.ProductDocument # 문서의 사실 뽑기 상태 바꾸기
+shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.ReadDocument # 사실 뽑기 성공·실패의 사용량 기록
+shared.domain.ai.AiUsageEntry$Outcome -> page.application.ReviewText # 받은 글 의미 검수의 사용량 기록
+shared.domain.ai.Stage -> catalog.adapter.out.ai.DocumentFactExtractor # 문서에서 사실 뽑기는 FACTS 모델

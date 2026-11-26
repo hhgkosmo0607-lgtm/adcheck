@@ -126,8 +126,8 @@ export function PhotoPicker({
             {...sortable.itemProps(i, original)}
             aria-label={`${i + 1}번째 사진${isCover(i) ? " (대표)" : ""}. 끌어서 순서를 바꾸세요`}
             className={cx(
-              "relative cursor-grab overflow-hidden rounded-xl border bg-line/30 outline-none focus-visible:ring-2 focus-visible:ring-ink active:cursor-grabbing",
-              isCover(i) ? "border-ink" : "border-line",
+              "relative cursor-grab overflow-hidden rounded-xl border bg-line/30 outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing",
+              isCover(i) ? "border-accent" : "border-line",
               sortable.dragging === original && "scale-95 opacity-60 shadow-lg",
             )}
           >
@@ -155,7 +155,7 @@ export function PhotoPicker({
           type="button"
           disabled={uploadingBatch || saving}
           onClick={() => input.current?.click()}
-          className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-muted hover:border-ink hover:text-ink"
+          className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-muted hover:border-accent hover:text-ink"
         >
           {uploadingBatch ? (
             <>

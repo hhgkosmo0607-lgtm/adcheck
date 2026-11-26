@@ -61,7 +61,7 @@ export function CardCarousel({ cards, bare, focus }: { cards: CardView[]; bare?:
             key={c.index}
             aria-label={`${i + 1}번 카드`}
             onClick={() => go(i)}
-            className={cx("h-1.5 rounded-full transition-all", i === index ? "w-5 bg-ink" : "w-1.5 bg-line")}
+            className={cx("h-1.5 rounded-full transition-all", i === index ? "w-5 bg-accent" : "w-1.5 bg-line")}
           />
         ))}
       </div>

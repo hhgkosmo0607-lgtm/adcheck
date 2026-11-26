@@ -71,7 +71,22 @@ public class ProductController {
 			@Size(max = 200) String target) {
 	}
 
-	public record FactInput(@NotBlank @Size(max = 200) String content, @Size(max = 200) String evidence) {
+	/** @param source 어디서 온 사실인지 (선택). 판매 페이지·사진 후보를 저장할 때 보낸다. 없으면 직접 입력 */
+	public record FactInput(@NotBlank @Size(max = 200) String content, @Size(max = 200) String evidence, @Valid FactSource source) {
+		ManageProducts.FactInput toInput() {
+			return new ManageProducts.FactInput(content, evidence,
+					source == null ? null : new BrandFact.Source(source.kind(), source.name(), source.locator(), source.quote()));
+		}
+	}
+
+	/**
+	 * 사실의 출처 (응답의 source와 같은 모양).
+	 *
+	 * @param kind MANUAL·PAGE·PHOTO. DOCUMENT는 문서를 올려서만 만들어진다 (보내면 400)
+	 * @param name 판매 페이지 주소. PAGE인데 비우면 제품의 판매 링크를 넣는다
+	 */
+	public record FactSource(@NotNull BrandFact.SourceKind kind, @Size(max = 500) String name, @Size(max = 100) String locator,
+			@Size(max = 500) String quote) {
 	}
 
 	/** 상세 정보 전체. 줄 수·길이·빈 값은 ProductSpecs가 검사한다 */
@@ -143,11 +158,11 @@ public class ProductController {
 	@PostMapping("/api/products/{id}/facts")
 	@ResponseStatus(HttpStatus.CREATED)
 	BrandFact addFact(UserId user, @PathVariable UUID id, @Valid @RequestBody FactInput input) {
-		return facts.addFact(user, id, new ManageProducts.FactInput(input.content(), input.evidence()));
+		return facts.addFact(user, id, input.toInput());
 	}
 	@PutMapping("/api/products/{id}/facts/{factId}")
 	void updateFact(UserId user, @PathVariable UUID id, @PathVariable UUID factId, @Valid @RequestBody FactInput input) {
-		facts.updateFact(user, id, factId, new ManageProducts.FactInput(input.content(), input.evidence()));
+		facts.updateFact(user, id, factId, input.toInput());
 	}
 	@DeleteMapping("/api/products/{id}/facts/{factId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)

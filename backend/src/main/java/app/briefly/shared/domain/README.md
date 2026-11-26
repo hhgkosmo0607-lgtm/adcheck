@@ -10,13 +10,14 @@
 | `JobStatus.java` | 작업 상태 (대기→제작 중→완료→실패). 기존 enum 이름·값 유지 |
 | `RetryableFailure.java` | `temporary()`로 재시도 여부, `failureMessage()`로 최종 사용자 문구 전달 |
 | [`ai/`](ai) | 공통 AI 단계·호출별 사용량 |
+| [`number/`](number) | 숫자 읽기(`NumberReader`·`KoreanNumbers`). page의 글 검수와 catalog의 사실 값 비교가 함께 쓴다 |
 | [`error/`](error) | 프레임워크 없는 공통 업무 오류 |
 
 스프링·JDBC·JSON과 업무 모듈·platform에 의존하지 않는다. 실패의 상세 종류는 구현 쪽에서 판단한다.
 
 테스트: `architecture/ArchitectureTest`, `platform/job/JobWorkerTest`.
 
-`JobKind.java`: 작업 종류 GENERATE·PUBLISH·PAGE(블로그 글·상세페이지 제작). platform과 업무 모듈이 같은 값을 쓴다.
+`JobKind.java`: 작업 종류 GENERATE·PUBLISH·PAGE(블로그 글·상세페이지 제작)·DOCUMENT(문서에서 사실 뽑기). platform과 업무 모듈이 같은 값을 쓴다.
 
 광고별 꾸밈·예시·자료 값은 [ad/domain/look](../../ad/domain/look)에 둔다. catalog.domain도 쓰는 사진·글 배치 값은 여기에 둔다.
 

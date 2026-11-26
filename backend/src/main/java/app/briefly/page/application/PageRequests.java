@@ -50,6 +50,13 @@ public class PageRequests {
 		// 남의 제품·없는 제품이면 여기서 404
 		var ctx = catalog.context(user, productId);
 		if (ctx.facts().isEmpty()) throw new BadRequestException("제품의 장점을 하나 이상 등록한 뒤 만들어주세요");
+		// 글에는 확정된 사실만 들어간다. 확정 대기·이전 값·없는 번호를 골랐으면 거절한다
+		var unknown = options.factCodes().stream().filter(code -> ctx.fact(code).isEmpty()).toList();
+		if (!unknown.isEmpty()) throw new BadRequestException("확정된 사실만 고를 수 있어요: " + String.join(", ", unknown));
+		if (options.notices().size() > PageOptions.MAX_NOTICES)
+			throw new BadRequestException("필수 고지는 " + PageOptions.MAX_NOTICES + "개까지 넣을 수 있어요");
+		if (options.notices().stream().anyMatch(n -> n.length() > PageOptions.MAX_NOTICE_LENGTH))
+			throw new BadRequestException("필수 고지 한 줄은 " + PageOptions.MAX_NOTICE_LENGTH + "자까지 적을 수 있어요");
 		Page page = Page.requested(ids.next(), ctx.brand().id(), productId, kind, options);
 		return work.locked(user, SCOPE, () -> {
 			store.insert(user, page);

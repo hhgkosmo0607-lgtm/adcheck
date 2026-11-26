@@ -6,6 +6,7 @@ import app.briefly.catalog.application.port.ProductStore;
 import app.briefly.catalog.domain.BrandFact;
 import app.briefly.catalog.domain.Product;
 import app.briefly.shared.domain.UserId;
+import app.briefly.shared.domain.error.BadRequestException;
 import app.briefly.shared.domain.error.NotFoundException;
 
 /** 제품 특징의 후보 찾기와 추가·수정·삭제를 맡는다. */
@@ -27,7 +28,11 @@ public final class ManageProductFacts {
 
 	public BrandFact addFact(UserId user, UUID id, ManageProducts.FactInput input) {
 		Product p = require(user, id);
-		return products.addFact(user, p, input.content().strip(), blankToNull(input.evidence()));
+		var source = input.source();
+		if (source != null && !source.kind().fromRequest()) throw new BadRequestException("문서에서 온 사실은 문서를 올려서만 만들 수 있어요");
+		// 판매 페이지에서 고른 후보는 판매 주소를 출처 이름으로 남긴다
+		return products.addFact(user, p, BrandFact.confirmedDraft(input.content().strip(), blankToNull(input.evidence()),
+				source == null ? null : source.withPageAddress(p.salesUrl())), null);
 	}
 
 	public void updateFact(UserId user, UUID id, UUID factId, ManageProducts.FactInput input) {

@@ -284,6 +284,6 @@ function PostFrame({
 /** AI가 사진을 보고 골랐는지, 뺀 사진과 이유. 사진만은 일부러 순서대로 넣으므로 "AI가 확인 못 함" 안내를 빼고, 혼합형에서 빠진 카드와 이유를 함께 보여 준다 */
 /** 내려받는 파일 이름: "제품명_v1.zip". 파일 이름에 못 쓰는 글자는 뺀다 */
 function zipName(productName: string | undefined, version: number | undefined): string {
-  const name = (productName ?? "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "briefly";
+  const name = (productName ?? "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "adcheck";
   return `${name}_v${version ?? 1}.zip`;
 }

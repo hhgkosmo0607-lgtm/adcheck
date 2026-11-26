@@ -14,6 +14,10 @@ export interface CreatePage {
   includePrice: boolean;
   mustInclude?: string;
   tone?: string;
+  /** 고른 사실 번호. 없거나 비면 확정 사실 전부 (docs/store-flow.md 6장) */
+  factCodes?: string[];
+  /** 글 끝에 붙일 필수 고지 */
+  notices?: string[];
 }
 
 /** 만들기·다시 만들기 응답 (202) */

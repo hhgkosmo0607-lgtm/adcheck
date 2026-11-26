@@ -11,6 +11,7 @@ import app.briefly.ad.domain.AdSubject;
 import app.briefly.ad.domain.context.AdContext;
 import app.briefly.ad.domain.context.AdMaterials;
 import app.briefly.ad.domain.context.AdProduct;
+import app.briefly.ad.domain.context.RetiredFact;
 import app.briefly.shared.domain.UserId;
 
 /** 광고에 필요한 브랜드·제품·장점과 재료 묶음을 읽는다. */
@@ -37,5 +38,9 @@ public interface CatalogReader {
 
 	Optional<AdBrand> findBrand(UserId user, UUID brandId);
 
+	/** 글에 쓸 수 있는 확정 사실만 */
 	List<AdFact> facts(UserId user, UUID productId);
+
+	/** 새 값으로 바뀐 이전 값들과 대신 쓰는 지금 사실. 글 검수(page)가 이전 값이 글에 남았는지 볼 때 쓴다 */
+	default List<RetiredFact> retiredFacts(UserId user, UUID productId) { return List.of(); }
 }

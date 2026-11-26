@@ -13,4 +13,7 @@ public interface Lexicon {
 
 	/** 글에 남은 작업 메모 ("TODO", "(확인 필요)") */
 	List<String> leftovers(String text);
+
+	/** 글에 있는 광고 표시 문구 ("협찬", "제공받아", "#광고"). 협찬 글에 하나도 없으면 검수에서 걸린다 */
+	List<String> disclosures(String text);
 }

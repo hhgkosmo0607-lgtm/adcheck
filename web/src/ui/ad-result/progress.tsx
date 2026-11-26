@@ -20,7 +20,7 @@ export function Progress({ status, stage }: { status?: string; stage?: string })
       <ol className="grid grid-cols-6 gap-1.5">
         {STEPS.map((s, i) => (
           <li key={s} className="text-center">
-            <div className={cx("h-1.5 rounded-full", i < current ? "bg-ink" : i === current ? "animate-pulse bg-accent" : "bg-line")} />
+            <div className={cx("h-1.5 rounded-full", i < current ? "bg-accent" : i === current ? "animate-pulse bg-accent" : "bg-line")} />
             <span className={cx("mt-2 block text-xs", i <= current ? "font-semibold text-ink" : "text-muted")}>{STAGE[s]}</span>
           </li>
         ))}

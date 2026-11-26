@@ -14,8 +14,9 @@ spring:
     password: ${DATABASE_PASSWORD:}
   servlet:
     multipart:
-      max-file-size: 15MB
-      max-request-size: 16MB
+      # 자료 문서는 30MB까지 받는다. 사진은 Uploads가 15MB에서 따로 막는다
+      max-file-size: 30MB
+      max-request-size: 31MB
   flyway:
     locations: classpath:db/migration
 

@@ -7,14 +7,16 @@ import { useAuth } from "@/application/auth/auth-provider";
 import { ConsentChecks } from "@/ui/auth/consent";
 import { checkRequired, EMPTY_CONSENT, type ConsentInput } from "@/application/auth/consent";
 import { useConsent } from "@/application/auth/use-consent";
+import { APP_TAGLINE } from "@/domain/shared/navigation";
 import { Button, Card, ErrorText, Field, Input } from "@/ui/shared";
+import { Logo } from "@/ui/shared/logo";
 
 export default function LoginPage() {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-10">
+    <main className="flex flex-1 items-center justify-center bg-wash px-4 py-10">
       <div className="w-full max-w-sm">
-        <h1 className="text-center text-3xl font-extrabold tracking-tight">Briefly</h1>
-        <p className="mt-2 mb-8 text-center text-muted">요청만 쓰면 광고 캐러셀이 완성돼요</p>
+        <h1 className="flex justify-center"><Logo href="/" large /></h1>
+        <p className="mt-3 mb-8 text-center text-[15px] text-muted">{APP_TAGLINE}</p>
         <Suspense>
           <LoginForm />
         </Suspense>
@@ -66,7 +68,7 @@ function LoginForm() {
         const needsConfirm = await signUp(email, password);
         if (needsConfirm) {
           rememberConsent(consent);
-          setNotice("확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요.");
+          setNotice("확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.");
           setMode("login");
           return;
         }
@@ -87,8 +89,8 @@ function LoginForm() {
     <Card>
       <form onSubmit={submit} className="space-y-4">
         {authMode === "dev" && (
-          <p className="rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">
-            개발 모드: Supabase 설정이 없어 이메일만으로 로그인합니다
+          <p className="rounded-lg bg-wash px-3 py-2 text-xs text-muted">
+            개발 모드예요. 비밀번호 없이 이메일만 넣으면 로그인돼요
           </p>
         )}
         <Field label="이메일">
@@ -107,25 +109,25 @@ function LoginForm() {
           </Field>
         )}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2">
             <input type="checkbox" checked={saveId} onChange={(e) => setSaveId(e.target.checked)} />
             <span>아이디 저장</span>
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             <span>자동 로그인</span>
           </label>
-          <span className="text-xs text-muted">공용 컴퓨터에서는 꺼주세요</span>
+          <span className="text-xs text-muted">공용 컴퓨터에서는 꺼 주세요</span>
         </div>
         {mode === "signup" && <ConsentChecks value={consent} onChange={setConsent} />}
-        {notice && <p className="rounded-xl bg-ok/10 px-3 py-2 text-sm text-ok">{notice}</p>}
+        {notice && <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">{notice}</p>}
         <ErrorText error={error} />
         <Button type="submit" busy={busy} className="w-full">
           {mode === "login" ? "로그인" : "가입하기"}
         </Button>
         <button
           type="button"
-          className="w-full text-center text-sm text-muted hover:text-ink"
+          className="min-h-10 w-full rounded-lg text-center text-sm text-muted hover:text-ink"
           onClick={() => {
             setMode(mode === "login" ? "signup" : "login");
             setError(null);

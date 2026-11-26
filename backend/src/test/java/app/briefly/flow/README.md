@@ -35,3 +35,7 @@
 `BrandAdDeleteTest.java`: 광고 모든 버전·게시 완료·하위 줄·실제 로컬 파일 삭제, 브랜드의 숨긴 제품·로고·주제 사진·사진 파생 파일·인스타 연결/대기/이력 삭제, 다른 브랜드 보존, 남의 것/없는 것 404, 제작·게시 QUEUED/RUNNING 및 옛 버전 게시 대기 409, 브랜드 전체 롤백, DB 커밋 뒤 파일 삭제와 파일 실패 시 성공·계속 정리, AI 비용 기록과 SET NULL을 확인한다. 14개 사례이며 외부 서비스는 호출하지 않는다.
 
 `PageFlowTest.java`: 블로그 글·상세페이지(page 모듈) API 전체. 가짜 AI(`DemoPageAi`)와 가짜 `PagePainter`로 요청 202 → 작업 → 조회(구역·블록·사실 번호·사실 목록·검수 결과) → 목록 → 블록 고치기(틀린 숫자는 NUMBER와 suggest, 고치면 통과)·지우기 → 내보내기(md·html, 미통과 409, 모르는 형식 400) → 삭제, 상세페이지의 사진 주소·코드가 채운 구매 안내·이미지 서명 주소·고친 뒤 다시 그리기, 실패 뒤 다시 만들기, 잘못된 요청 400·404·401, 다른 사용자 404.
+
+`StoreFlowTest.java`: 내 저장소 흐름(docs/store-flow.md)의 API 전체. 가짜 AI(`DemoDocumentAi`·`DemoPageAi`)와 가짜 `PagePainter`로 ① 문서 202 → 작업 → 확정 대기 사실(출처·위치·인용) → 확정 대기는 글에 못 씀(400·사실 수·글의 사실 목록) → 확정·409와 clashes → adopt → 이전 값이 든 받은 글·만든 글의 RETIRED_VALUE와 suggest → restore → 삭제로 버리기 ② 문서 삭제 시 확정한 사실까지 삭제·원본 파일 삭제, 받지 않는 형식 400·30MB 초과 413·깨진 PDF는 FAILED ③ 필수 고지 저장, 고른 사실만 든 블로그와 NOTICE 블록, 지우면 MISSING_NOTICE, 상세페이지 구매 안내의 고지와 그림 ④ 받은 글 검수(숫자·최상급·작업 메모·광고 표시, 2만 자·빈 글 400) ⑤ 판매 페이지 후보의 출처 저장 ⑥ 새 API 전부 다른 사용자 404.
+
+`PhotoUploadLimitTest.photoOver15MbIsRejectedEvenThoughDocumentsMayBeLarger`: multipart 한도를 문서에 맞춰 30MB로 올린 뒤에도 사진은 15MB에서 413인지 확인한다.

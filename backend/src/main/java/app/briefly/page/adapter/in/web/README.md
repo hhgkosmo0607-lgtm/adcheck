@@ -23,3 +23,5 @@
 ## 테스트
 
 `flow/PageFlowTest`: 성공 응답과 400·404·409, 다른 사용자 404.
+
+`PageController.CreatePage`에 선택 칸 `factCodes`(사실 번호 목록)·`notices`(고지 목록)가 더해졌다. `TextReviewController.java`: `POST /api/products/{id}/text-reviews` `{text, sponsored}` → `{passed, findings[{rule, severity, sentence, found, suggest, message}]}` (`PageViews.TextReviewView`). 규칙 이름에 `RETIRED_VALUE`·`MISSING_NOTICE`·`DISCLOSURE`가 더해졌다.

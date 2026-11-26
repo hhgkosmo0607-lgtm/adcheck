@@ -15,12 +15,12 @@ export function PageReport({ page, busy, onShow, onFix }: {
   const summary = reportSummary(page);
   const findings = findingsOf(page);
   return (
-    <Card className={cx(!summary.passed && "border-bad/30")}>
+    <Card>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-bold">검수</h2>
+        <h2 className="text-lg font-bold">검수표</h2>
         <Chip tone={summary.passed ? "ok" : "bad"}>{summary.passed ? "통과" : "실패"}</Chip>
       </div>
-      <p className={cx("mt-1 font-semibold", summary.passed ? "text-ok" : "text-bad")}>{summary.title}</p>
+      <p className={cx("mt-1 text-[15px] font-semibold", summary.passed ? "text-ok" : "text-bad")}>{summary.title}</p>
       <p className="text-sm text-muted">{summary.detail}</p>
       {findings.length > 0 && (
         <ul className="mt-4 space-y-3">
@@ -29,7 +29,7 @@ export function PageReport({ page, busy, onShow, onFix }: {
             const target = findingTarget(page, finding);
             const fixable = finding.suggest && suggestionPatch(page, finding);
             return (
-              <li key={i} className="rounded-xl border border-line p-3">
+              <li key={i} className="border-t border-line pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip tone={severity.tone}>{severity.label}</Chip>
                   <span className="text-sm font-semibold">{ruleLabel(finding.rule)}</span>
@@ -39,10 +39,10 @@ export function PageReport({ page, busy, onShow, onFix }: {
                 {(target || fixable) && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {target && (
-                      <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => onShow(target)}>본문에서 보기</Button>
+                      <Button variant="secondary" size="sm" onClick={() => onShow(target)}>본문에서 보기</Button>
                     )}
                     {fixable && (
-                      <Button className="px-3 py-1.5 text-sm" disabled={busy} onClick={() => onFix(finding)}>{fixLabel(finding.suggest!)}</Button>
+                      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onFix(finding)}>{fixLabel(finding.suggest!)}</Button>
                     )}
                   </div>
                 )}

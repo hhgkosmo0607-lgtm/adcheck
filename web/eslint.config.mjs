@@ -89,10 +89,6 @@ const existingFeatureImports = [
   [
     "src/ui/ad-create/quick-ad.tsx",
     "src/ui/product/product-picker.tsx"
-  ],
-  [
-    "src/ui/home/home-page.tsx",
-    "src/ui/brand/brand-onboarding.tsx"
   ]
 ];
 

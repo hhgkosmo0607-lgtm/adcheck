@@ -121,4 +121,42 @@ class PageRulesTest {
 		// CHECK만 있으면 통과다
 		assertThat(new PageReport(List.of(found.get())).passed()).isTrue();
 	}
+
+	@Test
+	void retiredValueFailsInsteadOfNumberAndSuggestsCurrentValue() {
+		var withRetired = new Grounds(List.of(new Fact("fact_01", "보온 24시간", "자체 시험 결과"), new Fact("fact_02", "배터리 8시간", null)),
+				List.of("온기로 텀블러"), List.of(new RetiredValue("보온 12시간", "보온 24시간"), new RetiredValue("배터리 8시간", null),
+						new RetiredValue("소가죽 손잡이", null)), null);
+		var draft = new PageDraft("온기로", List.of(new Section(SectionKind.BODY, null, null, List.of(
+				text("보온이 12시간 이어져요.", "fact_01"), text("보온이 24시간 이어져요.", "fact_01"), text("배터리는 8시간 가요.", "fact_02"),
+				text("소가죽 손잡이를 달았어요.")))));
+		var report = rules.check(draft, withRetired, List.of(), medical);
+		assertThat(report.findings()).extracting(Finding::rule, Finding::blockIndex, Finding::found, Finding::suggest).containsExactly(
+				tuple(Rule.RETIRED_VALUE, 0, "12시간", "24시간"),
+				// 지금 사실에도 있는 값(배터리 8시간)은 이전 값으로 보지 않는다. 숫자 없는 이전 값은 문구가 그대로 있을 때 걸린다
+				tuple(Rule.RETIRED_VALUE, 3, "소가죽 손잡이", null));
+		assertThat(report.passed()).isFalse();
+	}
+
+	@Test
+	void requestedNoticeMustStayAndIsNotCheckedAsAClaim() {
+		var withNotice = new Grounds(grounds.facts(), grounds.productTexts(), null, List.of("부가세 10% 별도", "질병의 예방·치료를 위한 제품이 아닙니다"));
+		var blocks = List.of(text("출근길에 챙겨 보세요."), BlockType.noticeOf("부가세 10% 별도"),
+				BlockType.noticeOf("질병의 예방·치료를 위한 제품이 아닙니다"));
+		var whole = new PageDraft("온기로", List.of(new Section(SectionKind.CLOSING, null, null, blocks)));
+		// 코드가 붙인 고지는 숫자·질병 표현 검사를 받지 않는다
+		assertThat(rules.check(whole, withNotice, List.of(), medical).findings()).isEmpty();
+
+		// 고지 블록을 지우면 실패한다
+		var removed = rules.check(whole.withoutBlock(0, 1), withNotice, List.of(), medical);
+		assertThat(removed.findings()).singleElement().satisfies(f -> {
+			assertThat(f.rule()).isEqualTo(Rule.MISSING_NOTICE);
+			assertThat(f.severity()).isEqualTo(Severity.FAIL);
+			assertThat(f.sectionIndex()).isEqualTo(Finding.NONE);
+			assertThat(f.message()).contains("부가세 10% 별도");
+		});
+		// 요청한 고지가 아닌 안내 블록은 다른 글처럼 검사한다
+		var other = new PageDraft("온기로", List.of(new Section(SectionKind.CLOSING, null, null, List.of(BlockType.noticeOf("오늘만 50% 할인")))));
+		assertThat(failedRules(rules.check(other, grounds, List.of(), medical))).containsExactly(Rule.NUMBER);
+	}
 }

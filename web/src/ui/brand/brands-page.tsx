@@ -5,52 +5,53 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BrandOnboarding } from "@/ui/brand/brand-onboarding";
-import { ErrorText, PageTitle, Spinner } from "@/ui/shared";
+import { BrandProducts } from "@/ui/brand/brand-products";
+import { Button, Card, ErrorText, PageTitle, Spinner } from "@/ui/shared";
 import { useLoad } from "@/application/shared/use-load";
 import { brandMark } from "@/domain/brand/brand-mark";
 
-/** 브랜드 목록과 새 브랜드 추가. 브랜드를 고르면 그 브랜드 관리 화면으로 간다. */
+/** 예전 주소 `/brands`: 가게마다 제품을 한 화면에. 메뉴에서는 빠졌고, 가게를 하나 더 만드는 곳으로 남겨 둔다. */
 export default function BrandsPage() {
   const repositories = useRepositories();
   const router = useRouter();
-  const { data, error, loading } = useLoad(() => repositories.brand.list());
+  const { data, error, loading } = useLoad(async () => {
+    const brands = await repositories.brand.list();
+    const products = await Promise.all(brands.map((b) => repositories.product.list({ brandId: b.id! })));
+    return brands.map((brand, i) => ({ brand, products: products[i] }));
+  });
   const [adding, setAdding] = useState(false);
 
   if (loading) return <Spinner />;
   if (error) return <ErrorText error={error} />;
-  const brands = data ?? [];
+  const rows = data ?? [];
   const created = (b: { id?: string }) => router.push(`/brands/${b.id}?welcome=1`);
-  if (brands.length === 0) return <BrandOnboarding onCreated={created} />;
+  if (rows.length === 0) return <BrandOnboarding onCreated={created} />;
 
   return (
     <>
-      <PageTitle title="브랜드 관리" sub="브랜드마다 말투·색·로고·인스타 계정을 따로 둘 수 있어요" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        {brands.map((b) => (
-          <Link key={b.id} href={`/brands/${b.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-5 hover:border-ink">
-            <BrandMarkIcon brand={b} />
-            <span className="font-bold">{b.name}</span>
-          </Link>
+      <PageTitle title="가게·제품" sub="제품을 누르면 그 제품의 저장소가 열려요" />
+      <div className="space-y-5">
+        {rows.map(({ brand: b, products }) => (
+          <Card key={b.id}>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <BrandMarkIcon brand={b} />
+              <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{b.name}</h2>
+              <Link href={`/brands/${b.id}`} className="flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:text-accent-strong hover:underline">
+                가게 설정
+              </Link>
+            </div>
+            <BrandProducts brandId={b.id!} products={products} />
+          </Card>
         ))}
-        {!adding && (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-5 text-left text-muted hover:border-ink hover:text-ink"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-current text-lg">+</span>
-            <span className="font-bold">새 브랜드</span>
-          </button>
+        {adding ? (
+          <div>
+            <BrandOnboarding onCreated={created} />
+            <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAdding(false)}>취소</Button>
+          </div>
+        ) : (
+          <Button variant="secondary" onClick={() => setAdding(true)}>+ 새 가게</Button>
         )}
       </div>
-      {adding && (
-        <div className="mt-6">
-          <BrandOnboarding onCreated={created} />
-          <button type="button" onClick={() => setAdding(false)} className="mx-auto mt-3 block text-sm text-muted hover:text-ink">
-            취소
-          </button>
-        </div>
-      )}
     </>
   );
 }
@@ -62,7 +63,7 @@ function BrandMarkIcon({ brand }: { brand: { name?: string; logoUrl?: string | n
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 주소 */}
-      <img src={mark.url} alt={`${brand.name ?? "브랜드"} 로고`} className="max-h-full max-w-full object-contain p-0.5" />
+      <img src={mark.url} alt={`${brand.name ?? "가게"} 로고`} className="max-h-full max-w-full object-contain p-0.5" />
     </span>
   );
 }

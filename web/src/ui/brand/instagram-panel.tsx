@@ -69,7 +69,7 @@ export function InstagramPanel({ brandId }: { brandId: string }) {
           {(["OFFICIAL", "PROMOTION"] as const).map((n) => (
             <button
               key={n}
-              className={`rounded-full border px-3 py-1 text-sm ${acc.nature === n ? "border-ink bg-ink text-white" : "border-line"}`}
+              className={`rounded-full border px-3 py-1 text-sm ${acc.nature === n ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line"}`}
               onClick={async () => {
                 await repositories.brand.setInstagramNature({ brandId }, { nature: n });
                 void reload();

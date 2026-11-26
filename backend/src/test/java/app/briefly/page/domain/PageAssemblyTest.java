@@ -1,6 +1,7 @@
 package app.briefly.page.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import java.util.UUID;
@@ -106,5 +107,31 @@ class PageAssemblyTest {
 				"소개 &lt;b&gt;글&lt;/b&gt;", "<a href=\"https://example.com/shop\"").doesNotContain("<style", "class=");
 		assertThat(PageExport.Format.read("HTML")).isEqualTo(PageExport.Format.HTML);
 		assertThat(PageExport.Format.read("pdf")).isNull();
+	}
+
+	@Test
+	void noticesGoToTheLastSectionAsNoticeBlocks() {
+		var notices = List.of("부가세 별도", "개인차가 있을 수 있어요");
+		// 블로그: 마무리 구역의 끝. 마무리 구역이 없으면 만든다
+		var blog = new PageDraft("제목", List.of(new Section(SectionKind.INTRO, null, null, List.of(Block.text("도입"))),
+				new Section(SectionKind.CLOSING, null, null, List.of(Block.text("마무리")))));
+		var withNotices = PageAssembly.withNotices(PageKind.BLOG, blog, notices);
+		assertThat(withNotices.sections()).hasSize(2);
+		assertThat(withNotices.sections().get(1).blocks()).extracting(Block::type, Block::text).containsExactly(
+				tuple(BlockType.TEXT, "마무리"), tuple(BlockType.NOTICE, "부가세 별도"),
+				tuple(BlockType.NOTICE, "개인차가 있을 수 있어요"));
+		var noClosing = PageAssembly.withNotices(PageKind.BLOG, new PageDraft("제목", blog.sections().subList(0, 1)), notices);
+		assertThat(noClosing.sections().getLast().kind()).isEqualTo(SectionKind.CLOSING);
+		assertThat(noClosing.sections().getLast().blocks()).allSatisfy(b -> assertThat(b.type()).isEqualTo(BlockType.NOTICE));
+
+		// 상세페이지: 구매 안내 구역의 맨 앞 (제품·가격 표 위)
+		var detail = new PageDraft("제목", List.of(new Section(SectionKind.HERO, null, null, List.of(Block.text("대표"))),
+				new Section(SectionKind.PURCHASE, "구매 안내", null, List.of(BlockType.row("제품", "텀블러")))));
+		var purchase = PageAssembly.withNotices(PageKind.DETAIL, detail, notices).sections().get(1).blocks();
+		assertThat(purchase).extracting(Block::type).containsExactly(BlockType.NOTICE, BlockType.NOTICE, BlockType.SPEC_ROW);
+
+		// 다시 불러도 두 번 붙지 않고, 고지가 없으면 그대로다
+		assertThat(PageAssembly.withNotices(PageKind.BLOG, withNotices, notices)).isEqualTo(withNotices);
+		assertThat(PageAssembly.withNotices(PageKind.BLOG, blog, List.of())).isSameAs(blog);
 	}
 }

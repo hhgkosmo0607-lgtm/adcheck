@@ -22,3 +22,16 @@
 `catalog/domain/ReviewCandidatesTest`: 원문 공백·120/121자·후보 수·중복·null 입력 경계를 확인한다. Brand의 금지 표현은 생성 시 복사하며 `architecture/ObjectDesignTest`가 수정 차단을 확인한다.
 
 `AssetTest`는 분석 전 사진만 AI 결과를 받고, 같은 종류를 사용자가 골라도 이후 AI가 덮지 못함을 검사한다.
+
+## 사실의 상태·값 비교·문서 (docs/store-flow.md 2·3장)
+
+| 파일 | 역할 |
+| --- | --- |
+| BrandFact.java | 상태(`Status`: CONFIRMED·PENDING·RETIRED), 출처(`Source`: 종류·이름·위치·인용), 대신한 사실(`replacedBy`)이 더해졌다. 상태는 `confirm`·`retire`·`backToPending`으로만 바꾼다. 인수 4개 생성자는 예전처럼 확정·직접 입력이다. JSON 모양이 API의 `Fact`다 |
+| FactClashes.java | 값이 다른 사실 찾기. 새 사실의 숫자(`shared.domain.number`)가 확정 사실과 단위는 같고 값이 다르며 대상이 같을 때 `Clash`. 대상은 숫자·꾸밈말("최대")·서술어("유지됩니다")를 뺀 낱말로 보고, 낱말이 적은 쪽이 다른 쪽에 모두 있어야 한다 (조사는 앞부분 일치로 넘긴다). 같은 대상의 다른 확정 사실이 이미 가진 값은 짝이 아니다 |
+| DocumentFacts.java | 문서 사실 후보의 규칙: 쪽을 12,000자씩 묶기(`chunks`, 최대 5묶음), 후보 남기기(`judge`: 인용이 그 쪽 원문에 있고(띄어쓰기 무시) 문장의 숫자가 모두 인용 안에 있으며, 이미 있는 내용이 아닐 것) |
+| ProductDocument.java | 올린 문서와 사실 뽑기 상태(`JobStatus`)·진행 단계(`Stage`)·사실 수·못 읽은 쪽 수. 받는 형식·30MB 한도 검사(`requireAcceptable`) |
+
+`Brand.java`에는 필수 고지(`requiredNotices`, 최대 10줄·한 줄 100자)가 더해졌다. null은 "보내지 않음"이라 수정할 때 저장된 값을 그대로 둔다.
+
+원본(애드체크)과 다른 점: 대상 낱말(anchor)을 사람이 적어 두지 않고 사실 문장에서 뽑는다. 그래서 낱말이 전혀 겹치지 않게 적은 같은 대상("정가"와 "가격")은 짝으로 잡지 못한다.

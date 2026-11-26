@@ -11,3 +11,5 @@
 `BrandRepository.addProductPhoto`는 제품 줄을 잠가 15장 한도·기본 종류·맨 뒤 순서를 함께 정하고 `PENDING` 또는 `USER` 상태를 저장한다. 기존 `addAsset`은 로고·판매 링크 등 다른 흐름에 쓰며 `AI` 상태다. `setAssetKind`는 사용자 상태를 함께 저장한다. `PhotoAnalysisRepository.complete`는 아직 `PENDING`이고 제품이 숨겨지지 않은 사진만 갱신해, 분석 중 사용자 수정·삭제를 보호한다.
 
 `JdbcBrandDataEraser.java`: 사용자 소유 브랜드와 숨긴 제품까지 잠그고 `RequestDataEraser`로 브랜드 아래 요청을 지운다. 하나라도 진행 중이면 전체 DB 삭제를 되돌린다. 인스타 연결 이력을 지운 뒤 브랜드를 연쇄 삭제하고, 브랜드·제품·결과물의 폴더 목록을 반환한다. 테스트: `BrandAdDeleteTest`.
+
+`ProductRepository`: 사실의 상태·출처·인용·문서 연결·대신한 사실(`brand_facts`의 V32 칸)을 읽고 쓴다. 번호는 상태와 상관없이 제품 안에서 가장 큰 번호 + 1이다. `DocumentRepository.java`: `product_documents`를 사용자 조건으로 읽고 쓰며, 사실 수는 `brand_facts.document_id`로 센다. 문서를 지우면 DB의 on delete cascade로 그 문서의 사실도 지워진다. `BrandRepository`: `brands.required_notices`를 읽고, 수정에서 null이면 저장된 값을 그대로 둔다.

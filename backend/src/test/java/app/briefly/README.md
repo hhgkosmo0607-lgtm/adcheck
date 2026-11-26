@@ -84,3 +84,10 @@
 `support/DemoPageAi.java`: 블로그 글·상세페이지(page 모듈)용 가짜 AI. `DemoLlmClient`가 사용자 글 첫 줄(`# 페이지 작업: …`)을 보고 넘긴다. 지시문 속 사실 목록으로 구역·블록·사실 번호가 든 JSON을 만들어 쓰기·고치기·의미 검수에 답하므로 키 없이(`bootTestRun` 포함) 전체 흐름이 돈다.
 
 `ad/domain/MixedClientParityTest`는 웹 상수만 대조한다. 이 저장소에는 앱(`mobile/`) 폴더가 없어 앱 대조 사례를 뺐다.
+
+## 내 저장소 흐름 (docs/store-flow.md)
+
+- `flow/StoreFlowTest.java`: 가짜 AI로 문서 올리기 → 작업 → 확정 대기 → 확정(409) → 새 값으로 바꾸기 → 이전 값이 든 글 검수 실패 → 되돌리기, 문서 삭제 시 사실 삭제, 고른 사실·필수 고지로 글 만들기, 받은 글 검수, 출처 저장, 다른 사용자 404.
+- `catalog/domain/FactClashesTest`·`BrandFactTest`·`DocumentFactsTest`, `catalog/application/ReviseFactsTest`, `catalog/adapter/out/document/OfficeDocumentReaderTest`, `page/domain/TextReviewTest`.
+- `support/DemoDocumentAi.java`: 문서에서 사실 뽑기용 가짜 AI. `DemoLlmClient`가 사용자 글 첫 줄(`# 문서 작업: FACTS`)을 보고 넘긴다. 쪽마다 숫자가 든 문장을 문서에 적힌 그대로 인용하고, 검증이 버리는 것도 보이게 문서에 없는 후보를 하나 섞는다. 키 없이(`bootTestRun` 포함) 문서 흐름이 돈다.
+- 숫자 읽기 테스트는 본 코드를 따라 `shared/domain/number/KoreanNumbersTest`로 옮겼다.

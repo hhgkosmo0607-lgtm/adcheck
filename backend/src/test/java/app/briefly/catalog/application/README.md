@@ -14,3 +14,5 @@
 `PhotoFocusFillerTest.java`: 같은 분석 실행기 대기·저장된 초점 조회, 지워진 사진·로고·기존 초점 처리.
 
 `ManageProductPartsTest.java`: 특징 소유권·사진 삭제 순서·가져오기 소유 확인.
+
+`ReviseFactsTest.java`: 가짜 저장소로 확정·값이 다른 확정 거절·새 값으로 바꾸기·되돌리기의 상태 변화와 잘못된 요청(짝이 아님 400, 상태가 맞지 않음 409, 없는 사실 404).

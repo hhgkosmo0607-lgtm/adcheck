@@ -49,10 +49,12 @@ public class BrandController {
 			Brand.Tone tone,
 			Brand.Category category,
 			List<@Size(max = 40) String> forbiddenTerms,
-			Brand.Design design) {
+			Brand.Design design,
+			/** 필수 고지 (선택). 보내지 않으면 수정할 때 저장된 값을 그대로 둔다. 빈 목록이면 모두 지운다 */
+			@Size(max = 10) List<@Size(max = 100) String> requiredNotices) {
 
-		Brand toBrand() {
-			return new Brand(null, name, target, tone, category, forbiddenTerms, design);
+		ManageBrands.BrandInput toInput() {
+			return new ManageBrands.BrandInput(name, target, tone, category, forbiddenTerms, design, requiredNotices);
 		}
 	}
 
@@ -61,10 +63,11 @@ public class BrandController {
 
 	/** 목록 한 줄. 브랜드 칸은 그대로 두고 로고 주소만 더해, 목록을 읽던 화면이 그대로 쓴다. */
 	public record BrandListItem(UUID id, String name, String target, Brand.Tone tone, Brand.Category category,
-			List<String> forbiddenTerms, Brand.Design design, String logoUrl) {
+			List<String> forbiddenTerms, Brand.Design design, String logoUrl, List<String> requiredNotices) {
 		static BrandListItem of(ManageBrands.BrandDetail d) {
 			Brand b = d.brand();
-			return new BrandListItem(b.id(), b.name(), b.target(), b.tone(), b.category(), b.forbiddenTerms(), b.design(), d.logoUrl());
+			return new BrandListItem(b.id(), b.name(), b.target(), b.tone(), b.category(), b.forbiddenTerms(), b.design(), d.logoUrl(),
+					b.requiredNotices());
 		}
 	}
 
@@ -75,7 +78,7 @@ public class BrandController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	Brand create(UserId user, @Valid @RequestBody BrandInput input) {
-		return useCases.create(user, new ManageBrands.BrandInput(input.name(), input.target(), input.tone(), input.category(), input.forbiddenTerms(), input.design()));
+		return useCases.create(user, input.toInput());
 	}
 	@GetMapping("/{id}")
 	BrandDetail get(UserId user, @PathVariable UUID id) {
@@ -85,7 +88,7 @@ public class BrandController {
 	/** 로고는 따로 올리므로, 수정할 때 보낸 디자인에 로고가 없으면 기존 로고를 유지한다. */
 	@PutMapping("/{id}")
 	Brand update(UserId user, @PathVariable UUID id, @Valid @RequestBody BrandInput input) {
-		return useCases.update(user, id, new ManageBrands.BrandInput(input.name(), input.target(), input.tone(), input.category(), input.forbiddenTerms(), input.design()));
+		return useCases.update(user, id, input.toInput());
 	}
 	@PostMapping(path = "/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	BrandDetail uploadLogo(UserId user, @PathVariable UUID id, @RequestParam MultipartFile file) {

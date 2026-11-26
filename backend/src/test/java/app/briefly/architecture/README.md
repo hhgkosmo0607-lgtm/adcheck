@@ -25,3 +25,5 @@ ArchUnit은 main 클래스만 읽고 테스트 클래스는 제외한다. `Objec
 자동 규칙의 rule·ruleLabel·ruleName 직접 문자열 비교와 자동 규칙 이름을 쓴 문자열 switch도 막는다. 예전 JSON 이름을 enum으로 읽는 경계 변환과 AI 법규 이름 목록은 유지한다.
 
 `ArchitectureTest.java`는 `page` 모듈도 본다: `page.domain`은 자기 모듈과 shared만(A1), page는 catalog·publishing·notification·account를 모르고 ad는 공개 api·port·domain만 쓰며(A4), ad·catalog·publishing·notification·account·shared·platform 어느 것도 page를 모른다. `enum-constant-access.txt`에는 page의 enum 상수를 고르는 자리(Block·PageRules·PageAssembly·Finding·Page·MakePage·PageRequests·PageJob·PagePrompts)를 이유와 함께 더했다.
+
+`enum-constant-access.txt`에 내 저장소 흐름의 자리 9줄을 이유와 함께 더했다: 문서 작업의 종류·상태·단계·사용량(`DocumentJob`·`ManageDocuments`·`ProductDocument`·`ReadDocument`·`DocumentFactExtractor`), 받은 글 검수(`TextReview`의 규칙·본문 구역, `ReviewText`의 사용량). 사실의 상태(`BrandFact.Status`)는 `BrandFact`의 메서드로만 바꿔 줄을 더하지 않았다. 규칙은 느슨하게 하지 않았다.

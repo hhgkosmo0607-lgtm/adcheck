@@ -52,7 +52,7 @@ export function CompositionPicker({ template, onTemplateChange, layout, onLayout
           const selected = resolved === value;
           return (
             <button key={t} type="button" aria-pressed={selected} onClick={() => onTemplateChange(value)}
-              className={cx("rounded-xl border px-3 py-2.5 text-sm", selected ? "border-ink bg-ink font-semibold text-white" : "border-line bg-background hover:border-ink")}>
+              className={cx("rounded-xl border px-3 py-2.5 text-sm", selected ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-wash hover:border-accent")}>
               {t === "PRODUCT_INTRO" ? "소개형" : TEMPLATE[t]}
             </button>
           );
@@ -65,7 +65,7 @@ export function CompositionPicker({ template, onTemplateChange, layout, onLayout
         {LAYOUTS.map((l) => (
           <button key={l.id} type="button" aria-pressed={layout === l.id} disabled={!layoutAvailable(genre, l.id)}
             onClick={() => onLayoutChange(l.id)}
-            className={cx("rounded-full border px-3 py-2 text-sm disabled:opacity-40", layout === l.id ? "border-ink bg-ink text-white" : "border-line bg-background hover:border-ink")}>
+            className={cx("rounded-full border px-3 py-2 text-sm disabled:opacity-40", layout === l.id ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-wash hover:border-accent")}>
             {l.label}
           </button>
         ))}

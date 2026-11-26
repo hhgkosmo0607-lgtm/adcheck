@@ -29,7 +29,19 @@ class DevConfig {
 
 	@Bean
 	@Primary
-	LlmClient devLlm(ChatLlmClient real, ObjectProvider<LlmRouter> routed) {
+	LlmClient devLlm(ChatLlmClient real, ObjectProvider<LlmRouter> routed,
+			@Value("${briefly.llm.cli-model:}") String cliModel,
+			@Value("${briefly.llm.mailbox-dir:}") String mailbox) {
+		// 질문을 폴더에 적고 답 파일을 기다린다 (옆의 AI 세션이나 사람이 답한다)
+		if (!mailbox.isBlank()) {
+			LoggerFactory.getLogger(DevConfig.class).warn("AI 호출을 폴더({})의 질문·답 파일로 주고받습니다. 개발 확인용입니다", mailbox);
+			return new MailboxLlmClient(Path.of(mailbox.strip()));
+		}
+		// 이 컴퓨터의 구독 명령줄로 실제 글 품질을 본다 (개발 서버 전용, 예: claude/opus)
+		if (!cliModel.isBlank()) {
+			LoggerFactory.getLogger(DevConfig.class).warn("구독 명령줄 AI({})로 동작합니다. 개발 확인용입니다", cliModel);
+			return new CliLlmClient(cliModel.strip());
+		}
 		// 단계별 경로(LLM_PROVIDER=routed)가 켜져 있고 부를 수 있는 제공자가 있으면 그 경로를 쓴다
 		LlmRouter router = routed.getIfAvailable();
 		if (router != null && router.configured()) return router;

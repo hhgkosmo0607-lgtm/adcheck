@@ -546,6 +546,43 @@
         }
       }
     },
+    "/api/products/{id}/text-reviews" : {
+      "post" : {
+        "tags" : [ "text-review-controller" ],
+        "operationId" : "review",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TextReviewInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TextReviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/products/{id}/spec-suggestions" : {
       "post" : {
         "tags" : [ "product-controller" ],
@@ -792,6 +829,77 @@
         }
       }
     },
+    "/api/products/{id}/documents" : {
+      "get" : {
+        "tags" : [ "document-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Document"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "document-controller" ],
+        "operationId" : "upload_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pages/{id}/retry" : {
       "post" : {
         "tags" : [ "page-controller" ],
@@ -883,6 +991,127 @@
         }
       }
     },
+    "/api/facts/{factId}/restore" : {
+      "post" : {
+        "tags" : [ "fact-controller" ],
+        "operationId" : "restore",
+        "parameters" : [ {
+          "name" : "factId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandFact"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/facts/{factId}/confirm" : {
+      "post" : {
+        "tags" : [ "fact-controller" ],
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "name" : "factId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BrandFact"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/facts/{factId}/adopt" : {
+      "post" : {
+        "tags" : [ "fact-controller" ],
+        "operationId" : "adopt",
+        "parameters" : [ {
+          "name" : "factId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdoptInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Adopted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices" : {
       "post" : {
         "tags" : [ "device-controller" ],
@@ -965,7 +1194,7 @@
     "/api/contents/{id}/restore" : {
       "post" : {
         "tags" : [ "content-controller" ],
-        "operationId" : "restore",
+        "operationId" : "restore_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1123,7 +1352,7 @@
     "/api/brands" : {
       "get" : {
         "tags" : [ "brand-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1274,7 +1503,7 @@
     "/api/brands/{brandId}/products" : {
       "get" : {
         "tags" : [ "product-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "brandId",
           "in" : "path",
@@ -1719,6 +1948,46 @@
         }
       }
     },
+    "/api/products/{id}/fact-clashes" : {
+      "get" : {
+        "tags" : [ "fact-controller" ],
+        "operationId" : "clashes",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Clash"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pages/{id}" : {
       "get" : {
         "tags" : [ "page-controller" ],
@@ -2030,6 +2299,26 @@
         }
       }
     },
+    "/api/documents/{id}" : {
+      "delete" : {
+        "tags" : [ "document-controller" ],
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/ai-connections/openrouter" : {
       "delete" : {
         "tags" : [ "ai-connection-controller" ],
@@ -2044,6 +2333,33 @@
   },
   "components" : {
     "schemas" : {
+      "ProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "properties" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        }
+      },
       "ProductInput" : {
         "type" : "object",
         "properties" : {
@@ -2085,6 +2401,17 @@
           },
           "evidence" : {
             "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMED", "PENDING", "RETIRED" ]
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/Source"
+          },
+          "replacedBy" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -2201,6 +2528,24 @@
           }
         }
       },
+      "Source" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "PAGE", "PHOTO", "DOCUMENT" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "locator" : {
+            "type" : "string"
+          },
+          "quote" : {
+            "type" : "string"
+          }
+        }
+      },
       "SpecLine" : {
         "type" : "object",
         "properties" : {
@@ -2250,9 +2595,37 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/FactSource"
           }
         },
         "required" : [ "content" ]
+      },
+      "FactSource" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "PAGE", "PHOTO", "DOCUMENT" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "locator" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "quote" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "kind" ]
       },
       "BrandInput" : {
         "type" : "object",
@@ -2284,6 +2657,16 @@
           },
           "design" : {
             "$ref" : "#/components/schemas/Design"
+          },
+          "requiredNotices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 100,
+              "minLength" : 0
+            },
+            "maxItems" : 10,
+            "minItems" : 0
           }
         },
         "required" : [ "name" ]
@@ -2362,6 +2745,12 @@
           },
           "design" : {
             "$ref" : "#/components/schemas/Design"
+          },
+          "requiredNotices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -3146,6 +3535,26 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "factCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 40,
+              "minLength" : 0
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "notices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 200,
+              "minLength" : 0
+            },
+            "maxItems" : 10,
+            "minItems" : 0
           }
         },
         "required" : [ "kind" ]
@@ -3156,6 +3565,58 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }
+      },
+      "TextReviewInput" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "sponsored" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "TextFinding" : {
+        "type" : "object",
+        "properties" : {
+          "rule" : {
+            "type" : "string",
+            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "RETIRED_VALUE", "MISSING_NOTICE", "DISCLOSURE", "MEANING" ]
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "FAIL", "CHECK" ]
+          },
+          "sentence" : {
+            "type" : "string"
+          },
+          "found" : {
+            "type" : "string"
+          },
+          "suggest" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TextReviewView" : {
+        "type" : "object",
+        "properties" : {
+          "passed" : {
+            "type" : "boolean"
+          },
+          "findings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TextFinding"
+            }
           }
         }
       },
@@ -3309,6 +3770,15 @@
           }
         }
       },
+      "DocumentCreated" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "DeleteAccount" : {
         "type" : "object",
         "properties" : {
@@ -3348,6 +3818,27 @@
           },
           "marketing" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "AdoptInput" : {
+        "type" : "object",
+        "properties" : {
+          "replaces" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "replaces" ]
+      },
+      "Adopted" : {
+        "type" : "object",
+        "properties" : {
+          "adopted" : {
+            "$ref" : "#/components/schemas/BrandFact"
+          },
+          "retired" : {
+            "$ref" : "#/components/schemas/BrandFact"
           }
         }
       },
@@ -3611,7 +4102,7 @@
         "properties" : {
           "rule" : {
             "type" : "string",
-            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "MEANING" ]
+            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "RETIRED_VALUE", "MISSING_NOTICE", "DISCLOSURE", "MEANING" ]
           },
           "severity" : {
             "type" : "string",
@@ -3824,6 +4315,60 @@
           }
         }
       },
+      "Clash" : {
+        "type" : "object",
+        "properties" : {
+          "pending" : {
+            "$ref" : "#/components/schemas/BrandFact"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/BrandFact"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "pendingValue" : {
+            "type" : "string"
+          },
+          "currentValue" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Document" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "DONE", "FAILED" ]
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "factCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unreadPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PageExported" : {
         "type" : "object",
         "properties" : {
@@ -4007,6 +4552,12 @@
           },
           "logoUrl" : {
             "type" : "string"
+          },
+          "requiredNotices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },

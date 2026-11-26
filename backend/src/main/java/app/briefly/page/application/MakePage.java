@@ -26,7 +26,7 @@ import app.briefly.shared.domain.ai.AiUsageEntry.Outcome;
 import app.briefly.shared.domain.ai.LlmUsage;
 
 /**
- * 글 한 편 만들기: 쓰기 → 사실 잠금 → 규칙 검수 → 걸린 블록 한 번 다시 쓰기 → AI 의미 검수 → (상세페이지) 그리기 → 저장.
+ * 글 한 편 만들기: 쓰기 → 사실 잠금 → 규칙 검수 → 걸린 블록 한 번 다시 쓰기 → 필수 고지 붙이기 → AI 의미 검수 → (상세페이지) 그리기 → 저장.
  * 같은 글로 다시 불려도 처음부터 다시 만들어 덮어쓴다.
  */
 public class MakePage {
@@ -67,7 +67,8 @@ public class MakePage {
 	}
 
 	private Page build(UserId user, Page page, List<LlmUsage> usages, Consumer<PageStage> progress) {
-		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options());
+		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(),
+				catalog.retiredFacts(user, page.productId()));
 		var ctx = materials.context();
 		String fallbackTitle = ctx.product().name();
 		var lock = new FactLock(PageLanguage.of(page.locale()));
@@ -98,6 +99,11 @@ public class MakePage {
 		if (!report.passed()) {
 			// 그래도 걸린 곳은 뺀다
 			draft = keep(FactLock.dropFailed(draft, report, fallbackTitle), dropped);
+			report = materials.check(draft, page.locale());
+		}
+		// 필수 고지는 AI가 쓰지 않는다. 사실 잠금이 끝난 글에 코드가 그대로 붙인다 (남은 글이 없으면 붙이지 않는다)
+		if (!draft.sections().isEmpty() && !page.options().notices().isEmpty()) {
+			draft = PageAssembly.withNotices(page.kind(), draft, page.options().notices());
 			report = materials.check(draft, page.locale());
 		}
 

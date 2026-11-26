@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Providers } from "./providers";
+import { APP_DESCRIPTION, APP_NAME, APP_NAME_EN } from "@/domain/shared/navigation";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -11,16 +12,16 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Briefly · 광고 캐러셀 제작",
-  description: "요청만 쓰면 기획부터 카피, 법규 검수, 디자인까지. 인스타그램 광고 캐러셀을 만들고 바로 올리세요.",
+  title: { default: `${APP_NAME} ${APP_NAME_EN} · 사실만으로 만드는 광고`, template: `%s · ${APP_NAME}` },
+  description: APP_DESCRIPTION,
   // 아이폰 '홈 화면에 추가' 때 앱 이름과 상태 표시줄
-  appleWebApp: { title: "Briefly", statusBarStyle: "default" },
+  appleWebApp: { title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#faf8f5",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

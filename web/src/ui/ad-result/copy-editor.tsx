@@ -117,7 +117,7 @@ export function CopyEditor({
       <ErrorText error={error} />
 
       {/* 아래 고정 저장 버튼 */}
-      <div className="sticky bottom-0 -mx-1 border-t border-line bg-background/95 px-1 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-1 border-t border-line bg-wash/95 px-1 py-3 backdrop-blur">
         <Button
           className="w-full"
           busy={busy === "save"}
@@ -187,7 +187,7 @@ function CardBlock({
               type="button"
               disabled={aiDisabled}
               onClick={() => onRewrite(q)}
-              className="rounded-full border border-line px-3 py-1 text-sm hover:border-ink disabled:opacity-40"
+              className="rounded-full border border-line px-3 py-1 text-sm hover:border-accent disabled:opacity-40"
             >
               {q}
             </button>
@@ -271,7 +271,7 @@ function RejectionBox({ rejected, busy, onAccept }: { rejected: Rejection; busy:
       </p>
       <ul className="space-y-2 text-sm">
         {list.map((p, i) => (
-          <li key={i} className="rounded-xl bg-background p-3">
+          <li key={i} className="rounded-xl bg-wash p-3">
             <span className="mr-1.5 text-muted">{p.card ? `${p.card}번 카드` : p.slot === "hashtags" ? "해시태그" : "캡션"}</span>
             <Chip tone={hard ? "bad" : "warn"}>{p.rule}</Chip>
             <p className="mt-1">{p.reason}</p>

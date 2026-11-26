@@ -16,7 +16,7 @@ export function TopicPhotos({ uploading, topicPhotos, setTopicPhotos, uploadTopi
               {uploading && <Spinner small />}
               <div className="flex flex-wrap gap-2">{sortable.order.map(({ item: photo, i: original }, i) => <div key={photo.id} {...sortable.itemProps(i, original)}
                 aria-label={`${i + 1}번째 주제 사진. 끌어서 순서를 바꾸세요`}
-                className={`relative cursor-grab rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ink active:cursor-grabbing ${sortable.dragging === original ? "scale-95 opacity-60" : ""}`}>
+                className={`relative cursor-grab rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing ${sortable.dragging === original ? "scale-95 opacity-60" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 참고 이미지 */}
                 <img src={photo.url} alt={photo.originalName ?? "주제 사진"} draggable={false} className="pointer-events-none h-24 w-24 rounded-xl object-cover" />
                 <button type="button" aria-label={`${photo.originalName} 제외`} className="absolute right-1 top-1 rounded-full bg-ink px-2 text-white" onClick={() => setTopicPhotos(prev => prev.filter(x => x.id !== photo.id))}>×</button>

@@ -57,3 +57,5 @@ v1/brief.md·v2/brief.md는 혼합형을 요청 추출의 허용 틀에 포함�
 | `page/review.md` | AI 의미 검수: 숫자 없이 뜻이 사실과 다른 문장을 글에서 그대로 인용해 지적 |
 
 네 지시문 모두 한국어 결과를 내게 하고, 사실 목록에 없는 숫자·효능·최상급을 금지한다. 출력 JSON 모양을 바꾸면 `PageWriter`의 DTO와 테스트의 가짜 AI(`support/DemoPageAi`)를 함께 고친다.
+
+[`document/`](document/README.md): 자료 문서에서 사실 후보 뽑기 지시문 (`facts.md`). 조립은 `catalog/adapter/out/ai/DocumentFactExtractor`.

@@ -43,7 +43,7 @@ export function CountPicker({
           aria-pressed={value === null}
           className={cx(
             "h-10 rounded-full border px-4 text-[15px]",
-            value === null ? "border-ink bg-ink font-semibold text-white" : "border-line bg-surface",
+            value === null ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface",
           )}
         >
           추천{value === null && (autoCount !== undefined || factCount >= 2) ? ` ${auto}장` : ""}
@@ -56,7 +56,7 @@ export function CountPicker({
             aria-pressed={value === n}
             className={cx(
               "h-10 min-w-10 rounded-full border px-3 text-[15px]",
-              value === n ? "border-ink bg-ink font-semibold text-white" : "border-line bg-surface",
+              value === n ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface",
             )}
           >
             {n}

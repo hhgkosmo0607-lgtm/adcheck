@@ -98,7 +98,7 @@ export function PhotoPicker({
                   aria-label={`${c.index}번 카드 ${CARD_ROLE[c.role ?? ""] ?? ""}`}
                   className={cx(
                     "shrink-0 rounded-lg border-2 p-0.5 text-left disabled:opacity-60",
-                    c.index === selected ? "border-ink" : "border-transparent hover:border-line",
+                    c.index === selected ? "border-accent" : "border-transparent hover:border-line",
                   )}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 주소 */}
@@ -135,12 +135,12 @@ export function PhotoPicker({
                       aria-label={current ? "지금 사진" : `이 사진으로 바꾸기${p.name ? ` (${p.name})` : ""}`}
                       className={cx(
                         "relative block w-full overflow-hidden rounded-xl border-2 text-left",
-                        current ? "border-ink" : "border-line hover:border-accent",
+                        current ? "border-accent" : "border-line hover:border-accent",
                         (!allowed || (busy && busy !== p.id)) && "opacity-50",
                       )}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 주소 */}
-                      <img src={p.url} alt={p.name ?? ""} className="aspect-square w-full bg-background object-cover" />
+                      <img src={p.url} alt={p.name ?? ""} className="aspect-square w-full bg-wash object-cover" />
                       {busy === p.id && (
                         <span className="absolute inset-0 flex items-center justify-center bg-surface/70">
                           <Spinner />

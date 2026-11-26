@@ -47,7 +47,8 @@ public class EditPage {
 			if (block.type().specRow() && !text.contains("|")) throw new BadRequestException("표의 줄은 '이름|값' 모양으로 적어주세요");
 			draft = page.draft().withBlock(sectionIndex, blockIndex, block.withText(text));
 		}
-		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options());
+		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(),
+				catalog.retiredFacts(user, page.productId()));
 		PageReport report = materials.check(draft, page.locale());
 		// AI 의미 검수의 표시는 인용한 문장이 글에 그대로 남아 있을 때만 이어 간다 (자리는 다시 찾는다)
 		var carried = new ArrayList<Finding>();

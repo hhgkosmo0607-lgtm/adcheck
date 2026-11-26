@@ -1,6 +1,7 @@
 "use client";
 
 import { useRepositories } from "@/application/repositories";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { collapse, COLLAPSED_BRANDS } from "@/domain/shared/collapse";
@@ -53,7 +54,11 @@ function NewAd() {
     }} />
   ) : null;
   return (
-    <div className="mx-auto max-w-2xl lg:max-w-none">
+    <div className="max-w-2xl lg:max-w-none">
+      <p className="mb-5 text-sm text-muted">
+        여기서는 인스타 광고를 만들어요. 블로그 글과 상세페이지는{" "}
+        <Link href={product ? `/make?product=${product}` : "/make"} className="font-semibold text-accent underline-offset-2 hover:underline">만들기</Link>에서 만들 수 있어요.
+      </p>
       {/* 예전 mode 주소도 같은 화면으로 연다. 브랜드·제품이 바뀌면 입력 상태를 새로 만든다. */}
       <QuickAd key={`${brandId}-${product ?? "new"}`} brandId={brandId} brand={brand} initialProductId={product} brandPicker={brandPicker} />
     </div>
@@ -64,15 +69,15 @@ function BrandChips({ list, brandId, onPick }: { list: { id?: string; name?: str
   const [open, setOpen] = useState(false);
   const { shown, hidden } = collapse(list, COLLAPSED_BRANDS, open, (b) => b.id === brandId);
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="브랜드">
-      <span className="pr-1 text-muted">브랜드</span>
+    <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="가게">
+      <span className="pr-1 text-muted">가게</span>
       {shown.map((b) => (
         <button
           key={b.id}
           type="button"
           aria-pressed={b.id === brandId}
           onClick={() => onPick(b.id!)}
-          className={cx("rounded-full border px-3 py-1", b.id === brandId ? "border-ink bg-ink font-semibold text-white" : "border-line bg-surface")}
+          className={cx("rounded-full border px-3 py-1", b.id === brandId ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface")}
         >
           {b.name}
         </button>

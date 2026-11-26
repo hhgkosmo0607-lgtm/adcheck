@@ -26,7 +26,7 @@ export function ProductPicker({
   selectedIds?: string[];
   onSelect: (id: string) => void;
   onCreated: (id: string) => void;
-  /** 주면 각 제품 옆의 작은 ×로 목록에서 숨긴다. 지난 광고는 현황판에 남는다. */
+  /** 주면 각 제품 옆의 작은 ×로 목록에서 숨긴다. 지난 광고는 홈에 남는다. */
   onDeleted?: (id: string) => void;
   /** 처음부터 새 제품 입력 칸을 연다 (광고 만들기의 기본: 새 제품) */
   startAdding?: boolean;
@@ -59,7 +59,7 @@ export function ProductPicker({
   }
 
   async function remove(p: ProductSummary) {
-    if (!repositories.browser.confirm(`'${p.name}'을(를) 목록에서 지울까요? 이 제품으로 만든 지난 광고는 현황판에 남아요.`)) return;
+    if (!repositories.browser.confirm(`'${p.name}'을(를) 목록에서 지울까요? 이 제품으로 만든 지난 광고는 홈에 남아요.`)) return;
     setError(null);
     try {
       await repositories.product.remove({ id: p.id! });
@@ -76,7 +76,7 @@ export function ProductPicker({
           {collapse(products, COLLAPSED_PRODUCTS, open, (p) => (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id)).shown.map((p) => (
             <div key={p.id} className={cx(
               "flex items-center rounded-xl border text-[15px] transition",
-              (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "border-ink bg-ink text-white" : "border-line bg-surface hover:border-ink",
+              (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-surface hover:border-accent",
             )}>
               <button type="button" aria-pressed={(selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id)} aria-label={`${p.name} 선택`}
                 onClick={() => { setAdding(false); onSelect(p.id!); }}
@@ -87,14 +87,14 @@ export function ProductPicker({
                 ) : <span className="h-9 w-9 rounded-lg bg-line" />}
                 <span>
                   <span className="block font-semibold">{p.name}</span>
-                  <span className={cx("block text-xs", (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "text-white/70" : "text-muted")}>
-                    사진 {p.photoCount} · 특징 {p.factCount}
+                  <span className={cx("block text-xs", (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "text-accent-strong/80" : "text-muted")}>
+                    사진 {p.photoCount} · 장점 {p.factCount}
                   </span>
                 </span>
               </button>
               {onDeleted && <button type="button" aria-label={`${p.name} 지우기`} title="제품 목록에서 지우기"
                 onClick={() => void remove(p)}
-                className={cx("mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none", (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "text-white/70 hover:bg-white/10 hover:text-white" : "text-muted hover:bg-bad/10 hover:text-bad")}>
+                className={cx("mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none", (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "text-accent-strong/70 hover:bg-accent/10 hover:text-accent-strong" : "text-muted hover:bg-bad/10 hover:text-bad")}>
                 ×
               </button>}
             </div>
@@ -108,7 +108,7 @@ export function ProductPicker({
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="rounded-xl border border-dashed border-line px-4 text-[15px] text-muted hover:border-ink hover:text-ink"
+              className="rounded-xl border border-dashed border-line px-4 text-[15px] text-muted hover:border-accent hover:text-ink"
             >
               + 새 제품
             </button>

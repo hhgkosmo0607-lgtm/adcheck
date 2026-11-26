@@ -61,7 +61,7 @@ export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { bra
           <Section n={1} title="무엇을 만들까요?" sub="제품을 고르거나, 다루고 싶은 주제를 적어주세요.">
             <div className="mb-4 flex gap-2" role="group" aria-label="제작 대상">
               {(["PRODUCTS", "TOPIC"] as const).map(m => <button key={m} type="button" aria-pressed={mode === m}
-                className={cx("rounded-xl border px-4 py-3 font-semibold", mode === m ? "border-ink bg-ink text-white" : "border-line")}
+                className={cx("rounded-xl border px-4 py-3 font-semibold", mode === m ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line")}
                 onClick={() => setMode(m)}>{m === "PRODUCTS" ? "제품 소개" : "주제 정보글"}</button>)}
             </div>
             <div hidden={mode !== "TOPIC"} className="mb-5 space-y-3">
@@ -103,7 +103,7 @@ export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { bra
                 {mode === "TOPIC" && <TopicPhotos uploading={uploading} topicPhotos={topicPhotos} setTopicPhotos={setTopicPhotos} uploadTopic={uploadTopic} />}
                 <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="제품별 자료">
                   {selectedIds.map((id, i) => <div key={id} className="rounded-xl border border-line p-2">
-                    <button type="button" role="tab" aria-selected={productId === id} className={cx("rounded-lg px-3 py-2 text-sm", productId === id && "bg-ink text-white")}
+                    <button type="button" role="tab" aria-selected={productId === id} className={cx("rounded-lg px-3 py-2 text-sm", productId === id && "bg-tint font-semibold text-accent-strong")}
                       onClick={() => setChosen(id)}>{i + 1}. {products.data?.find(p => p.id === id)?.name ?? "제품"}</button>
                     <button type="button" aria-label={`${i + 1}번 제품 앞으로`} disabled={i === 0} className="px-2 disabled:opacity-30" onClick={() => move(id, -1)}>←</button>
                     <button type="button" aria-label={`${i + 1}번 제품 뒤로`} disabled={i === selectedIds.length - 1} className="px-2 disabled:opacity-30" onClick={() => move(id, 1)}>→</button>
@@ -121,7 +121,7 @@ export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { bra
                 <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="타깃 빠른 선택">
                   {targetSuggestions(genre).map(target => (
                     <button key={target} type="button" onClick={() => setTargetOverride(target)} aria-pressed={targetOverride.trim() === target}
-                      className={`max-w-full rounded-xl border px-3 py-2 text-left text-sm hover:border-ink ${targetOverride.trim() === target ? "border-ink font-semibold" : "border-line"}`}>
+                      className={`max-w-full rounded-xl border px-3 py-2 text-left text-sm hover:border-accent ${targetOverride.trim() === target ? "border-accent font-semibold" : "border-line"}`}>
                       {target}
                     </button>
                   ))}
@@ -160,7 +160,7 @@ export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { bra
                   <div className="flex flex-wrap gap-2" role="group" aria-label="광고 목적">
                     {(["PURCHASE", "AWARENESS", "INTEREST", "EVENT"] as Goal[]).map((g) => (
                       <button key={g} type="button" aria-pressed={goal === g} onClick={() => setGoal(g)}
-                        className={cx("rounded-full border px-3 py-2 text-sm", goal === g ? "border-ink bg-ink text-white" : "border-line bg-background")}>
+                        className={cx("rounded-full border px-3 py-2 text-sm", goal === g ? "border-accent bg-tint font-semibold text-accent-strong" : "border-line bg-wash")}>
                         {GOAL[g]}
                       </button>
                     ))}

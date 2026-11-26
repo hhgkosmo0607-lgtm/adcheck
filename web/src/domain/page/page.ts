@@ -4,15 +4,25 @@ import type { BlockPatch, ExportFormat, PageBlock, PageFact, PageFinding, PageKi
 
 export const PAGE_KINDS: PageKind[] = ["BLOG", "DETAIL"];
 
-const KIND: Record<PageKind, { label: string; create: string; making: string }> = {
-  BLOG: { label: "블로그 글", create: "블로그 글 만들기", making: "블로그 글을 쓰고 있어요" },
-  DETAIL: { label: "상세페이지", create: "상세페이지 만들기", making: "상세페이지를 만들고 있어요" },
+const KIND: Record<PageKind, { label: string; create: string; making: string; hint: string }> = {
+  BLOG: { label: "블로그 글", create: "블로그 글 만들기", making: "블로그 글을 쓰고 있어요", hint: "네이버 블로그 등에 붙여 넣는 소개 글" },
+  DETAIL: { label: "상세페이지", create: "상세페이지 만들기", making: "상세페이지를 만들고 있어요", hint: "쇼핑몰 상세 설명에 넣는 긴 이미지와 글" },
 };
 export function kindLabel(kind: string): string {
   return KIND[kind as PageKind]?.label ?? kind;
 }
 export function createLabel(kind: PageKind): string {
   return KIND[kind].create;
+}
+/** 만들기 선택지 아래 한 줄 설명: 어디에 쓰는 결과물인지 */
+export function kindHint(kind: PageKind): string {
+  return KIND[kind].hint;
+}
+
+/** 장점(사실)이 하나도 없으면 서버가 400을 준다. 누르기 전에 알려 준다 */
+export const NEEDS_FACTS = "장점을 하나 이상 적어야 블로그 글·상세페이지를 만들 수 있어요";
+export function canCreatePage(factCount: number | null | undefined): boolean {
+  return (factCount ?? 0) > 0;
 }
 
 /** 블로그는 글처럼 한 줄로 읽고, 상세페이지는 위에 이미지 미리보기를 둔다 */
@@ -99,6 +109,17 @@ export function blockKey(sectionIndex: number, blockIndex: number | null | undef
   return blockIndex == null ? `page-section-${sectionIndex}` : `page-block-${sectionIndex}-${blockIndex}`;
 }
 
+/**
+ * 서버의 근거 번호("fact_01")를 화면에 보일 이름("근거 1")으로. 표시만 바꾸고 서버로 보내는 값은 그대로 둔다.
+ * 번호에 숫자가 없으면 목록에서의 순서를 쓰고, 그것도 없으면 "근거"만 보인다.
+ */
+export function evidenceLabel(code: string, facts?: readonly PageFact[] | null): string {
+  const digits = /(\d+)\D*$/.exec(code)?.[1];
+  if (digits) return `근거 ${Number(digits)}`;
+  const at = facts?.findIndex(f => f.code === code) ?? -1;
+  return at >= 0 ? `근거 ${at + 1}` : "근거";
+}
+
 /** 근거 번호 → 사실. 목록에 없는 번호는 null */
 export function factOf(facts: readonly PageFact[] | null | undefined, code: string): PageFact | null {
   return facts?.find(f => f.code === code) ?? null;
@@ -106,20 +127,8 @@ export function factOf(facts: readonly PageFact[] | null | undefined, code: stri
 
 // ── 검수 ──────────────────────────────────────────────────
 
-const RULE: Record<string, string> = {
-  NUMBER: "자료와 다른 숫자",
-  UNKNOWN_FACT: "없는 근거 번호",
-  LEFTOVER: "지우지 않은 작업 메모",
-  SUPERLATIVE: "근거 없는 최고·비교 표현",
-  MEDICAL: "질병·치료처럼 읽히는 표현",
-  FORBIDDEN: "브랜드에서 쓰지 않기로 한 표현",
-  EMPTY: "비어 있는 곳",
-  MEANING: "자료와 뜻이 다른 문장",
-};
-/** 규칙 이름을 쉬운 말로. 모르는 규칙은 "확인이 필요한 곳" */
-export function ruleLabel(rule: string): string {
-  return RULE[rule] ?? "확인이 필요한 곳";
-}
+// 규칙 이름은 받은 글 검수와 같이 쓰므로 shared에 둔다
+export { ruleLabel } from "../shared/review-rules";
 
 export function mustFix(finding: Pick<PageFinding, "severity">): boolean {
   return finding.severity === "FAIL";
@@ -132,12 +141,32 @@ export function findingsOf(page: Pick<PageView, "report">): PageFinding[] {
   return page.report?.findings ?? [];
 }
 
-/** 검수표 머리글: 통과/실패와 개수 */
-export function reportSummary(page: Pick<PageView, "report">): { passed: boolean; title: string; detail: string } {
+/** 검수 상태 한눈에: 통과 여부, 고쳐야 할 곳·확인 권장 개수 */
+export function reportCounts(page: Pick<PageView, "report">): { passed: boolean; fails: number; checks: number } {
   const findings = findingsOf(page);
   const fails = findings.filter(mustFix).length;
-  const checks = findings.length - fails;
-  const passed = canExport(page);
+  return { passed: canExport(page), fails, checks: findings.length - fails };
+}
+
+/** 블록에 걸린 지적 (본문에서 그 문장 바로 아래에 보인다). 고쳐야 할 것이 앞 */
+export function blockFindings(page: Pick<PageView, "report">, sectionIndex: number, blockIndex: number): PageFinding[] {
+  const hits = findingsOf(page).filter(f => f.sectionIndex === sectionIndex && f.blockIndex === blockIndex);
+  return [...hits.filter(mustFix), ...hits.filter(f => !mustFix(f))];
+}
+
+/** "고칠 곳 보기"가 데려갈 곳: 고쳐야 할 첫 지적의 본문 이름표. 본문에 없으면 null (검수표로 간다) */
+export function firstFixTarget(page: Pick<PageView, "sections" | "report">): string | null {
+  for (const finding of findingsOf(page)) {
+    if (!mustFix(finding)) continue;
+    const target = findingTarget(page, finding);
+    if (target) return target;
+  }
+  return null;
+}
+
+/** 검수표 머리글: 통과/실패와 개수 */
+export function reportSummary(page: Pick<PageView, "report">): { passed: boolean; title: string; detail: string } {
+  const { passed, fails, checks } = reportCounts(page);
   const parts = [fails > 0 && `고쳐야 할 곳 ${fails}개`, checks > 0 && `확인하면 좋은 곳 ${checks}개`].filter(Boolean);
   return {
     passed,

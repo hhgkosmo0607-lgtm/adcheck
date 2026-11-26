@@ -2,6 +2,7 @@ package app.briefly.catalog.adapter.out.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -100,25 +101,47 @@ public class ProductRepository implements ProductStore {
 
 	public List<BrandFact> facts(UserId user, UUID productId) {
 		return db.sql(user, "select * from brand_facts where user_id = :userId and product_id = :productId order by code")
-				.param("productId", productId)
-				.query((rs, i) -> new BrandFact(rs.getObject("id", UUID.class), rs.getString("code"),
-						rs.getString("content"), rs.getString("evidence")))
-				.list();
+				.param("productId", productId).query(ProductRepository::mapFact).list();
 	}
 
-	/** 번호는 서버가 제품 안에서 매긴다 (fact_01, fact_02 ...). 지운 번호는 다시 쓰지 않는다. */
-	public BrandFact addFact(UserId user, Product product, String content, String evidence) {
+	private static BrandFact mapFact(ResultSet rs, int row) throws SQLException {
+		var source = new BrandFact.Source(BrandFact.SourceKind.valueOf(rs.getString("source_kind")), rs.getString("source_name"),
+				rs.getString("source_locator"), rs.getString("quote"));
+		return new BrandFact(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("content"), rs.getString("evidence"),
+				BrandFact.Status.valueOf(rs.getString("status")), source, rs.getObject("replaced_by", UUID.class));
+	}
+
+	/** 번호는 서버가 제품 안에서 매긴다 (fact_01, fact_02 ...). 지운 번호는 다시 쓰지 않는다. 상태와 상관없이 한 줄로 센다 */
+	public BrandFact addFact(UserId user, Product product, BrandFact draft, UUID documentId) {
 		int next = db.sql(user, """
 				select coalesce(max(cast(substring(code from 6) as integer)), 0) + 1
 				from brand_facts where user_id = :userId and product_id = :productId
 				""").param("productId", product.id()).query(Integer.class).single();
 		String code = "fact_%02d".formatted(next);
+		var source = draft.source();
 		UUID id = db.sql(user, """
-				insert into brand_facts (user_id, brand_id, product_id, code, content, evidence)
-				values (:userId, :brandId, :productId, :code, :content, :evidence) returning id
+				insert into brand_facts (user_id, brand_id, product_id, code, content, evidence, status, source_kind,
+				    source_name, source_locator, quote, document_id)
+				values (:userId, :brandId, :productId, :code, :content, :evidence, :status, :sourceKind,
+				    :sourceName, :sourceLocator, :quote, :documentId) returning id
 				""").param("brandId", product.brandId()).param("productId", product.id()).param("code", code)
-				.param("content", content).param("evidence", evidence).query(UUID.class).single();
-		return new BrandFact(id, code, content, evidence);
+				.param("content", draft.content()).param("evidence", draft.evidence(), Types.VARCHAR)
+				.param("status", draft.status().name()).param("sourceKind", source.kind().name())
+				.param("sourceName", source.name(), Types.VARCHAR).param("sourceLocator", source.locator(), Types.VARCHAR)
+				.param("quote", source.quote(), Types.VARCHAR).param("documentId", documentId, Types.OTHER)
+				.query(UUID.class).single();
+		return draft.saved(id, code);
+	}
+
+	public Optional<UUID> factProduct(UserId user, UUID factId) {
+		return db.sql(user, "select product_id from brand_facts where user_id = :userId and id = :id")
+				.param("id", factId).query(UUID.class).optional();
+	}
+
+	public void saveFactState(UserId user, BrandFact fact) {
+		db.sql(user, "update brand_facts set status = :status, replaced_by = :replacedBy where user_id = :userId and id = :id")
+				.param("id", fact.id()).param("status", fact.status().name()).param("replacedBy", fact.replacedBy(), Types.OTHER)
+				.update();
 	}
 
 	public boolean updateFact(UserId user, UUID productId, UUID factId, String content, String evidence) {

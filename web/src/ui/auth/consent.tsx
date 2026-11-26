@@ -52,7 +52,7 @@ export function ConsentGate({ onDone }: { onDone: () => void }) {
     <div className="mx-auto max-w-sm py-10">
       <Card>
         <h1 className="mb-1 text-lg font-bold">약관 동의</h1>
-        <p className="mb-4 text-sm text-muted">Briefly를 쓰려면 아래 필수 항목에 동의해주세요.</p>
+        <p className="mb-4 text-sm text-muted">애드체크를 쓰려면 아래 필수 항목에 동의해 주세요.</p>
         <form
           className="space-y-4"
           onSubmit={async (e) => {

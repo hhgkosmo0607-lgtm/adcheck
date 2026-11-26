@@ -95,6 +95,8 @@ public class PagePrompts {
 				String.join("\n", product.specs().lines().stream().map(l -> "- " + l.label() + ": " + l.value()).toList()));
 		if (options != null && options.mustInclude() != null) section(u, "꼭 넣을 내용", options.mustInclude());
 		if (options != null && options.tone() != null) section(u, "말투 메모", options.tone());
+		if (options != null && !options.notices().isEmpty()) section(u, "필수 고지 (서버가 글 끝에 따로 붙인다. 글에 쓰지 않는다)",
+				String.join("\n", options.notices().stream().map(n -> "- " + n).toList()));
 		if (brand.forbiddenTerms() != null && !brand.forbiddenTerms().isEmpty()) section(u, "쓰지 않을 표현", String.join(", ", brand.forbiddenTerms()));
 	}
 
