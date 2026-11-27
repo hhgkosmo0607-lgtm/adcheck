@@ -10,7 +10,7 @@ import { readFacts, storeCounts } from "@/domain/product/facts";
 import { Button, Empty, ErrorText, Input, PageTitle, Spinner } from "@/ui/shared";
 import { ShopSwitcher } from "@/ui/shared/shop-switcher";
 
-/** `/store` 내 저장소: 지금 가게의 제품 목록. 제품을 누르면 그 제품의 저장소(사실 목록·자료·사진·기본 정보)가 열린다. */
+/** `/store` 내 저장소: 지금 브랜드의 제품 목록. 제품을 누르면 그 제품의 저장소(사실 목록·자료·사진·기본 정보)가 열린다. */
 export default function StorePage() {
   const { shops, shopId, loading, error, choose } = useShop();
   return (

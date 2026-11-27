@@ -24,7 +24,7 @@ export function PublishPanel({ brandId, content }: { brandId: string; content: C
         <p className="text-sm text-muted">
           연결된 인스타 계정이 없어요.{" "}
           <Link href={`/brands/${brandId}`} className="font-semibold text-accent">
-            가게 설정에서 연결하기 →
+            브랜드 설정에서 연결하기 →
           </Link>
         </p>
       ) : (

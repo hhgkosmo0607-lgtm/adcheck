@@ -8,7 +8,7 @@ const RULE: Record<string, string> = {
   LEFTOVER: "지우지 않은 작업 메모",
   SUPERLATIVE: "근거 없는 최고·비교 표현",
   MEDICAL: "질병·치료처럼 읽히는 표현",
-  FORBIDDEN: "가게에서 쓰지 않기로 한 표현",
+  FORBIDDEN: "브랜드에서 쓰지 않기로 한 표현",
   EMPTY: "비어 있는 곳",
   MEANING: "자료와 뜻이 다른 문장",
   MISSING_NOTICE: "빠진 필수 고지",

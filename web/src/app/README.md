@@ -14,8 +14,8 @@ App Router 라우트. 화면 하나 = 폴더 하나. 화면은 `ui/`, 긴 상태
 | `(app)/make/page.tsx` · `(app)/make/result/page.tsx` | `/make` 만들기 1·2단계, `/make/result` 3단계(결과 탭) |
 | `(app)/store/page.tsx` | `/store` 내 저장소 (제품 목록) |
 | `(app)/check/page.tsx` | `/check` 받은 글 검수 |
-| `(app)/shop/page.tsx` | `/shop` 가게 설정 (지금 가게) |
-| `(app)/brands/…` | `/brands`, `/brands/{id}` 예전 주소: 가게 목록·그 가게의 설정 (메뉴에서 빠짐) |
+| `(app)/shop/page.tsx` | `/shop` 브랜드 설정 (지금 브랜드) |
+| `(app)/brands/…` | `/brands`, `/brands/{id}` 예전 주소: 브랜드 목록·그 브랜드의 설정 (메뉴에서 빠짐) |
 | `(app)/products/[id]/page.tsx` | `/products/{id}` 제품 저장소 (사실 목록·자료·사진·기본 정보·만든 글) |
 | `(app)/new/page.tsx` | `/new` 광고 제작 한 화면 (`mode=quick`·`mode=detail`도 같은 화면). 예시에서 구성·사진과 글 배치를 함께 고름. 브랜드가 여러 개면 위에 브랜드 칩. 브랜드는 `?product=`의 브랜드 → `?brand=` → 이 브라우저에서 마지막으로 고른 브랜드 → 첫 브랜드 |
 | `(app)/requests/[id]/page.tsx` | `/requests/{id}` 결과 |

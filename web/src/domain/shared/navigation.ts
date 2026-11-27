@@ -24,9 +24,9 @@ export const NAV: NavItem[] = [
   { href: "/check", label: "받은 글 검수", owns: ["/check"] },
 ];
 
-/** 메뉴 아래쪽: 가게 설정·AI 연결. 로그아웃·계정 삭제는 단추라서 사이드바가 따로 그린다 */
+/** 메뉴 아래쪽: 브랜드 설정·AI 연결. 로그아웃·계정 삭제는 단추라서 사이드바가 따로 그린다 */
 export const ACCOUNT_NAV: NavItem[] = [
-  { href: "/shop", label: "가게 설정", owns: ["/shop", "/brands", "/instagram"] },
+  { href: "/shop", label: "브랜드 설정", owns: ["/shop", "/brands", "/instagram"] },
   { href: "/account/ai", label: "AI 연결", owns: ["/account/ai"] },
 ];
 

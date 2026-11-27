@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { ACCOUNT_NAV, activeNav, NAV } from "./navigation";
 
-test("메뉴는 홈·만들기·내 저장소·받은 글 검수, 아래에 가게 설정·AI 연결", () => {
+test("메뉴는 홈·만들기·내 저장소·받은 글 검수, 아래에 브랜드 설정·AI 연결", () => {
   expect(NAV.map(item => [item.label, item.href])).toEqual([["홈", "/home"], ["만들기", "/make"], ["내 저장소", "/store"], ["받은 글 검수", "/check"]]);
   expect(ACCOUNT_NAV.map(item => item.href)).toEqual(["/shop", "/account/ai"]);
 });

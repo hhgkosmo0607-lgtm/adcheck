@@ -98,10 +98,10 @@ function BlockItem({ page, block, sectionIndex, blockIndex, highlighted, actions
       highlighted && "bg-tint",
     )}>
       {fixed ? (
-        // 필수 고지는 지우거나 고치면 내보내기가 막히고 되살릴 길이 없다: 가게 설정에서만 바꾼다
+        // 필수 고지는 지우거나 고치면 내보내기가 막히고 되살릴 길이 없다: 브랜드 설정에서만 바꾼다
         <div>
           <BlockText block={block} />
-          <p className="mt-1 text-xs text-muted">필수 고지는 여기서 고치지 않아요. 문구를 바꾸려면 가게 설정에서 고친 뒤 다시 만들어 주세요.</p>
+          <p className="mt-1 text-xs text-muted">필수 고지는 여기서 고치지 않아요. 문구를 바꾸려면 브랜드 설정에서 고친 뒤 다시 만들어 주세요.</p>
         </div>
       ) : draft === null ? (
         <div className="flex items-start gap-2">

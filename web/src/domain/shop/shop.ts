@@ -1,22 +1,22 @@
-// 가게(서버의 브랜드). 화면에서는 "가게"라고 부르고, 계정에 없으면 "내 가게"를 하나 만들어 쓴다.
+// 브랜드. 계정에 없으면 "내 브랜드"를 하나 만들어 쓴다.
 // 손으로 적은 칸(requiredNotices): 백엔드 규격이 나오면 생성 타입으로 바꾼다. 근거: docs/store-flow.md 4·6장.
 
-export const DEFAULT_SHOP_NAME = "내 가게";
+export const DEFAULT_SHOP_NAME = "내 브랜드";
 export const NOTICE_MAX = 10;
 export const NOTICE_LENGTH = 100;
 
-/** 처음 만드는 가게의 기본값 (기존 브랜드 만들기 API의 본문) */
+/** 처음 만드는 브랜드의 기본값 (기존 브랜드 만들기 API의 본문) */
 export function defaultShopInput() {
   return { name: DEFAULT_SHOP_NAME, tone: { honorific: true, emoji: false, personality: "친근함" }, category: "GENERAL" as const };
 }
 
-/** 지금 가게: 마지막에 고른 가게 → 없으면 첫 가게. 가게가 없으면 null */
+/** 지금 브랜드: 마지막에 고른 브랜드 → 없으면 첫 브랜드. 브랜드가 없으면 null */
 export function currentShopId(shops: readonly { id?: string | null }[], lastId: string | null | undefined): string | null {
   if (lastId && shops.some(s => s.id === lastId)) return lastId;
   return shops[0]?.id ?? null;
 }
 
-/** 가게가 둘 이상일 때만 고르는 칸을 보인다 */
+/** 브랜드가 둘 이상일 때만 고르는 칸을 보인다 */
 export function needsShopChoice(shops: readonly unknown[]): boolean {
   return shops.length > 1;
 }

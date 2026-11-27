@@ -10,7 +10,7 @@ import { Button, Card, ErrorText, PageTitle, Spinner } from "@/ui/shared";
 import { useLoad } from "@/application/shared/use-load";
 import { brandMark } from "@/domain/brand/brand-mark";
 
-/** 예전 주소 `/brands`: 가게마다 제품을 한 화면에. 메뉴에서는 빠졌고, 가게를 하나 더 만드는 곳으로 남겨 둔다. */
+/** 예전 주소 `/brands`: 브랜드마다 제품을 한 화면에. 메뉴에서는 빠졌고, 브랜드를 하나 더 만드는 곳으로 남겨 둔다. */
 export default function BrandsPage() {
   const repositories = useRepositories();
   const router = useRouter();
@@ -29,7 +29,7 @@ export default function BrandsPage() {
 
   return (
     <>
-      <PageTitle title="가게·제품" sub="제품을 누르면 그 제품의 저장소가 열려요" />
+      <PageTitle title="브랜드·제품" sub="제품을 누르면 그 제품의 저장소가 열려요" />
       <div className="space-y-5">
         {rows.map(({ brand: b, products }) => (
           <Card key={b.id}>
@@ -37,7 +37,7 @@ export default function BrandsPage() {
               <BrandMarkIcon brand={b} />
               <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{b.name}</h2>
               <Link href={`/brands/${b.id}`} className="flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:text-accent-strong hover:underline">
-                가게 설정
+                브랜드 설정
               </Link>
             </div>
             <BrandProducts brandId={b.id!} products={products} />
@@ -49,7 +49,7 @@ export default function BrandsPage() {
             <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAdding(false)}>취소</Button>
           </div>
         ) : (
-          <Button variant="secondary" onClick={() => setAdding(true)}>+ 새 가게</Button>
+          <Button variant="secondary" onClick={() => setAdding(true)}>+ 새 브랜드</Button>
         )}
       </div>
     </>
@@ -63,7 +63,7 @@ function BrandMarkIcon({ brand }: { brand: { name?: string; logoUrl?: string | n
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
       {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 주소 */}
-      <img src={mark.url} alt={`${brand.name ?? "가게"} 로고`} className="max-h-full max-w-full object-contain p-0.5" />
+      <img src={mark.url} alt={`${brand.name ?? "브랜드"} 로고`} className="max-h-full max-w-full object-contain p-0.5" />
     </span>
   );
 }

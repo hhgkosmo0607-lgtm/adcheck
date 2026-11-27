@@ -69,8 +69,8 @@ function BrandChips({ list, brandId, onPick }: { list: { id?: string; name?: str
   const [open, setOpen] = useState(false);
   const { shown, hidden } = collapse(list, COLLAPSED_BRANDS, open, (b) => b.id === brandId);
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="가게">
-      <span className="pr-1 text-muted">가게</span>
+    <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="브랜드">
+      <span className="pr-1 text-muted">브랜드</span>
       {shown.map((b) => (
         <button
           key={b.id}

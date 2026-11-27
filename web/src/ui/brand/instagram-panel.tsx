@@ -75,7 +75,7 @@ export function InstagramPanel({ brandId }: { brandId: string }) {
                 void reload();
               }}
             >
-              {n === "OFFICIAL" ? "가게 공식 계정" : "홍보·협찬 계정"}
+              {n === "OFFICIAL" ? "브랜드 공식 계정" : "홍보·협찬 계정"}
             </button>
           ))}
         </div>

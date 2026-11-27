@@ -3,7 +3,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `labels.ts` | 목적·구성·단계·상태·필드·카드·버전 라벨, 목적별 구성 추천. 사진 종류 이름표는 없다 (화면에 종류를 보이지 않음) |
-| `navigation.ts` | 화면에 보이는 서비스 이름(애드체크·AdCheck)·소개 문구·앱으로 설치할 때의 주색/배경색, 왼쪽 메뉴(`NAV`: 홈·만들기·내 저장소·받은 글 검수)와 아래쪽 메뉴(`ACCOUNT_NAV`: 가게 설정·AI 연결), 현재 위치 판단(`activeNav`: 하위 화면과 예전 주소 `/new`·`/pages`·`/products`·`/brands`도 속한 메뉴가 켜진다). `navigation.test.ts`가 검사 |
+| `navigation.ts` | 화면에 보이는 서비스 이름(애드체크·AdCheck)·소개 문구·앱으로 설치할 때의 주색/배경색, 왼쪽 메뉴(`NAV`: 홈·만들기·내 저장소·받은 글 검수)와 아래쪽 메뉴(`ACCOUNT_NAV`: 브랜드 설정·AI 연결), 현재 위치 판단(`activeNav`: 하위 화면과 예전 주소 `/new`·`/pages`·`/products`·`/brands`도 속한 메뉴가 켜진다). `navigation.test.ts`가 검사 |
 | `review-rules.ts` | 검수 규칙 이름 → 쉬운 말(`ruleLabel`). 블로그·상세 검수표(`domain/page`)와 받은 글 검수(`domain/check`)가 같이 쓴다. 서버 `Rule`과 같은 이름(RETIRED_VALUE·MISSING_NOTICE·DISCLOSURE 포함) |
 | `collapse.ts` | 늘어나는 목록(브랜드·제품) 접기: 앞 몇 개 + 고른 것, 숨긴 개수 (`collapse.test.ts`) |
 | `palette.ts` | RGB·hex, 흰 글자 대비 보정, 읽어 온 픽셀의 추천 색·자동 색·평균 색 계산 |

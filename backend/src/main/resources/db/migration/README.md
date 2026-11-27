@@ -6,7 +6,7 @@ Flyway가 서버 시작 때 순서대로 적용한다. 이미 적용된 파일�
 
 | 파일 | 역할 |
 | --- | --- |
-| `V32__store_flow.sql` | 자료 문서 표(`product_documents`: 이름·저장 경로·상태·단계·못 읽은 쪽 수, RLS·설명), 사실의 상태·출처 칸(`brand_facts.status`·`source_kind`·`source_name`·`source_locator`·`quote`·`document_id`·`replaced_by`), 가게의 필수 고지(`brands.required_notices`), `jobs`·`pages.options` 설명 고침 |
+| `V32__store_flow.sql` | 자료 문서 표(`product_documents`: 이름·저장 경로·상태·단계·못 읽은 쪽 수, RLS·설명), 사실의 상태·출처 칸(`brand_facts.status`·`source_kind`·`source_name`·`source_locator`·`quote`·`document_id`·`replaced_by`), 브랜드의 필수 고지(`brands.required_notices`), `jobs`·`pages.options` 설명 고침 |
 | `V30__pages.sql` | 블로그 글·상세페이지(`pages`: 종류·언어·상태·단계·제목·옵션·초안·검수 결과·뺀 글·이미지 경로), RLS 정책, 표·칸 설명. 제품·브랜드·회원을 지우면 함께 지워진다. `jobs.kind`·`payload`·`progress` 설명에 PAGE 작업을 더함 |
 | `V29__ai_connect.sql` | oauth_states.code_verifier와 주석, AI 연결 CONNECTED·NEEDS_ATTENTION 상태 설명 |
 | `V1__init.sql` | 테이블 전체 (설계서 13장) + 모델 설정표 첫 배정 |

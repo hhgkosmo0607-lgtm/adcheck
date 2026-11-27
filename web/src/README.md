@@ -12,7 +12,7 @@ Next.js 16(App Router). 계산은 `domain/`, API·로그인 구현은 `infrastru
 | [`ui/`](ui) | 기능별 화면 조각·공통 UI |
 | [`app/`](app) | 화면 주소(라우트). 얇게 두고 기능 컴포넌트를 불러 쓴다 |
 | [`ui/auth/`](ui/auth) | 로그인 후 화면 틀(왼쪽 메뉴 + 본문), 가입 동의 |
-| [`ui/brand/`](ui/brand) | 가게 설정(말투·쓰지 않을 표현·필수 고지·로고·색·인스타 연결) |
+| [`ui/brand/`](ui/brand) | 브랜드 설정(말투·쓰지 않을 표현·필수 고지·로고·색·인스타 연결) |
 | [`ui/product/`](ui/product) | 내 저장소, 제품 저장소(사실 목록·자료·사진·기본 정보) |
 | [`ui/make/`](ui/make) | 만들기 1·2단계 (제품 고르기, 내용 구성) |
 | [`ui/check/`](ui/check) | 받은 글 검수 |
@@ -51,6 +51,6 @@ domain은 React·Next.js·Supabase·openapi-fetch·fetch·브라우저 API를 �
 
 ## 화면 흐름 (docs/store-flow.md)
 
-왼쪽 메뉴: 홈(`/home`) · 만들기(`/make` → `/make/result`) · 내 저장소(`/store` → `/products/{id}`) · 받은 글 검수(`/check`), 아래에 가게 설정(`/shop`)·AI 연결·로그아웃·계정 삭제. 화면에서는 브랜드를 "가게"라고 부른다. 예전 주소(`/brands`, `/new`, `/pages/{id}`, `/requests/{id}`)는 메뉴에서 빠졌지만 그대로 열린다.
+왼쪽 메뉴: 홈(`/home`) · 만들기(`/make` → `/make/result`) · 내 저장소(`/store` → `/products/{id}`) · 받은 글 검수(`/check`), 아래에 브랜드 설정(`/shop`)·AI 연결·로그아웃·계정 삭제. 화면에서도 서버와 같이 "브랜드"라고 부른다 (한때 "가게"라고 불렀다). 예전 주소(`/brands`, `/new`, `/pages/{id}`, `/requests/{id}`)는 메뉴에서 빠졌지만 그대로 열린다.
 
-아직 생성 규격에 없는 API는 손으로 적은 타입을 쓴다: `domain/product/store-types.ts`(사실의 새 칸·값이 다른 짝·문서), `domain/check/types.ts`(받은 글 검수), `domain/page/types.ts`(page, `factCodes`·`notices`), 가게의 `requiredNotices`(`domain/shop/shop.ts`·`application/brand/ports.ts`). 백엔드 규격이 나오면 생성 타입으로 바꾼다.
+아직 생성 규격에 없는 API는 손으로 적은 타입을 쓴다: `domain/product/store-types.ts`(사실의 새 칸·값이 다른 짝·문서), `domain/check/types.ts`(받은 글 검수), `domain/page/types.ts`(page, `factCodes`·`notices`), 브랜드의 `requiredNotices`(`domain/shop/shop.ts`·`application/brand/ports.ts`). 백엔드 규격이 나오면 생성 타입으로 바꾼다.

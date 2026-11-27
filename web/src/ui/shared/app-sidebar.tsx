@@ -56,7 +56,7 @@ function SidebarContent({ accountAction, onNavigate, close }: { accountAction?: 
           );
         })}
       </nav>
-      {/* 아래쪽: 가게 설정 → AI 연결 → 로그아웃 → 계정 삭제 순서 */}
+      {/* 아래쪽: 브랜드 설정 → AI 연결 → 로그아웃 → 계정 삭제 순서 */}
       <div className="mt-auto border-t border-line pt-3 text-sm">
         <p className="truncate px-3 pb-1 text-xs text-muted" title={session?.email}>{session?.email ?? "내 계정"}</p>
         {ACCOUNT_NAV.map((item) => (

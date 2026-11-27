@@ -19,7 +19,7 @@ export function DeleteAccount() {
   async function remove() {
     if (!deleted && !await ask({
       title: "계정을 지울까요?",
-      message: "사진·카드 이미지·가게·제품·광고·게시 기록·인스타 연결·로그인 계정이 모두 지워지고 되돌릴 수 없어요.\n\n인스타그램에 이미 올린 게시물은 인스타 앱에서 직접 지워 주세요.",
+      message: "사진·카드 이미지·브랜드·제품·광고·게시 기록·인스타 연결·로그인 계정이 모두 지워지고 되돌릴 수 없어요.\n\n인스타그램에 이미 올린 게시물은 인스타 앱에서 직접 지워 주세요.",
       acknowledgement: "모두 지워지는 것을 이해했어요",
       confirmLabel: "계정 삭제", danger: true,
     })) return;

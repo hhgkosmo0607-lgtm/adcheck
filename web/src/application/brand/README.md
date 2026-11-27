@@ -6,4 +6,4 @@
 - 화면은 `useRepositories().brand`로 사용한다. 구현은 `app/providers.tsx`에서 넣는다.
 - 확인: `cd web && npx tsc --noEmit && npm run lint && npm test`.
 
-`ports.ts`의 `ShopInput`: 가게 저장 본문. 생성 규격의 `BrandInput`에 아직 규격에 없는 `requiredNotices`(필수 고지)를 더한 것 (docs/store-flow.md 6장).
+`ports.ts`의 `ShopInput`: 브랜드 저장 본문. 생성 규격의 `BrandInput`에 아직 규격에 없는 `requiredNotices`(필수 고지)를 더한 것 (docs/store-flow.md 6장).

@@ -6,7 +6,7 @@
 | --- | --- |
 | `repositories.tsx` | `RepositoriesProvider`·`useRepositories()`. 기능별 저장소 포트를 컨텍스트로 전달 |
 | `auth/` | `AuthGateway`와 로그인 세션 컨텍스트 |
-| `shared/` | 자료 불러오기 훅·지금 가게 훅(`use-shop.ts`)·오류·생성 타입 별칭·사진 색 포트 |
+| `shared/` | 자료 불러오기 훅·지금 브랜드 훅(`use-shop.ts`)·오류·생성 타입 별칭·사진 색 포트 |
 | `brand/` | 브랜드·로고·인스타 연결 포트 |
 | `product/` | 제품·사실·사진·문서·받은 글 검수 포트, 사실 목록 동작·문서 진행 조회 훅 |
 | `request/` | 광고 요청·되묻기·다시 만들기·버전 포트 |

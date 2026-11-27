@@ -9,7 +9,7 @@ import { canAddNotice, cleanNotices, NOTICE_LENGTH, NOTICE_MAX, noticesOf, terms
 const DEFAULT_COLOR = "#1857f0";
 
 /**
- * 가게 설정의 글 칸: 이름·타깃·말투·쓰지 않을 표현·필수 고지·대표 색. 한 번에 저장한다.
+ * 브랜드 설정의 글 칸: 이름·타깃·말투·쓰지 않을 표현·필수 고지·대표 색. 한 번에 저장한다.
  * onSubmit이 false를 돌려주면 서버가 필수 고지를 아직 저장하지 않는다는 뜻이라 따로 알린다.
  */
 export function BrandForm({
@@ -64,7 +64,7 @@ export function BrandForm({
   return (
     <form onSubmit={submit} className="space-y-8">
       <div className="space-y-4">
-        <Field label="가게 이름 *">
+        <Field label="브랜드 이름 *">
           <Input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="타깃" hint="주로 누구에게 파는지. 제품마다 다르면 제품의 기본 정보에서 바꿀 수 있어요">

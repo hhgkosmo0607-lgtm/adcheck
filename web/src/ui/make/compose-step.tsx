@@ -21,7 +21,7 @@ export function ComposeStep({ productId }: { productId: string }) {
   const { data, error, loading } = useLoad(async () => {
     const detail = await repositories.product.get({ id: productId });
     const brandId = detail.product?.brandId;
-    // 필수 고지는 가게에 있다. 가게를 못 읽어도 만들기는 막지 않는다 (고지 없이 진행)
+    // 필수 고지는 브랜드에 있다. 브랜드를 못 읽어도 만들기는 막지 않는다 (고지 없이 진행)
     const notices = brandId ? await repositories.brand.get({ id: brandId }).then(b => noticesOf(b.brand), () => []) : [];
     return { detail, notices };
   }, [productId]);
@@ -47,7 +47,7 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
   const repositories = useRepositories();
   const router = useRouter();
   const codes = facts.map(f => f.code);
-  // 저장소·가게 설정을 다녀오거나 요청이 실패해 돌아와도 적던 내용이 남게, 이 탭에 기억해 둔다
+  // 저장소·브랜드 설정을 다녀오거나 요청이 실패해 돌아와도 적던 내용이 남게, 이 탭에 기억해 둔다
   const keepKey = `compose.${productId}`;
   const { browser } = repositories;
   const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices) ?? startComposition(codes, notices));
@@ -137,8 +137,8 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
         <Section title="필수 고지" sub="체크한 문장을 글 끝에 그대로 붙여요">
           {notices.length === 0 ? (
             <p className="text-sm text-muted">
-              가게 설정에 넣어 둔 필수 고지가 없어요.{" "}
-              <Link href="/shop" className="font-semibold text-accent hover:underline">가게 설정에서 넣기</Link>
+              브랜드 설정에 넣어 둔 필수 고지가 없어요.{" "}
+              <Link href="/shop" className="font-semibold text-accent hover:underline">브랜드 설정에서 넣기</Link>
             </p>
           ) : (
             <ul className="space-y-1">
@@ -163,7 +163,7 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
               <input type="checkbox" checked={c.includePrice} onChange={e => set({ includePrice: e.target.checked })} />
               <span>가격 넣기 <span className="text-muted">{price ? `(${price})` : "(기본 정보에 가격이 없으면 들어가지 않아요)"}</span></span>
             </label>
-            <Field label="말투 메모 (선택)" hint="비워 두면 가게 설정의 말투를 써요">
+            <Field label="말투 메모 (선택)" hint="비워 두면 브랜드 설정의 말투를 써요">
               <Input maxLength={200} placeholder="예: 친구에게 말하듯 편하게" value={c.tone} onChange={e => set({ tone: e.target.value })} />
             </Field>
           </div>

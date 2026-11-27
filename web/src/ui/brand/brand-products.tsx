@@ -7,7 +7,7 @@ import { useRepositories } from "@/application/repositories";
 import type { ProductSummary } from "@/application/shared/types";
 import { Button, Chip, ErrorText, Input } from "@/ui/shared";
 
-/** 가게의 제품 목록과 "제품 추가". 추가하면 바로 그 제품의 저장소로 간다. */
+/** 브랜드의 제품 목록과 "제품 추가". 추가하면 바로 그 제품의 저장소로 간다. */
 export function BrandProducts({ brandId, products }: { brandId: string; products: ProductSummary[] }) {
   const repositories = useRepositories();
   const router = useRouter();

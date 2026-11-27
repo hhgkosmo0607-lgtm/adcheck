@@ -18,6 +18,6 @@
 - **사실의 상태와 출처**: 사실(`BrandFact`)은 확정·확정 대기·이전 값 중 하나이고 출처(직접 입력·판매 페이지·사진·문서)를 가진다. 광고·블로그·상세가 읽는 재료(`CatalogForAds`·`BrandService`)에는 확정만 들어간다.
 - **값 비교·바꾸기·되돌리기**: `domain/FactClashes`가 같은 대상·같은 단위·다른 값인 짝을 찾고, `application/ReviseFacts`가 확정(값이 다르면 409)·새 값으로 바꾸기·되돌리기를 한다.
 - **문서에서 사실 뽑기**: 문서를 올리면(`ManageDocuments`) 작업 대기열(`JobKind.DOCUMENT`)에서 `ReadDocument`가 글 뽑기 → AI 후보 → 인용·숫자 검증(`domain/DocumentFacts`) → 확정 대기 저장을 한다.
-- **필수 고지**: 브랜드(가게)의 `requiredNotices`. 글에 붙이는 일은 page 모듈이 한다.
+- **필수 고지**: 브랜드의 `requiredNotices`. 글에 붙이는 일은 page 모듈이 한다.
 
 테스트: `catalog/domain/FactClashesTest`·`BrandFactTest`·`DocumentFactsTest`, `catalog/application/ReviseFactsTest`, `catalog/adapter/out/document/OfficeDocumentReaderTest`, `flow/StoreFlowTest`.

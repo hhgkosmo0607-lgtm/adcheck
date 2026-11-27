@@ -111,8 +111,8 @@ export function BriefSummary({
     ["TEMPLATE", brief.template ? TEMPLATE[brief.template] : undefined],
     ["KEY_MESSAGE", brief.keyMessage],
     ["EVIDENCE", brief.evidence?.length ? (evidenceText ?? brief.evidence.join(", ")) : undefined],
-    ["TARGET", brief.target ?? "가게 기본값"],
-    ["TONE", brief.tone ?? "가게 기본값"],
+    ["TARGET", brief.target ?? "브랜드 기본값"],
+    ["TONE", brief.tone ?? "브랜드 기본값"],
   ];
   return (
     <Card>

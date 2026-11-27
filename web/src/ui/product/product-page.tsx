@@ -133,7 +133,7 @@ function ProductInfoForm({ detail, onSaved }: { detail: ProductDetail; onSaved: 
     setError(null);
     setSaved(false);
     try {
-      // 타깃은 비우면 가게 타깃을 쓰므로 빈 값도 보낸다
+      // 타깃은 비우면 브랜드 타깃을 쓰므로 빈 값도 보낸다
       await repositories.product.update({ id: p.id! }, { name: name.trim(), price: price.trim() || undefined, salesUrl: salesUrl.trim() || undefined, target: target.trim() });
       setSaved(true);
       onSaved();
@@ -157,7 +157,7 @@ function ProductInfoForm({ detail, onSaved }: { detail: ProductDetail; onSaved: 
           <Input type="url" maxLength={500} placeholder="https://" value={salesUrl} onChange={(e) => setSalesUrl(e.target.value)} />
         </Field>
       </div>
-      <Field label="이 제품의 타깃" hint="비워 두면 가게 설정의 타깃을 써요">
+      <Field label="이 제품의 타깃" hint="비워 두면 브랜드 설정의 타깃을 써요">
         <Input maxLength={200} placeholder="예: 가방 속 정리가 고민인 20대 직장인" value={target} onChange={(e) => setTarget(e.target.value)} />
       </Field>
       <ErrorText error={error} />
