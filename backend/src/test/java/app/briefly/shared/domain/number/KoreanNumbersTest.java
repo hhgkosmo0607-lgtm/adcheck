@@ -73,4 +73,40 @@ class KoreanNumbersTest {
 		assertThat(numbers.read("")).isEmpty();
 		assertThat(numbers.read(null)).isEmpty();
 	}
+
+	@Test
+	void periodsMultiplesAndDegreesAreAlwaysChecked() {
+		assertThat(numbers.checked("무상 보증 3년")).extracting(NumberReader.Reading::key).containsExactly("3년");
+		assertThat(numbers.checked("30일 이내 무료 반품")).extracting(NumberReader.Reading::key).containsExactly("30일");
+		assertThat(numbers.checked("무이자 3개월, 2주 만에 도착")).extracting(NumberReader.Reading::key).containsExactly("3개월", "2주");
+		assertThat(numbers.checked("경쟁 제품보다 3배 오래 따뜻해요")).extracting(NumberReader.Reading::key).containsExactly("3배");
+		assertThat(numbers.checked("영하 20도에서도 60°C 유지")).extracting(NumberReader.Reading::key).containsExactly("20℃", "60℃");
+		assertThat(numbers.checked("최대 50프로 할인")).extracting(NumberReader.Reading::key).containsExactly("50%");
+		assertThat(numbers.checked("1,200% 성장")).extracting(NumberReader.Reading::key).containsExactly("1200%");
+		assertThat(numbers.checked("5V 충전, 64GB")).extracting(NumberReader.Reading::key).containsExactly("5V", "64GB");
+	}
+
+	@Test
+	void idiomsAndLookalikesOfPeriodsAreNotRead() {
+		assertThat(numbers.read("1년 내내 365일 쓰는 텀블러")).isEmpty();
+		assertThat(numbers.read("2배송 3배터리 10주년 3도어 2024년도")).isEmpty();
+		assertThat(numbers.read("3일부터 판매, 프로그램 2프로젝트")).isEmpty();
+	}
+
+	@Test
+	void largeAndTwoPartCounts() {
+		assertThat(numbers.checked("누적 판매 1만 2천 개")).extracting(NumberReader.Reading::key).containsExactly("12000개");
+		assertThat(numbers.checked("3천만 개 돌파")).extracting(NumberReader.Reading::key).containsExactly("30000000개");
+		assertThat(numbers.checked("1억 병 판매")).extracting(NumberReader.Reading::key).containsExactly("100000000병");
+		assertThat(numbers.checked("회원 1억 2천만 명")).extracting(NumberReader.Reading::key).containsExactly("120000000명");
+	}
+
+	@Test
+	void rangeReadsBothEnds() {
+		assertThat(numbers.checked("10~20% 할인")).extracting(NumberReader.Reading::key).containsExactly("10%", "20%");
+		assertThat(numbers.checked("1~2만 원대")).extracting(NumberReader.Reading::key).containsExactly("10000원", "20000원");
+		assertThat(numbers.checked("용량 1.2-1.5L")).extracting(NumberReader.Reading::key).containsExactly("1200ml", "1500ml");
+		// 이미 단위를 붙여 읽은 앞 숫자는 다시 읽지 않는다
+		assertThat(numbers.checked("10%~20%")).hasSize(2);
+	}
 }

@@ -12,10 +12,24 @@ public class LlmException extends RuntimeException implements RetryableFailure {
 	}
 
 	private final Kind kind;
+	private final java.math.BigDecimal billed;
 
 	public LlmException(Kind kind, String message) {
+		this(kind, message, null);
+	}
+
+	/**
+	 * @param billed 답은 못 썼지만 요금은 나간 호출의 비용 (거절·길이 초과·빈 답). 사용량 기록에 남지 않으므로 지출 한도가 따로 센다
+	 */
+	public LlmException(Kind kind, String message, java.math.BigDecimal billed) {
 		super(message);
 		this.kind = kind;
+		this.billed = billed;
+	}
+
+	/** 요금이 나간 실패면 그 비용, 아니면 null */
+	public java.math.BigDecimal billed() {
+		return billed;
 	}
 
 	@Override

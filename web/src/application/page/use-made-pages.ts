@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { isWorking } from "@/domain/page/page";
 import type { PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
+import { ApiError } from "../shared/api-error";
+import { usePoll } from "../shared/use-poll";
 
 export interface MadeEntry {
   page: PageView | null;
@@ -23,7 +25,9 @@ export function useMadePages(ids: readonly string[]) {
       const page = await repositories.page.get({ id });
       setEntries(prev => ({ ...prev, [id]: { page, error: null } }));
     } catch (error) {
-      setEntries(prev => ({ ...prev, [id]: { page: prev[id]?.page ?? null, error } }));
+      // 지워진 글(404)은 더 읽지 않는다. 그 밖의 오류는 마지막으로 읽은 글을 두고 다시 읽어 본다
+      const gone = error instanceof ApiError && error.status === 404;
+      setEntries(prev => ({ ...prev, [id]: { page: gone ? null : prev[id]?.page ?? null, error } }));
     }
   }, [repositories]);
 
@@ -33,20 +37,7 @@ export function useMadePages(ids: readonly string[]) {
   }, [key, load]);
 
   const working = ids.filter(id => isWorking(entries[id]?.page?.status)).join(",");
-  useEffect(() => {
-    if (!working) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      await Promise.all(working.split(",").map(load));
-      if (!stopped) timer = setTimeout(poll, 2000);
-    };
-    timer = setTimeout(poll, 2000);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [working, load]);
+  usePoll(working, () => Promise.all(working.split(",").map(load)));
 
   return {
     entries,

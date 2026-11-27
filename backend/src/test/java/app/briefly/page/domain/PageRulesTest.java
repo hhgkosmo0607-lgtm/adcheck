@@ -98,10 +98,12 @@ class PageRulesTest {
 	}
 
 	@Test
-	void codeFilledSectionsSkipNumberChecksButNotMemos() {
+	void codeFilledSectionsAreCheckedToo() {
+		// 코드가 채운 줄도 사람이 고칠 수 있다. 제품 정보·사실에 없는 숫자와 최상급은 걸린다
 		var draft = new PageDraft("온기로", List.of(new Section(SectionKind.SPECS, "상세 정보", null,
-				List.of(BlockType.row("용량", "999ml"), BlockType.row("소재", "TODO")))));
-		assertThat(failedRules(rules.check(draft, grounds, List.of(), TermFinder.NONE))).containsExactly(Rule.LEFTOVER);
+				List.of(BlockType.row("용량", "999ml"), BlockType.row("소재", "TODO"), BlockType.row("가격", "업계 최저가")))));
+		assertThat(failedRules(rules.check(draft, grounds, List.of(), TermFinder.NONE))).containsExactly(Rule.NUMBER, Rule.LEFTOVER,
+				Rule.SUPERLATIVE);
 	}
 
 	@Test

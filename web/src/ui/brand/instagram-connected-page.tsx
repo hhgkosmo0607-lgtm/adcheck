@@ -22,7 +22,7 @@ function Result() {
       {result === "ok" ? (
         <>
           <p className="text-lg font-bold">인스타 계정을 연결했어요</p>
-          <p className="mt-1 text-sm text-muted">계정 성격(브랜드 공식 / 홍보·협찬)을 확인해주세요.</p>
+          <p className="mt-1 text-sm text-muted">계정 성격(가게 공식 / 홍보·협찬)을 확인해주세요.</p>
         </>
       ) : result === "cancelled" ? (
         <p className="text-lg font-bold">연결을 취소했어요</p>
@@ -32,8 +32,8 @@ function Result() {
           <p className="mt-2 text-sm text-muted">{params.get("message") ?? "다시 시도해주세요."}</p>
         </>
       )}
-      <LinkButton href={brandId ? `/brands/${brandId}` : "/brands"} className="mt-5">
-        브랜드 화면으로
+      <LinkButton href={brandId ? `/brands/${brandId}` : "/shop"} className="mt-5">
+        가게 설정으로
       </LinkButton>
     </Card>
   );

@@ -33,6 +33,7 @@ final class OfficeXml {
 	private static final long MAX_TOTAL = 120L * 1024 * 1024;
 	/** 시트 하나에서 읽는 글자 수 */
 	private static final int MAX_SHEET_CHARS = 60_000;
+	private static final String CELL_GAP = " | ";
 	private static final Pattern SLIDE = Pattern.compile("ppt/slides/slide(\\d+)\\.xml");
 
 	private OfficeXml() {
@@ -165,6 +166,7 @@ final class OfficeXml {
 		var value = new StringBuilder();
 		String type = "";
 		boolean inValue = false;
+		int rowChars = 0;
 		XMLStreamReader r = safeFactory().createXMLStreamReader(new ByteArrayInputStream(xml));
 		while (r.hasNext() && out.length() < MAX_SHEET_CHARS) {
 			int event = r.next();
@@ -182,10 +184,17 @@ final class OfficeXml {
 				else if (name.equals("c")) {
 					String text = value.toString().strip();
 					if (type.equals("s") && !text.isEmpty()) text = sharedAt(shared, text);
-					if (!text.isEmpty()) cells.add(text);
+					// 칸마다 남은 글자 수만큼만 담는다. 긴 공유 문자열을 칸 수천 개가 가리키면 한 줄이 기가바이트로 불어난다
+					int room = MAX_SHEET_CHARS - out.length() - rowChars;
+					if (!text.isEmpty() && room > 0) {
+						if (text.length() > room) text = text.substring(0, room);
+						cells.add(text);
+						rowChars += text.length() + CELL_GAP.length();
+					}
 				} else if (name.equals("row")) {
-					if (!cells.isEmpty()) out.append(String.join(" | ", cells)).append('\n');
+					if (!cells.isEmpty()) out.append(String.join(CELL_GAP, cells)).append('\n');
 					cells.clear();
+					rowChars = 0;
 				}
 			}
 		}

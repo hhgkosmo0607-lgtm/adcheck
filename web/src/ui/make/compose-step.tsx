@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { adHref, composeProblem, compositionSummary, OUTPUTS, pageOutputs, pageRequests, resultHref, startComposition, toggle, wantsAd, type Composition, type PageOutput } from "@/domain/make/make";
+import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, type Composition, type PageOutput } from "@/domain/make/make";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
 import type { StoreFact } from "@/domain/product/store-types";
 import { noticesOf } from "@/domain/shop/shop";
@@ -47,7 +47,14 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
   const repositories = useRepositories();
   const router = useRouter();
   const codes = facts.map(f => f.code);
-  const [c, setC] = useState<Composition>(() => startComposition(codes, notices));
+  // 저장소·가게 설정을 다녀오거나 요청이 실패해 돌아와도 적던 내용이 남게, 이 탭에 기억해 둔다
+  const keepKey = `compose.${productId}`;
+  const { browser } = repositories;
+  const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices) ?? startComposition(codes, notices));
+  const kept = keepComposition(c, codes, notices);
+  useEffect(() => {
+    browser.keep(keepKey, kept);
+  }, [browser, keepKey, kept]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const set = (patch: Partial<Composition>) => setC(prev => ({ ...prev, ...patch }));
@@ -73,6 +80,8 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
       setBusy(false);
       return;
     }
+    // 다 요청했으면 다음에는 처음 상태로 시작한다. 일부가 실패했으면 돌아와 다시 요청할 수 있게 둔다
+    if (failed.length === 0) browser.keep(keepKey, null);
     router.push(resultHref({ productId, ids, ad: wantsAd(c.outputs), failed }));
   }
 

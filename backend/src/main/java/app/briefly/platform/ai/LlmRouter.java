@@ -124,6 +124,7 @@ public class LlmRouter implements LlmClient {
 				return provider.complete(call, model);
 			} catch (LlmException e) {
 				last = e;
+				budget.unrecorded(target.provider(), e.billed());
 				rest(target.provider(), e.kind());
 				log.warn("AI 경로 stage={} {} model={} 실패({}: {}), 다음 제공자로", call.stage(), target.provider().label(), model,
 						e.kind(), e.getMessage());

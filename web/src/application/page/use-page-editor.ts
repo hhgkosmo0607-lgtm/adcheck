@@ -38,6 +38,14 @@ export function usePageEditor(page: PageView, onChanged: (page: PageView) => voi
     remove(sectionIndex: number, blockIndex: number) {
       return patch({ sectionIndex, blockIndex, remove: true });
     },
+    /** 서버에 저장된 글과 검수 결과를 다시 읽는다 (내보내기가 다시 검수해 막았을 때) */
+    async refresh() {
+      try {
+        onChanged(await repositories.page.get({ id: page.id }));
+      } catch (e) {
+        setError(e);
+      }
+    },
     /** 틀린 낱말(found)을 바꿀 값(suggest)으로 바꿔 저장한다 */
     async applyFix(finding: PageFinding) {
       const body = suggestionPatch(page, finding);

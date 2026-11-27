@@ -1,5 +1,6 @@
 "use client";
 
+import { withConfirmedFacts } from "@/domain/product/facts";
 import { useCallback, useState } from "react";
 import { useRepositories } from "../repositories";
 import { useLoad } from "../shared/use-load";
@@ -94,8 +95,8 @@ export function useQuickAd({ brandId, brand, initialProductId, onCreated }: { br
     try {
       // 저장된 특징을 다시 읽어 삭제·수정한 정보로 요청한다.
       for (const id of selectedIds) {
-        const d = await repositories.product.get({ id });
-        if (!d.facts?.some(f => f.evidence?.trim())) throw new Error(`${d.product?.name}의 특징과 근거를 적어주세요`);
+        const d = withConfirmedFacts(await repositories.product.get({ id }));
+        if (!d.facts?.some(f => f.evidence?.trim())) throw new Error(`${d.product?.name}에 근거가 있는 확정 사실이 없어요. 사실 목록에서 확정하거나 근거를 적어 주세요`);
       }
       const r = await repositories.request.create(buildAdRequest({
         brandId, mode, topic, content, productIds: selectedIds, photoIds: topicPhotos.map(p => p.id!),

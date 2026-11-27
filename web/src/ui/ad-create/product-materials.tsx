@@ -5,13 +5,14 @@ import { useState } from "react";
 import { FactsPicker } from "@/ui/product/facts-picker";
 import { PhotoPicker } from "@/ui/product/photo-picker";
 import { SpecsEditor } from "@/ui/product/specs-editor";
+import { suggestionSource, withConfirmedFacts, type FactSourceInput } from "@/domain/product/facts";
 import { specLinesOf } from "@/domain/product/specs";
 import { Button, ErrorText, Spinner } from "@/ui/shared";
 import { useLoad } from "@/application/shared/use-load";
 import type { Genre, ProductDetail, Template } from "@/application/shared/types";
 
 /** warning: 판매 페이지에만 근거가 있는 최상급·효능 표현 경고 (서버가 붙임) */
-type Suggestion = { content: string; evidence: string; warning?: string };
+type Suggestion = { content: string; evidence: string; warning?: string; source?: FactSourceInput };
 
 /** 탭을 가려도 입력을 보존한다. 특징·근거와 사진은 각 제품에 저장한다. */
 export function ProductMaterials({ id, genre, template, layout, onChange, onKey }: {
@@ -21,7 +22,7 @@ export function ProductMaterials({ id, genre, template, layout, onChange, onKey 
 }) {
   const repositories = useRepositories();
   const detail = useLoad(async () => {
-    const d = await repositories.product.get({ id });
+    const d = withConfirmedFacts(await repositories.product.get({ id }));
     onChange(id, d); return d;
   }, [id]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -33,14 +34,14 @@ export function ProductMaterials({ id, genre, template, layout, onChange, onKey 
     setBusy(true); setError(null);
     try {
       const result = await repositories.product.suggestFacts({ id });
-      setSuggestions((result.suggestions ?? []).filter(s => s.content && s.evidence).map(s => ({ content: s.content!, evidence: s.evidence!, warning: s.warning ?? undefined }))); setPicked(new Set());
+      setSuggestions((result.suggestions ?? []).filter(s => s.content && s.evidence).map(s => ({ content: s.content!, evidence: s.evidence!, warning: s.warning ?? undefined, source: suggestionSource(s) }))); setPicked(new Set());
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
   async function save() {
     setBusy(true); setError(null);
     try {
       for (const [i, s] of suggestions.entries()) if (picked.has(i)) {
-        await repositories.product.addFact({ id }, { content: s.content, evidence: s.evidence });
+        await repositories.product.addFact({ id }, { content: s.content, evidence: s.evidence, source: s.source });
         // 하나씩 저장 표시를 지워 재시도해도 같은 특징이 두 번 저장되지 않게 한다.
         setPicked(prev => { const next = new Set(prev); next.delete(i); return next; });
       }

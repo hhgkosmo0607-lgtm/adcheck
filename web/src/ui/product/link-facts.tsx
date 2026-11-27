@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRepositories } from "@/application/repositories";
+import { suggestionSource, type FactSourceInput } from "@/domain/product/facts";
 import { Button, ErrorText } from "@/ui/shared";
 
 /** warning: 판매 페이지에만 근거가 있는 최상급·효능 표현 경고 (서버가 붙임) */
-type Suggestion = { content: string; evidence: string; quote?: string; warning?: string };
+type Suggestion = { content: string; evidence: string; quote?: string; warning?: string; source?: FactSourceInput };
 
 /**
  * 판매 링크에서 사실 가져오기: 판매 페이지를 읽어 후보를 보여 주고, 고른 것만 저장한다.
@@ -36,7 +37,7 @@ export function LinkFacts({ productId, salesUrl, onAdded, onNeedLink }: { produc
     try {
       const result = await repositories.product.suggestFacts({ id: productId });
       const list = (result.suggestions ?? []).filter(s => s.content && s.evidence)
-        .map(s => ({ content: s.content!, evidence: s.evidence!, quote: s.quote ?? undefined, warning: s.warning ?? undefined }));
+        .map(s => ({ content: s.content!, evidence: s.evidence!, quote: s.quote ?? undefined, warning: s.warning ?? undefined, source: suggestionSource(s) }));
       setSuggestions(list);
       setPicked(new Set());
       setNote(result.note ?? (list.length === 0 ? "판매 페이지에서 사실 후보를 찾지 못했어요. 직접 적거나 문서를 올려 주세요" : null));
@@ -55,7 +56,7 @@ export function LinkFacts({ productId, salesUrl, onAdded, onNeedLink }: { produc
     try {
       for (const [i, s] of suggestions.entries()) {
         if (!picked.has(i)) continue;
-        await repositories.product.addFact({ id: productId }, { content: s.content, evidence: s.evidence });
+        await repositories.product.addFact({ id: productId }, { content: s.content, evidence: s.evidence, source: s.source });
         saved++;
         // 하나씩 저장 표시를 지워, 중간에 실패해 다시 눌러도 같은 사실이 두 번 저장되지 않게 한다
         setPicked(prev => { const next = new Set(prev); next.delete(i); return next; });

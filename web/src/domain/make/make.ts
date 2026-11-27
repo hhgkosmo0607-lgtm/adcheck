@@ -30,6 +30,37 @@ export function startComposition(factCodes: readonly string[], notices: readonly
   return { outputs: [], factCodes: [...factCodes], notices: [...notices], mustInclude: "", includePrice: true, tone: "" };
 }
 
+/** 적던 내용 구성을 글로 (탭에 기억해 둔다). 그때의 사실·고지 목록도 함께 적어, 그 뒤 새로 생긴 것을 가려낸다 */
+export function keepComposition(c: Composition, factCodes: readonly string[], notices: readonly string[]): string {
+  return JSON.stringify({ c, factCodes, notices });
+}
+
+/**
+ * 기억해 둔 내용 구성을 되살린다. 지금 없는 사실·고지는 빼고, 그 뒤 새로 생긴 사실·고지는 처음처럼 체크한다.
+ * 읽을 수 없으면 null (처음 상태로 시작).
+ */
+export function restoreComposition(raw: string | null, factCodes: readonly string[], notices: readonly string[]): Composition | null {
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as { c?: Partial<Composition>; factCodes?: unknown; notices?: unknown };
+    const c = saved.c;
+    if (!c || typeof c !== "object") return null;
+    const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    const pick = (all: readonly string[], picked: string[], known: string[]) => all.filter(v => picked.includes(v) || !known.includes(v));
+    const kinds = OUTPUTS.map(o => o.kind);
+    return {
+      outputs: kinds.filter(k => strings(c.outputs).includes(k)),
+      factCodes: pick(factCodes, strings(c.factCodes), strings(saved.factCodes)),
+      notices: pick(notices, strings(c.notices), strings(saved.notices)),
+      mustInclude: typeof c.mustInclude === "string" ? c.mustInclude : "",
+      includePrice: c.includePrice !== false,
+      tone: typeof c.tone === "string" ? c.tone : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** 체크 켜고 끄기. 순서는 기준 목록(all)을 따른다 */
 export function toggle<T>(picked: readonly T[], value: T, all: readonly T[]): T[] {
   const next = picked.includes(value) ? picked.filter(v => v !== value) : [...picked, value];

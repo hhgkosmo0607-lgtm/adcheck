@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { adHref, composeProblem, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+import { adHref, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
 
 const codes = ["fact_01", "fact_02", "fact_03"];
 const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
@@ -63,4 +63,22 @@ test("다시 만든 글은 같은 탭 자리에, 지운 글은 탭에서 뺀다"
   const result = { productId: "p1", ids: ["a", "b"], ad: false, failed: [] };
   expect(replaceId(result, "a", "c").ids).toEqual(["c", "b"]);
   expect(removeId(result, "a").ids).toEqual(["b"]);
+});
+
+test("적던 내용 구성을 되살린다: 없어진 것은 빼고, 그 뒤 생긴 사실·고지는 체크한다", () => {
+  const edited = { ...start, outputs: ["BLOG" as const], factCodes: ["fact_01"], notices: [], mustInclude: "무료 배송", includePrice: false, tone: "편하게" };
+  const kept = keepComposition(edited, codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
+  // 그대로 돌아오면 그대로
+  expect(restoreComposition(kept, codes, ["부가세 별도", "개인차가 있을 수 있어요"])).toEqual(edited);
+  // fact_01이 지워지고 fact_04·새 고지가 생겼다
+  expect(restoreComposition(kept, ["fact_02", "fact_04"], ["부가세 별도", "교환은 7일 안에"])).toMatchObject({
+    outputs: ["BLOG"], factCodes: ["fact_04"], notices: ["교환은 7일 안에"], mustInclude: "무료 배송", includePrice: false, tone: "편하게",
+  });
+});
+
+test("읽을 수 없는 기억은 버린다", () => {
+  expect(restoreComposition(null, codes, [])).toBeNull();
+  expect(restoreComposition("{깨진 글", codes, [])).toBeNull();
+  expect(restoreComposition("{}", codes, [])).toBeNull();
+  expect(restoreComposition(JSON.stringify({ c: { outputs: ["없는종류", 3], factCodes: "x" } }), codes, [])).toMatchObject({ outputs: [], factCodes: codes, mustInclude: "", includePrice: true });
 });

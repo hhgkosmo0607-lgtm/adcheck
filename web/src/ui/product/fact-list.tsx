@@ -16,29 +16,20 @@ import { EvidenceOptions } from "./evidence-options";
  * 글에는 확정된 사실만 들어간다. 사실마다 출처를 보이고, 누르면 원문 인용을 펼친다.
  */
 export function FactList({ productId, genre, facts, onChange }: { productId: string; genre?: Genre | null; facts: StoreFact[]; onChange: () => void }) {
-  const repositories = useRepositories();
   const ask = useConfirm();
   const store = useFactStore(productId, onChange);
   const groups = groupFacts(facts);
   const pending = pendingWithoutClash(groups.pending, store.clashes);
-  const [removeError, setRemoveError] = useState<unknown>(null);
 
   async function remove(fact: StoreFact) {
     const ok = await ask({ title: "이 사실을 지울까요?", message: `${fact.content}\n지우면 앞으로 만드는 글에 들어가지 않아요.`, confirmLabel: "지우기", danger: true });
     if (!ok) return;
-    setRemoveError(null);
-    try {
-      await repositories.product.removeFact({ id: productId, factId: fact.id });
-      onChange();
-    } catch (e) {
-      setRemoveError(e);
-    }
+    await store.remove(fact.id);
   }
 
   return (
     <div className="space-y-8">
       {store.error != null && <ErrorText error={store.error} />}
-      {removeError != null && <ErrorText error={removeError} />}
 
       {(store.clashes.length > 0 || store.clashError != null) && (
         <section aria-labelledby="facts-clash">
@@ -78,7 +69,7 @@ export function FactList({ productId, genre, facts, onChange }: { productId: str
           <ul className="divide-y divide-line rounded-xl border border-line">
             {groups.confirmed.map(fact => (
               <FactRow key={fact.id} fact={fact}>
-                <Button size="sm" variant="ghost" aria-label={`${fact.content} 지우기`} onClick={() => void remove(fact)}>지우기</Button>
+                <Button size="sm" variant="ghost" aria-label={`${fact.content} 지우기`} busy={store.busy === fact.id} disabled={store.busy !== null} onClick={() => void remove(fact)}>지우기</Button>
               </FactRow>
             ))}
           </ul>

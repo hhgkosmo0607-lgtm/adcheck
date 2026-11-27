@@ -49,7 +49,8 @@ public class JobWorker {
 	public void recover() {
 		for (Job job : queue.takeStale(STALE_AFTER)) {
 			JobHandler handler = handlers.get(job.kind());
-			if (handler != null && handler.retryable()) {
+			// 시도 횟수를 넘긴 작업은 되돌리지 않는다. 서버를 죽이는 입력이 끝없이 다시 돌지 않게 한다
+			if (handler != null && handler.retryable() && job.attempts() < job.maxAttempts()) {
 				queue.retryLater(job.id(), "처리가 멈춰 다시 시도합니다", Duration.ZERO);
 				log.warn("멈춘 작업을 대기열로 되돌림 id={} kind={}", job.id(), job.kind());
 			} else {
@@ -79,6 +80,12 @@ public class JobWorker {
 			log.info("작업 실패 id={} reason={}", job.id(), e.getMessage());
 			queue.fail(job.id(), e.getMessage(), e.payload());
 			if (handler != null) handler.onFailed(job, e.getMessage());
+		} catch (OutOfMemoryError | StackOverflowError e) {
+			// 메모리를 다 쓰게 만드는 입력은 다시 해도 같다. 처리 중으로 남기지 않고 실패로 끝낸다
+			log.error("작업이 메모리 한도를 넘김 id={} kind={}", job.id(), job.kind());
+			String msg = "자료가 너무 커서 처리하지 못했습니다";
+			queue.fail(job.id(), msg, null);
+			if (handler != null) handler.onFailed(job, msg);
 		} catch (RuntimeException e) {
 			if (e instanceof RetryableFailure failure) {
 				if (failure.temporary() && job.attempts() < job.maxAttempts()) {

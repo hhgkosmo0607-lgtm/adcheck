@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useRepositories } from "@/application/repositories";
+import { useDocuments } from "@/application/product/use-documents";
 import { useLoad } from "@/application/shared/use-load";
 import type { Genre, ProductDetail } from "@/application/shared/types";
 import { makeHref } from "@/domain/make/make";
+import { anyDocWorking } from "@/domain/product/documents";
 import { groupFacts, readFacts } from "@/domain/product/facts";
 import { specLinesOf } from "@/domain/product/specs";
 import { Button, Card, Chip, ErrorText, Field, Input, LinkButton, PageTitle, Spinner } from "@/ui/shared";
+import { DeleteButton } from "@/ui/shared/delete-button";
 import { TabPanel, Tabs } from "@/ui/shared/tabs";
 import { DocumentsPanel } from "./documents-panel";
 import { FactList } from "./fact-list";
@@ -21,6 +24,7 @@ import { SpecsEditor } from "./specs-editor";
 const TABS = ["facts", "sources", "photos", "info", "made"] as const;
 type Tab = (typeof TABS)[number];
 const GROUP = "store";
+const productDeleteMessage = (name: string) => `‘${name}’과 이 제품의 사실·문서·사진·만든 글을 함께 지워요. 되돌릴 수 없어요.`;
 
 /** `/products/{id}` 제품 저장소: 사실 목록 / 자료 / 사진 / 기본 정보 / 만든 글. 고른 탭은 주소(`?tab=`)에 담는다. */
 export default function ProductPage() {
@@ -38,6 +42,9 @@ function ProductStore() {
   const asked = useSearchParams().get("tab");
   const tab: Tab = TABS.find(t => t === asked) ?? "facts";
   const { data, error, loading, reload } = useLoad(() => repositories.product.get({ id }), [id]);
+  const refresh = () => void reload();
+  // 자료 탭을 떠나 있어도 문서 읽기가 끝나면 사실 목록이 바뀌도록 여기서 지켜본다
+  const docs = useDocuments(id, refresh);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorText error={error} />;
@@ -45,7 +52,6 @@ function ProductStore() {
   const facts = readFacts(d.facts);
   const groups = groupFacts(facts);
   const show = (next: string) => router.replace(`/products/${id}?tab=${next}`, { scroll: false });
-  const refresh = () => void reload();
 
   return (
     <>
@@ -54,7 +60,7 @@ function ProductStore() {
         action={<LinkButton href={makeHref(id)}>이 제품으로 만들기</LinkButton>} />
       <Tabs group={GROUP} label="제품 저장소" active={tab} onChange={show} tabs={[
         { id: "facts", label: "사실 목록", badge: groups.pending.length > 0 ? <Chip tone="warn">확정 대기 {groups.pending.length}</Chip> : undefined },
-        { id: "sources", label: "자료" },
+        { id: "sources", label: "자료", badge: anyDocWorking(docs.documents) ? <Chip tone="accent">읽는 중</Chip> : undefined },
         { id: "photos", label: "사진" },
         { id: "info", label: "기본 정보" },
         { id: "made", label: "만든 글" },
@@ -69,7 +75,7 @@ function ProductStore() {
             <Card>
               <h2 className="text-lg font-bold">문서</h2>
               <p className="mt-1 mb-4 text-sm text-muted">문서를 올리면 사실을 뽑아 ‘확정 대기’에 넣어요. 원문에 그대로 있는 내용만 뽑아요.</p>
-              <DocumentsPanel productId={id} onFactsChanged={refresh} />
+              <DocumentsPanel docs={docs} />
             </Card>
             <Card>
               <h2 className="text-lg font-bold">판매 링크</h2>
@@ -94,6 +100,13 @@ function ProductStore() {
               <h2 className="mb-1 text-lg font-bold">상세 정보 <span className="text-sm font-normal text-muted">(선택)</span></h2>
               <p className="mb-4 text-sm text-muted">용량·무게·크기·소재·구성품·관리법처럼 적어 주세요. 적은 그대로 상세페이지와 광고의 표에 들어가요.</p>
               <SpecsEditor key={d.product!.id} productId={id} salesUrl={d.product?.salesUrl} lines={specLinesOf(d.product?.specs?.lines)} onChange={refresh} />
+            </Card>
+            <Card>
+              <h2 className="mb-1 text-lg font-bold">제품 삭제</h2>
+              <p className="mb-4 text-sm text-muted">잘못 만든 제품을 저장소에서 지워요.</p>
+              <DeleteButton label="제품 삭제" message={productDeleteMessage(d.product!.name!)}
+                onDelete={() => repositories.product.remove({ id })}
+                onDeleted={() => { router.replace("/store"); router.refresh(); }} />
             </Card>
           </div>
         )}

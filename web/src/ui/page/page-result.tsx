@@ -43,7 +43,7 @@ export function PageResult({ page, onChanged }: { page: PageView; onChanged: (pa
             {!counts.passed && counts.fails === 0 && <Chip tone="bad">실패</Chip>}
           </div>
           <div className="mt-4 border-t border-line pt-4">
-            <PageExport page={page} onShowFixes={showFixes} />
+            <PageExport page={page} onShowFixes={showFixes} onRefused={() => void editor.refresh()} />
           </div>
         </Card>
         <div id={REPORT_ID} className="order-3 scroll-mt-20">

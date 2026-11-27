@@ -5,10 +5,12 @@ import { anyDocWorking, documentProblem, newlyFinished } from "@/domain/product/
 import type { StoreDocument } from "@/domain/product/store-types";
 import { useRepositories } from "../repositories";
 import { useLoad } from "../shared/use-load";
+import { usePoll } from "../shared/use-poll";
 
 /**
  * 제품의 자료(문서): 목록, 올리기, 지우기. 읽는 중인 문서가 있으면 조회가 끝난 2초 뒤 다시 읽는다.
  * 문서 읽기가 끝나거나 문서를 지우면 onFactsChanged로 사실 목록을 다시 읽게 한다.
+ * 제품 화면 전체에서 한 번 부른다: 자료 탭을 떠나 있어도 읽기가 끝나면 사실 목록이 바뀌어야 한다.
  */
 export function useDocuments(productId: string, onFactsChanged: () => void) {
   const { product } = useRepositories();
@@ -27,21 +29,7 @@ export function useDocuments(productId: string, onFactsChanged: () => void) {
     seen.current = documents;
   }, [documents]);
 
-  const working = anyDocWorking(documents);
-  useEffect(() => {
-    if (!working) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      await reload();
-      if (!stopped) timer = setTimeout(poll, 2000);
-    };
-    timer = setTimeout(poll, 2000);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [productId, working, reload]);
+  usePoll(anyDocWorking(documents) ? productId : "", reload);
 
   /** 형식·크기가 맞는 파일만 올린다. 맞지 않거나 실패한 파일은 이유를 모아 보인다 */
   async function upload(files: File[]) {
@@ -75,3 +63,5 @@ export function useDocuments(productId: string, onFactsChanged: () => void) {
 
   return { documents: documents ?? [], loading: loading && !documents, error, uploading, problems, upload, remove };
 }
+
+export type Documents = ReturnType<typeof useDocuments>;

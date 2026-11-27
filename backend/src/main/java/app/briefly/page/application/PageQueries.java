@@ -12,6 +12,7 @@ import app.briefly.page.application.port.PageStore;
 import app.briefly.page.domain.Fact;
 import app.briefly.page.domain.Page;
 import app.briefly.page.domain.PageExport;
+import app.briefly.page.domain.PageReport;
 import app.briefly.shared.domain.UserId;
 import app.briefly.shared.domain.error.BadRequestException;
 import app.briefly.shared.domain.error.ConflictException;
@@ -63,6 +64,8 @@ public class PageQueries {
 	}
 
 	/**
+	 * 내보내기 직전에 지금 사실로 규칙 검수를 다시 한다. 걸리면 그 결과를 저장하고 409.
+	 *
 	 * @param photoUrl 사진 저장 경로를 쇼핑몰에 붙여도 열리는 공개 주소로 바꾼다
 	 */
 	public Exported export(UserId user, UUID id, String format, Function<String, String> photoUrl) {
@@ -72,6 +75,13 @@ public class PageQueries {
 		Page page = detail.page();
 		if (!page.exportable()) throw new ConflictException(page.done()
 				? "검수에서 걸린 곳을 고친 뒤 내보낼 수 있어요" : "다 만들어진 글만 내보낼 수 있어요");
+		// 만든 뒤에 사실·가격·금지 표현이 바뀌었을 수 있다. 저장해 둔 검수 결과를 믿지 않고 지금 사실로 다시 본다
+		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(), catalog.retiredFacts(user, page.productId()));
+		PageReport fresh = materials.check(page.draft(), page.locale()).plus(page.report().checks());
+		if (!fresh.passed()) {
+			store.save(user, page.edited(page.draft(), fresh, page.images()));
+			throw new ConflictException("제품 사실이 바뀌어 다시 검수했더니 걸린 곳이 있어요. 고친 뒤 내보낼 수 있어요");
+		}
 		var design = catalog.findBrand(user, page.brandId()).map(b -> b.design()).orElse(null);
 		String content = chosen.write(page.kind(), page.draft(), design == null ? null : design.primaryColor(), section -> {
 			String path = section.photoId() == null ? null : detail.photoPaths().get(section.photoId());

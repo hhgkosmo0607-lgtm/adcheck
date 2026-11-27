@@ -78,33 +78,46 @@ export async function download(path: string, filename: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** 문서 올리기 (multipart). 사진과 달리 줄이거나 바꾸지 않고 그대로 보낸다. */
-export async function uploadRaw<T>(path: string, file: File): Promise<T> {
-  const session = await getSession();
-  const form = new FormData();
-  form.append("file", file);
-  const res = await request(`${API_URL}${path}`, {
-    method: "POST",
-    headers: session ? { Authorization: `Bearer ${session.token}` } : {},
-    body: form,
-  });
+/**
+ * multipart로 보낸다. 토큰이 막 만료돼 401이면 새 토큰을 받아 한 번 더 보낸다.
+ * 그래도 401이면 로그인 화면으로 보낸다.
+ */
+async function postForm<T>(path: string, form: () => FormData): Promise<T> {
+  const send = async () => {
+    const session = await getSession();
+    return request(`${API_URL}${path}`, {
+      method: "POST",
+      headers: session ? { Authorization: `Bearer ${session.token}` } : {},
+      body: form(),
+    });
+  };
+  let res = await send();
+  if (res.status === 401 && (await refreshSession())) res = await send();
+  if (res.status === 401) {
+    await sessionExpired();
+    throw new ApiError("로그인이 필요합니다", 401);
+  }
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(body?.detail ?? `올리지 못했습니다 (${res.status})`, res.status, body);
+  if (!res.ok) throw new ApiError(body?.detail ?? "올리지 못했어요. 잠시 뒤 다시 해 주세요", res.status, body);
   return body as T;
+}
+
+/** 문서 올리기 (multipart). 사진과 달리 줄이거나 바꾸지 않고 그대로 보낸다. */
+export function uploadRaw<T>(path: string, file: File): Promise<T> {
+  return postForm(path, () => {
+    const form = new FormData();
+    form.append("file", file);
+    return form;
+  });
 }
 
 /** 파일 올리기 (multipart). 사진·로고. 서버가 돌려준 JSON을 그대로 돌려준다. */
 export async function uploadFile<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
-  const session = await getSession();
-  const form = new FormData();
-  form.append("file", await preparePhoto(file));
-  for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  const res = await request(`${API_URL}${path}`, {
-    method: "POST",
-    headers: session ? { Authorization: `Bearer ${session.token}` } : {},
-    body: form,
+  const photo = await preparePhoto(file);
+  return postForm(path, () => {
+    const form = new FormData();
+    form.append("file", photo);
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    return form;
   });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(body?.detail ?? "올리지 못했습니다", res.status);
-  return body as T;
 }

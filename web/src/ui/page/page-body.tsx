@@ -81,6 +81,7 @@ function BlockItem({ page, block, sectionIndex, blockIndex, highlighted, actions
   const severity = blockSeverity(page, sectionIndex, blockIndex);
   const fact = openFact ? factOf(page.facts, openFact) : null;
   const findings = blockFindings(page, sectionIndex, blockIndex);
+  const fixed = blockLook(block.type) === "notice";
 
   async function save() {
     if (draft !== null && await actions.edit(sectionIndex, blockIndex, draft)) setDraft(null);
@@ -96,7 +97,13 @@ function BlockItem({ page, block, sectionIndex, blockIndex, highlighted, actions
       severity === "bad" ? "border-bad" : severity === "warn" ? "border-warn" : "border-transparent",
       highlighted && "bg-tint",
     )}>
-      {draft === null ? (
+      {fixed ? (
+        // 필수 고지는 지우거나 고치면 내보내기가 막히고 되살릴 길이 없다: 가게 설정에서만 바꾼다
+        <div>
+          <BlockText block={block} />
+          <p className="mt-1 text-xs text-muted">필수 고지는 여기서 고치지 않아요. 문구를 바꾸려면 가게 설정에서 고친 뒤 다시 만들어 주세요.</p>
+        </div>
+      ) : draft === null ? (
         <div className="flex items-start gap-2">
           <button type="button" className="-mx-1.5 min-w-0 flex-1 whitespace-pre-line rounded-lg px-1.5 py-1 text-left text-[16px] leading-7 hover:bg-wash"
             title="눌러서 고치기" onClick={() => setDraft(block.text)}>
@@ -142,9 +149,9 @@ function BlockItem({ page, block, sectionIndex, blockIndex, highlighted, actions
         <div className="mt-2 rounded-lg border border-line bg-wash px-3 py-2.5 text-sm" role="note">
           {fact ? <>
             <p className="font-semibold">{evidenceLabel(openFact, page.facts)}</p>
-            <p className="mt-1"><span className="text-muted">장점</span> {fact.content}</p>
+            <p className="mt-1"><span className="text-muted">사실</span> {fact.content}</p>
             {fact.evidence && <p className="mt-0.5"><span className="text-muted">근거</span> {fact.evidence}</p>}
-          </> : <p className="text-bad">제품의 장점과 근거 목록에 없는 번호예요.</p>}
+          </> : <p className="text-bad">제품의 사실 목록에 없는 번호예요.</p>}
         </div>
       )}
     </div>

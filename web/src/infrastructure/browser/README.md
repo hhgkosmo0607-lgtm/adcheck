@@ -7,4 +7,4 @@ loadImage·extractPalette·autoCardColor·colorAt의 기존 동작을 유지한�
 
 `browser.ts`: `BrowserFeatures` 구현. 마지막 브랜드 저장, 공유 지원 확인·캡션 복사·파일 공유, 이동·기본 확인창·키 입력 구독. 공유는 복사 완료를 기다리지 않고 같은 누름 안에서 연다. `browser.test.ts`: 저장 차단·복사와 공유 순서·복사 실패·공유 취소와 실패 시험.
 
-`browser.ts`의 `copyText`·`copyRich`: 서버에서 받아 올 글은 약속째 `ClipboardItem`에 넘겨 누른 순간에 복사를 시작한다(사파리). 서버가 거절하면 그 오류를 그대로 던진다. `saveText`는 글을 파일로, `saveUrl`은 주소의 파일을 내려받고 읽지 못하면 새 창으로 연다.
+`browser.ts`의 `copyText`·`copyRich`: 서버에서 받아 올 글은 약속째 `ClipboardItem`에 넘겨 누른 순간에 복사를 시작한다(사파리). 서버가 거절하면 그 오류를 그대로 던진다. `saveText`는 글을 파일로, `saveUrl`은 주소의 파일을 내려받고 읽지 못하면 오류를 던진다.

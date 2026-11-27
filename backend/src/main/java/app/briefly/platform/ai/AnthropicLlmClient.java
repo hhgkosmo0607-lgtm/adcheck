@@ -180,14 +180,14 @@ final class AnthropicLlmClient implements RoutedProvider {
 				recorded.promptTokens(), recorded.completionTokens(), cacheRead, cacheWrite, cost, stop, ms);
 		// 거절한 답은 내용을 읽지 않는다
 		if (StopReason.REFUSAL.equals(stop)) {
-			throw new LlmException(LlmException.Kind.REFUSED, LABEL + "가 답을 거절했습니다 (" + answered + ")");
+			throw new LlmException(LlmException.Kind.REFUSED, LABEL + "가 답을 거절했습니다 (" + answered + ")", cost);
 		}
 		if (StopReason.MAX_TOKENS.equals(stop) || StopReason.MODEL_CONTEXT_WINDOW_EXCEEDED.equals(stop)) {
-			throw new LlmException(LlmException.Kind.BAD_RESPONSE, LABEL + " 답이 길이 한도에서 잘렸습니다 (" + answered + ")");
+			throw new LlmException(LlmException.Kind.BAD_RESPONSE, LABEL + " 답이 길이 한도에서 잘렸습니다 (" + answered + ")", cost);
 		}
 		String text = message.content().stream().flatMap(block -> block.text().stream()).map(block -> block.text())
 				.collect(Collectors.joining());
-		if (text.isBlank()) throw new LlmException(LlmException.Kind.BAD_RESPONSE, "빈 응답 (" + answered + ")");
+		if (text.isBlank()) throw new LlmException(LlmException.Kind.BAD_RESPONSE, "빈 응답 (" + answered + ")", cost);
 		return new LlmResult(text, recorded);
 	}
 

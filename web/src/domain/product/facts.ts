@@ -51,6 +51,25 @@ export function confirmedFacts(facts: readonly StoreFact[]): StoreFact[] {
   return facts.filter(isConfirmed);
 }
 
+/**
+ * 제품 상세에서 확정된 사실만 남긴다. 인스타 광고처럼 확정 사실만 쓰는 화면이 확정 대기·이전 값을 고르게 두지 않는다.
+ * 상태 칸이 없는 옛 응답은 확정으로 본다.
+ */
+export function withConfirmedFacts<T extends { facts?: RawFact[] | null }>(detail: T): T {
+  return { ...detail, facts: (detail.facts ?? []).filter(f => isConfirmed(readFact(f))) };
+}
+
+/** 사실을 저장할 때 함께 보내는 출처 */
+export interface FactSourceInput {
+  kind: SourceKind;
+  quote?: string;
+}
+/** 판매 페이지·사진에서 찾은 후보의 출처. 출처를 모르면 보내지 않는다 (서버가 직접 입력으로 저장) */
+export function suggestionSource(suggestion: { source?: string | null; quote?: string | null }): FactSourceInput | undefined {
+  const kind = suggestion.source === "PAGE" || suggestion.source === "PHOTO" ? suggestion.source : null;
+  return kind ? { kind, quote: text(suggestion.quote) ?? undefined } : undefined;
+}
+
 export interface StoreCounts {
   confirmed: number;
   pending: number;

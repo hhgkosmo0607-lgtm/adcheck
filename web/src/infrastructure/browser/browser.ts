@@ -1,6 +1,7 @@
 import type { BrowserFeatures } from "@/application/shared/browser";
 
 const LAST_BRAND_KEY = "briefly.last-brand";
+const KEEP_PREFIX = "adcheck.keep.";
 
 export const browserFeatures: BrowserFeatures = {
   lastBrand() {
@@ -10,6 +11,17 @@ export const browserFeatures: BrowserFeatures = {
     try { localStorage.setItem(LAST_BRAND_KEY, id); } catch {
       // 저장이 막혀 있으면 다음에 첫 브랜드로 연다
     }
+  },
+  keep(key, value) {
+    try {
+      if (value === null) sessionStorage.removeItem(KEEP_PREFIX + key);
+      else sessionStorage.setItem(KEEP_PREFIX + key, value);
+    } catch {
+      // 저장이 막혀 있으면 기억하지 않는다
+    }
+  },
+  kept(key) {
+    try { return sessionStorage.getItem(KEEP_PREFIX + key); } catch { return null; }
   },
   canShareFiles() {
     try {
@@ -51,14 +63,10 @@ export const browserFeatures: BrowserFeatures = {
     saveBlob(new Blob([content], { type: `${type};charset=utf-8` }), filename);
   },
   async saveUrl(url, filename) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(String(res.status));
-      saveBlob(await res.blob(), filename);
-    } catch {
-      // 다른 주소의 파일을 읽지 못하면(CORS) 새 창으로 열어 직접 저장하게 한다
-      window.open(url, "_blank", "noopener");
-    }
+    // 읽지 못하면(CORS·끊김) 그대로 실패를 알린다: 부른 쪽이 몇 장이 안 됐는지 말해 준다
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`파일을 받지 못했습니다 (${res.status})`);
+    saveBlob(await res.blob(), filename);
   },
 };
 

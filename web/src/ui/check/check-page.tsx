@@ -33,7 +33,7 @@ function Check({ shopId }: { shopId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   /** 검수한 때의 글과 결과. 글을 고쳐도 결과의 원문 강조는 검수한 글 기준으로 보인다 */
-  const [result, setResult] = useState<{ text: string; productName: string; review: TextReview } | null>(null);
+  const [result, setResult] = useState<{ text: string; productId: string; sponsored: boolean; productName: string; review: TextReview } | null>(null);
 
   if (products.loading && !products.data) return <Spinner />;
   if (products.error) return <ErrorText error={products.error} />;
@@ -58,7 +58,7 @@ function Check({ shopId }: { shopId: string }) {
     setError(null);
     try {
       const done = await repositories.product.reviewText({ id: productId }, input);
-      setResult({ text: input.text, productName: product.name ?? "", review: done });
+      setResult({ text: input.text, productId, sponsored, productName: product.name ?? "", review: done });
     } catch (err) {
       setError(err);
       setResult(null);
@@ -96,7 +96,7 @@ function Check({ shopId }: { shopId: string }) {
         <ErrorText error={error} />
         <Button type="submit" busy={busy} disabled={!input}>검수하기</Button>
       </form>
-      {result && <CheckResult text={result.text} productName={result.productName} review={result.review} stale={result.text !== text} />}
+      {result && <CheckResult text={result.text} productName={result.productName} review={result.review} stale={result.text !== text || result.productId !== productId || result.sponsored !== sponsored} />}
     </div>
   );
 }
@@ -139,7 +139,7 @@ function CheckResult({ text, productName, review, stale }: { text: string; produ
         )}
       </div>
       {copyError != null && <div className="mt-3"><ErrorText error={copyError} /></div>}
-      {stale && <p className="mt-4 rounded-lg bg-warn/10 px-3.5 py-2.5 text-sm text-warn">위의 글을 고쳤어요. 아래 결과는 고치기 전 글의 것이에요. 다시 검수해 주세요.</p>}
+      {stale && <p className="mt-4 rounded-lg bg-warn/10 px-3.5 py-2.5 text-sm text-warn">위의 글이나 제품, 협찬 표시를 바꿨어요. 아래 결과는 바꾸기 전 것이에요. 다시 검수해 주세요.</p>}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
         {findings.length > 0 && (

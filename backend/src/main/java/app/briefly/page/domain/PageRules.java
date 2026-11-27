@@ -46,18 +46,18 @@ public final class PageRules {
 		if (draft.sections().isEmpty()) out.add(Finding.fail(Rule.EMPTY, Finding.NONE, Finding.NONE, null, null, "남은 내용이 없습니다. 다시 만들어주세요"));
 		for (int s = 0; s < draft.sections().size(); s++) {
 			Section section = draft.sections().get(s);
-			// 코드가 제품 정보로 채운 구역은 숫자·최상급·근거 번호를 보지 않는다
+			// 코드가 제품 정보로 채운 구역은 근거 번호가 없다. 사람이 고친 줄도 걸리도록 숫자·최상급은 사실 목록 전체와 대조한다
 			boolean byCode = section.kind().filledByCode();
 			if (section.blocks().isEmpty())
 				out.add(Finding.fail(Rule.EMPTY, s, Finding.NONE, null, null, section.kind().label() + " 구역에 내용이 없습니다"));
-			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), byCode ? null : grounds.facts(), grounds, known, banned, medical);
+			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), grounds.facts(), grounds, known, banned, medical);
 			for (int b = 0; b < section.blocks().size(); b++) {
 				Block block = section.blocks().get(b);
 				// 요청한 고지를 그대로 담은 안내 블록은 사용자가 넣으라고 한 글이라 숫자·낱말을 보지 않는다
 				if (requestedNotice(block, grounds)) continue;
 				if (!byCode) unknownFacts(out, s, b, block, grounds);
 				List<Fact> cited = grounds.cited(block.factIds());
-				text(out, s, b, block.text(), byCode ? null : cited.isEmpty() ? grounds.facts() : cited, grounds, known, banned, medical);
+				text(out, s, b, block.text(), byCode || cited.isEmpty() ? grounds.facts() : cited, grounds, known, banned, medical);
 			}
 		}
 		String whole = squash(draft.text());
@@ -106,18 +106,15 @@ public final class PageRules {
 	/**
 	 * 글 한 덩이를 본다.
 	 *
-	 * @param basis 숫자·최상급을 대조할 사실. 블록은 근거 번호의 사실, 제목처럼 번호가 없는 글은 사실 목록 전체.
-	 *              null이면 숫자·최상급·이전 값은 보지 않는다
+	 * @param basis 숫자·최상급을 대조할 사실. 블록은 근거 번호의 사실, 제목처럼 번호가 없는 글은 사실 목록 전체
 	 */
 	private void text(List<Finding> out, int s, int b, String text, List<Fact> basis, Grounds grounds, Known known, List<String> banned,
 			TermFinder medical) {
-		if (basis != null) {
-			numbers(out, s, b, text, basis, grounds, known);
-			retiredWords(out, s, b, text, grounds);
-			for (String word : words.superlatives(text)) {
-				if (!grounds.productSays(word) && basis.stream().noneMatch(f -> f.content().contains(word)))
-					out.add(Finding.fail(Rule.SUPERLATIVE, s, b, word, null, "근거 없는 최상급·비교 표현입니다: " + word));
-			}
+		numbers(out, s, b, text, basis, grounds, known);
+		retiredWords(out, s, b, text, grounds);
+		for (String word : words.superlatives(text)) {
+			if (!grounds.productSays(word) && basis.stream().noneMatch(f -> f.content().contains(word)))
+				out.add(Finding.fail(Rule.SUPERLATIVE, s, b, word, null, "근거 없는 최상급·비교 표현입니다: " + word));
 		}
 		for (String memo : words.leftovers(text))
 			out.add(Finding.fail(Rule.LEFTOVER, s, b, memo, null, "작업 메모가 남아 있습니다: " + memo));

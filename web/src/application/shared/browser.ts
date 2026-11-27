@@ -13,6 +13,9 @@ export interface BrowserFeatures {
   copyRich(html: Promise<string>, plain: string): Promise<void>;
   /** 글을 파일로 내려받기 */
   saveText(filename: string, content: string, type: string): void;
-  /** 주소의 파일(이미지)을 내려받기. 받아 올 수 없으면 새 창으로 연다 */
+  /** 이 탭에서만 기억할 글 (적던 내용 되살리기). null이면 지운다. 저장이 막혀 있어도 오류를 내지 않는다 */
+  keep(key: string, value: string | null): void;
+  kept(key: string): string | null;
+  /** 주소의 파일(이미지)을 내려받기. 받아 오지 못하면 오류를 던진다 */
   saveUrl(url: string, filename: string): Promise<void>;
 }

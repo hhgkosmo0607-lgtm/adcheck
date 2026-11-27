@@ -36,7 +36,7 @@ export function CreateSummary(props: CreateActionProps & { genreLabel: string; l
   const { summary, genreLabel } = props;
   const kind = exampleGenre(summary.genre, summary.template);
   const rows = [
-    ["브랜드", summary.brand], ["제품", summary.products],
+    ["가게", summary.brand], ["제품", summary.products],
     ...(summary.topic === null ? [] : [["주제", summary.topic]]),
     ["장르", genreLabel], ["구성", TEMPLATE[summary.template]],
     ["대상", summary.target], ["장수", summary.cards], ["말투 · 색", summary.look],

@@ -102,6 +102,25 @@ class OfficeDocumentReaderTest {
 	}
 
 	@Test
+	void hugeSharedStringRepeatedAcrossCellsStaysWithinTheSheetLimit() throws Exception {
+		// 긴 공유 문자열 하나를 칸 2,000개가 가리킨다: 그대로 이으면 수백 MB가 된다
+		var files = new LinkedHashMap<String, String>();
+		files.put("xl/workbook.xml", """
+				<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+				  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>
+				<sheet name="표" sheetId="1" r:id="rId1"/></sheets></workbook>""");
+		files.put("xl/_rels/workbook.xml.rels", """
+				<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+				<Relationship Id="rId1" Type="t" Target="worksheets/sheet1.xml"/></Relationships>""");
+		files.put("xl/sharedStrings.xml", "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>"
+				+ "가".repeat(200_000) + "</t></si></sst>");
+		files.put("xl/worksheets/sheet1.xml", "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\">"
+				+ "<c t=\"s\"><v>0</v></c>".repeat(2_000) + "</row></sheetData></worksheet>");
+		var text = reader.read("큰표.xlsx", zip(files));
+		assertThat(text.pages()).allSatisfy(page -> assertThat(page.text().length()).isLessThanOrEqualTo(60_100));
+	}
+
+	@Test
 	void brokenEmptyAndUnsupportedFilesAreUnreadableWithoutLeakingContent() throws Exception {
 		assertThatThrownBy(() -> reader.read("깨짐.pdf", "비밀 내용".getBytes(StandardCharsets.UTF_8)))
 				.isInstanceOf(DocumentReader.Unreadable.class).hasMessage(OfficeDocumentReader.BROKEN);

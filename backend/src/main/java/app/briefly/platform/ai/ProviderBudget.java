@@ -38,6 +38,9 @@ final class ProviderBudget {
 	private final Map<Provider, Level> last = new ConcurrentHashMap<>();
 	private volatile Map<String, BigDecimal> spent = Map.of();
 	private volatile Instant readAt;
+	/** 요금은 나갔지만 사용량 기록에 남지 않은 실패 호출의 비용 (이번 달, 이 서버가 본 것만) */
+	private final Map<Provider, BigDecimal> unrecorded = new ConcurrentHashMap<>();
+	private volatile YearMonth unrecordedMonth;
 
 	ProviderBudget(LlmRoutingProperties routing, SpendSource source, Clock clock) {
 		this.routing = routing;
@@ -52,7 +55,7 @@ final class ProviderBudget {
 	Level level(Provider provider) {
 		BigDecimal limit = limit(provider);
 		if (limit == null) return Level.OK;
-		BigDecimal used = spent().getOrDefault(provider.name(), BigDecimal.ZERO);
+		BigDecimal used = spent().getOrDefault(provider.name(), BigDecimal.ZERO).add(unrecordedThisMonth(provider));
 		Level now = used.compareTo(limit) >= 0 ? Level.EXHAUSTED
 				: used.compareTo(limit.multiply(TIGHT_AT)) >= 0 ? Level.TIGHT : Level.OK;
 		Level before = last.put(provider, now);
@@ -64,6 +67,22 @@ final class ProviderBudget {
 			});
 		}
 		return now;
+	}
+
+	/** 답을 못 쓴 호출의 비용을 더한다. 거절·길이 초과가 이어져도 한도가 듣게 한다 */
+	void unrecorded(Provider provider, BigDecimal cost) {
+		if (cost == null || cost.signum() <= 0) return;
+		unrecordedThisMonth(provider);
+		unrecorded.merge(provider, cost, BigDecimal::add);
+	}
+
+	private BigDecimal unrecordedThisMonth(Provider provider) {
+		YearMonth month = YearMonth.from(clock.instant().atZone(ZoneOffset.UTC));
+		if (!month.equals(unrecordedMonth)) {
+			unrecorded.clear();
+			unrecordedMonth = month;
+		}
+		return unrecorded.getOrDefault(provider, BigDecimal.ZERO);
 	}
 
 	private Map<String, BigDecimal> spent() {

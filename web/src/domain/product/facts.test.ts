@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clashesFromError, clashValue, confirmedFacts, groupFacts, hasSourceDetail, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, sourceLabel, sourceLink, storeCounts } from "./facts";
+import { clashesFromError, clashValue, confirmedFacts, groupFacts, hasSourceDetail, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, sourceLabel, sourceLink, storeCounts, suggestionSource, withConfirmedFacts } from "./facts";
 
 const raw = [
   { id: "1", code: "fact_01", content: "보온 12시간", evidence: "자체 시험" },
@@ -67,4 +67,16 @@ test("비교 값에는 단위를 한 번만 붙인다", () => {
   expect(clashValue("480ml", "ml")).toBe("480ml");
   expect(clashValue("12", null)).toBe("12");
   expect(clashValue(null, "ml")).toBeNull();
+});
+
+test("확정 사실만 쓰는 화면에는 확정 대기·이전 값을 넘기지 않는다", () => {
+  expect(withConfirmedFacts({ product: { name: "텀블러" }, facts: raw }).facts.map(f => f.code)).toEqual(["fact_01"]);
+  expect(withConfirmedFacts({ facts: null }).facts).toEqual([]);
+});
+
+test("판매 페이지·사진 후보는 출처와 인용을 함께 보낸다", () => {
+  expect(suggestionSource({ source: "PAGE", quote: " 보온 12시간 유지 " })).toEqual({ kind: "PAGE", quote: "보온 12시간 유지" });
+  expect(suggestionSource({ source: "PHOTO" })).toEqual({ kind: "PHOTO", quote: undefined });
+  expect(suggestionSource({ source: "DOCUMENT", quote: "x" })).toBeUndefined();
+  expect(suggestionSource({})).toBeUndefined();
 });

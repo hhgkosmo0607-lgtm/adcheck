@@ -61,6 +61,10 @@ export function useFactStore(productId: string, onChanged: () => void) {
     adopt(clash: Clash) {
       return run(clash.pending.id, () => product.adoptFact({ factId: clash.pending.id }, { replaces: clash.current.id }));
     },
+    /** 확정 사실 지우기. 그 사실이 낀 짝도 함께 사라진다 */
+    remove(factId: string) {
+      return run(factId, () => product.removeFact({ id: productId, factId }));
+    },
     /** 이전 값을 다시 확정으로 */
     restore(factId: string) {
       return run(factId, () => product.restoreFact({ factId }));

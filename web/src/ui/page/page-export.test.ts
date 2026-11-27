@@ -95,15 +95,18 @@ test("상세페이지는 이미지를 순서대로 내려받고 HTML을 글로 �
   expect(await browser.copyText.mock.calls[0][0]).toBe("<div>상세</div>");
 });
 
-test("서버가 409를 주면 같은 안내를 보이고 단추를 막는다", async () => {
+test("서버가 409를 주면 이유를 보이고, 그 글이 바뀔 때까지 단추를 막는다", async () => {
   repository.export.mockRejectedValue(new ApiError("검수를 통과하지 못했습니다", 409));
   render(blog).click(".md 내려받기");
   await settle();
   const refused = render(blog);
   expect(refused.texts).toContain(EXPORT_BLOCKED);
   expect(refused.buttons.every(b => b.props.disabled)).toBe(true);
-  expect(refused.all.find(e => e.type === "error")).toBeUndefined();
+  // 서버가 다시 검수해 막은 이유를 그대로 보인다
+  expect(refused.all.find(e => e.type === "error")).toBeDefined();
   expect(browser.saveText).not.toHaveBeenCalled();
+  // 고쳐서 글이 바뀌면 다시 내보낼 수 있다
+  expect(render({ ...blog }).buttons.every(b => !b.props.disabled)).toBe(true);
 });
 
 test("그 밖의 오류는 오류 글로 보여 주고 다시 누를 수 있다", async () => {

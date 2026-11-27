@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useDocuments } from "@/application/product/use-documents";
+import type { Documents } from "@/application/product/use-documents";
 import { DOC_ACCEPT, DOC_HINT, docDeleteMessage, docDetail, docStatus, isDocWorking } from "@/domain/product/documents";
 import type { StoreDocument } from "@/domain/product/store-types";
 import { Button, Chip, cx, ErrorText, Spinner } from "@/ui/shared";
@@ -9,10 +9,10 @@ import { useConfirm } from "@/ui/shared/confirm";
 
 /**
  * 자료: 문서를 올리면 서버가 읽어 사실을 뽑는다 (확정 대기로 들어온다).
+ * 문서 목록과 다시 읽기는 제품 화면이 들고 있다 (탭을 옮겨도 읽기가 이어지게).
  * 끌어다 놓기 또는 파일 고르기 → 진행 상태(완료까지 주기적으로 다시 읽기) → 뽑은 사실 수·못 읽은 쪽 수.
  */
-export function DocumentsPanel({ productId, onFactsChanged }: { productId: string; onFactsChanged: () => void }) {
-  const docs = useDocuments(productId, onFactsChanged);
+export function DocumentsPanel({ docs }: { docs: Documents }) {
   const ask = useConfirm();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
