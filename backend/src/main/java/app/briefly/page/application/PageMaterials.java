@@ -1,6 +1,7 @@
 package app.briefly.page.application;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,8 +36,10 @@ public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Pro
 	 */
 	public static PageMaterials of(AdContext ctx, PageOptions options, List<RetiredFact> retired) {
 		// 사실을 골랐으면 고른 것만 AI에 주고, 검수도 고른 사실로 한다. 고르지 않았으면 확정 전부
-		var chosen = options.factCodes().isEmpty() ? ctx.facts()
-				: ctx.facts().stream().filter(f -> options.factCodes().contains(f.code())).toList();
+		// 고른 사실이 새 값으로 바뀌었으면 그 새 값도 고른 것으로 친다
+		var picked = new HashSet<>(options.factCodes());
+		retired.stream().filter(r -> r.current() != null && picked.contains(r.old().code())).forEach(r -> picked.add(r.current().code()));
+		var chosen = picked.isEmpty() ? ctx.facts() : ctx.facts().stream().filter(f -> picked.contains(f.code())).toList();
 		var narrowed = new AdContext(ctx.brand(), ctx.product(), chosen, ctx.assets(), ctx.products(), ctx.materials());
 		var p = ctx.product();
 		var texts = new ArrayList<String>();
@@ -46,7 +49,14 @@ public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Pro
 		p.specs().lines().forEach(line -> texts.add(line.label() + " " + line.value()));
 		// 사용자가 꼭 넣으라고 직접 적은 내용은 사용자가 책임지는 글이라 숫자 대조에서 근거로 친다
 		texts.add(options.mustInclude());
-		var facts = chosen.stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList();
+		var facts = new ArrayList<>(chosen.stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList());
+		// 이미 만든 글은 이전 값의 번호를 근거로 달고 있다. 그 번호는 지금 값을 가리키게 해서,
+		// 글의 숫자만 새 값으로 고치면 통과하게 한다 (없는 번호로 막혀 고칠 길이 없어지지 않게)
+		for (RetiredFact r : retired) {
+			var now = r.current();
+			if (now == null || chosen.stream().noneMatch(f -> f.code().equals(now.code()))) continue;
+			if (facts.stream().noneMatch(f -> f.code().equals(r.old().code()))) facts.add(new Fact(r.old().code(), now.content(), now.evidence()));
+		}
 		var old = retired.stream().map(r -> new RetiredValue(r.old().content(), r.current() == null ? null : r.current().content())).toList();
 		return new PageMaterials(narrowed, new Grounds(facts, texts, old, options.notices()),
 				new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs()));

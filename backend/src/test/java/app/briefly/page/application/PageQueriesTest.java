@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import app.briefly.ad.application.port.CatalogReader;
 import app.briefly.ad.domain.context.AdContext;
+import app.briefly.ad.domain.context.AdFact;
+import app.briefly.ad.domain.context.RetiredFact;
 import app.briefly.page.domain.Block;
 import app.briefly.page.domain.BlockType;
 import app.briefly.page.domain.Page;
@@ -61,5 +63,26 @@ class PageQueriesTest {
 		assertThatThrownBy(() -> queries.export(USER, page.id(), "md", path -> path)).isInstanceOf(ConflictException.class);
 		assertThat(store.pages.get(page.id()).report().failures()).extracting(f -> f.rule()).contains(Rule.UNKNOWN_FACT);
 		assertThat(store.pages.get(page.id()).exportable()).isFalse();
+	}
+
+	@Test
+	void replacedFactAsksOnlyForTheNewValueNotForAMissingNumber() {
+		AdContext ctx = Samples.ctx();
+		var old = ctx.facts().get(0);
+		var now = new AdFact(UUID.randomUUID(), "fact_09", "보온 24시간", "새 시험 성적서");
+		// fact_01(보온 12시간)이 fact_09(보온 24시간)로 바뀌었다. 글은 아직 fact_01을 근거로 달고 12시간이라고 쓴다
+		var facts = new java.util.ArrayList<>(ctx.facts().subList(1, ctx.facts().size()));
+		facts.add(now);
+		when(catalog.context(any(), any())).thenReturn(new AdContext(ctx.brand(), ctx.product(), facts, ctx.assets(), ctx.products(), ctx.materials()));
+		when(catalog.retiredFacts(any(), any())).thenReturn(List.of(new RetiredFact(old, now)));
+		Page page = passedPage();
+		assertThatThrownBy(() -> queries.export(USER, page.id(), "md", path -> path)).isInstanceOf(ConflictException.class);
+		// 숫자만 새 값으로 고치면 되게, 없는 번호로는 막지 않는다
+		assertThat(store.pages.get(page.id()).report().failures()).extracting(f -> f.rule()).contains(Rule.RETIRED_VALUE).doesNotContain(Rule.UNKNOWN_FACT);
+		// 새 값으로 고친 글은 옛 번호를 달고 있어도 통과한다
+		var fixed = new PageDraft("온기로 텀블러 이야기", List.of(new Section(SectionKind.BODY, "본문", null,
+				List.of(new Block(BlockType.TEXT, "아침에 담은 커피가 24시간 뒤에도 따뜻해요.", List.of("fact_01"))))));
+		var materials = PageMaterials.of(catalog.context(USER, page.productId()), page.options(), catalog.retiredFacts(USER, page.productId()));
+		assertThat(materials.check(fixed, page.locale()).passed()).isTrue();
 	}
 }
