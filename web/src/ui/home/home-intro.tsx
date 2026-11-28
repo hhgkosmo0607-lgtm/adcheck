@@ -8,7 +8,7 @@ import { SiteHeader } from "@/ui/shared/site-header";
 import { Chip, LinkButton } from "@/ui/shared";
 
 const STEPS = [
-  { title: "제품 자료를 올려요", body: "장점과 근거, 상세 정보, 사진 몇 장이면 돼요." },
+  { title: "제품 자료를 올려요", body: "사실과 근거, 상세 정보, 사진 몇 장이면 돼요." },
   { title: "자료에 있는 사실만으로 만들어요", body: "인스타 광고, 블로그 글, 쇼핑몰 상세페이지. 자료에 없는 내용은 쓰지 않아요." },
   { title: "검수를 통과하면 내보내요", body: "자료와 다른 숫자, 근거 없는 표현을 찾아서 고칠 곳을 알려 줘요." },
 ];

@@ -20,7 +20,7 @@ export function kindHint(kind: PageKind): string {
 }
 
 /** 장점(사실)이 하나도 없으면 서버가 400을 준다. 누르기 전에 알려 준다 */
-export const NEEDS_FACTS = "장점을 하나 이상 적어야 블로그 글·상세페이지를 만들 수 있어요";
+export const NEEDS_FACTS = "확정된 사실이 하나 이상 있어야 블로그 글·상세페이지를 만들 수 있어요";
 export function canCreatePage(factCount: number | null | undefined): boolean {
   return (factCount ?? 0) > 0;
 }

@@ -20,7 +20,7 @@ export function FactsPicker({
   onSelect,
   onChange,
   selectable = true,
-  itemLabel = "장점",
+  itemLabel = "사실",
 }: {
   productId: string;
   genre?: Genre | null;

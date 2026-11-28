@@ -78,7 +78,7 @@ export function BriefQuestions({ request, onUpdated }: { request: RequestView; o
               )}
               {!q.allowFreeText && (q.options?.length ?? 0) === 0 && (
                 <a href={`/products/${brief.productId ?? ""}`} className="text-sm font-semibold text-accent">
-                  제품 장점 적으러 가기 →
+                  제품 사실 적으러 가기 →
                 </a>
               )}
             </div>

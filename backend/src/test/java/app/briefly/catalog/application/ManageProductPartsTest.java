@@ -15,6 +15,7 @@ import app.briefly.catalog.domain.BrandFact;
 import app.briefly.catalog.domain.Product;
 import app.briefly.shared.domain.UserId;
 import app.briefly.shared.domain.error.BadRequestException;
+import app.briefly.shared.domain.error.ConflictException;
 import app.briefly.shared.domain.error.NotFoundException;
 
 /** 나눈 특징·사진 유스케이스의 소유권 검사와 저장 순서를 확인한다. */
@@ -73,5 +74,25 @@ class ManageProductPartsTest {
         assertThatThrownBy(() -> photos.importPhotos(user, id, new ManageProducts.ImportInput(false, List.of())))
                 .isInstanceOf(BadRequestException.class);
         verifyNoInteractions(products, brands, files);
+    }
+
+    @Test void confirmedFactCanBeEditedUnlessItClashesAndRetiredFactCannot() {
+        when(products.find(user, id)).thenReturn(Optional.of(mock(Product.class)));
+        var weight = new BrandFact(new UUID(0, 10), "fact_01", "무게 320g", null);
+        var warmth = new BrandFact(new UUID(0, 11), "fact_02", "보온 12시간", null);
+        var old = new BrandFact(new UUID(0, 12), "fact_03", "무게 300g", null).retire(weight.id());
+        when(products.facts(user, id)).thenReturn(List.of(weight, warmth, old));
+        when(products.updateFact(any(), any(), any(), any(), any())).thenReturn(true);
+
+        // 확정 사실의 값 고치기
+        facts.updateFact(user, id, weight.id(), new ManageProducts.FactInput(" 무게 350g ", "실측"));
+        verify(products).updateFact(user, id, weight.id(), "무게 350g", "실측");
+        // 다른 확정 사실과 같은 대상인데 값이 달라지면 막는다
+        assertThatThrownBy(() -> facts.updateFact(user, id, weight.id(), new ManageProducts.FactInput("보온 24시간", null)))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("보온 12시간");
+        // 이전 값은 고치지 않는다
+        assertThatThrownBy(() -> facts.updateFact(user, id, old.id(), new ManageProducts.FactInput("무게 310g", null)))
+                .isInstanceOf(ConflictException.class);
+        verify(products, times(1)).updateFact(any(), any(), any(), any(), any());
     }
 }

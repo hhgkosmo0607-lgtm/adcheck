@@ -59,10 +59,16 @@ export function reviewSummary(review: TextReview): { passed: boolean; title: str
   };
 }
 
+/** 서버 설명 앞의 "이전 값입니다: "는 규칙 이름과 겹친다 (설명은 AI 재작성 지시에도 그대로 쓰여 서버에서는 남긴다) */
+const RETIRED_PREFIX = "이전 값입니다: ";
+
 /** 이유 한 줄: 규칙의 쉬운 이름 + 서버가 준 설명 */
 export function findingReason(finding: Pick<TextFinding, "rule" | "message">): string {
   const label = ruleLabel(finding.rule);
-  return finding.message ? `${label}: ${finding.message}` : label;
+  if (!finding.message) return label;
+  const message = finding.rule === "RETIRED_VALUE" && finding.message.startsWith(RETIRED_PREFIX)
+    ? finding.message.slice(RETIRED_PREFIX.length) : finding.message;
+  return `${label}: ${message}`;
 }
 
 export interface Piece {

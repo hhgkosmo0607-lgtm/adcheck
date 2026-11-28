@@ -8,7 +8,7 @@ import { ApiError } from "../shared/api-error";
 import { useLoad } from "../shared/use-load";
 
 /**
- * 사실 목록의 동작: 확정·버리기·새 값으로 바꾸기·지금 값 유지·되돌리기, 값이 다른 사실의 짝 목록.
+ * 사실 목록의 동작: 확정·버리기·고치기·새 값으로 바꾸기·지금 값 유지·되돌리기·지우기, 값이 다른 사실의 짝 목록.
  * 끝나면 onChanged로 제품을 다시 읽게 한다. 짝 목록을 읽지 못해도(서버에 아직 없음) 다른 동작은 그대로 쓴다.
  */
 export function useFactStore(productId: string, onChanged: () => void) {
@@ -64,6 +64,10 @@ export function useFactStore(productId: string, onChanged: () => void) {
     /** 확정 사실 지우기. 그 사실이 낀 짝도 함께 사라진다 */
     remove(factId: string) {
       return run(factId, () => product.removeFact({ id: productId, factId }));
+    },
+    /** 사실 고치기. 다른 확정 사실과 값이 달라지면 서버가 409로 막고 이유를 보인다 */
+    edit(factId: string, input: { content: string; evidence?: string }) {
+      return run(factId, () => product.updateFact({ id: productId, factId }, input));
     },
     /** 이전 값을 다시 확정으로 */
     restore(factId: string) {

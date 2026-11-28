@@ -12,7 +12,7 @@ import { FactSource } from "@/ui/shared/fact-source";
 import { EvidenceOptions } from "./evidence-options";
 
 /**
- * 제품의 사실 목록. 상태별 묶음: 값이 다른 사실(비교) → 확정 대기(확정·버리기) → 확정 → 이전 값(되돌리기).
+ * 제품의 사실 목록. 상태별 묶음: 값이 다른 사실(비교) → 확정 대기(확정·버리기) → 확정(고치기·지우기) → 이전 값(되돌리기·지우기).
  * 글에는 확정된 사실만 들어간다. 사실마다 출처를 보이고, 누르면 원문 인용을 펼친다.
  */
 export function FactList({ productId, genre, facts, onChange }: { productId: string; genre?: Genre | null; facts: StoreFact[]; onChange: () => void }) {
@@ -21,15 +21,24 @@ export function FactList({ productId, genre, facts, onChange }: { productId: str
   const groups = groupFacts(facts);
   const pending = pendingWithoutClash(groups.pending, store.clashes);
 
-  async function remove(fact: StoreFact) {
-    const ok = await ask({ title: "이 사실을 지울까요?", message: `${fact.content}\n지우면 앞으로 만드는 글에 들어가지 않아요.`, confirmLabel: "지우기", danger: true });
+  const [editing, setEditing] = useState<string | null>(null);
+
+  async function remove(fact: StoreFact, retired = false) {
+    const message = retired
+      ? `${fact.content}\n지우면 되돌릴 수 없어요. 이 값을 쓴 예전 글은 검수에서 "없는 사실 번호"로 걸릴 수 있어요.`
+      : `${fact.content}\n지우면 앞으로 만드는 글에 들어가지 않아요.`;
+    const ok = await ask({ title: retired ? "이 이전 값을 지울까요?" : "이 사실을 지울까요?", message, confirmLabel: "지우기", danger: true });
     if (!ok) return;
     await store.remove(fact.id);
   }
 
+  async function save(fact: StoreFact, input: { content: string; evidence?: string }) {
+    if (await store.edit(fact.id, input)) setEditing(null);
+  }
+
   return (
     <div className="space-y-8">
-      {store.error != null && <ErrorText error={store.error} />}
+      {store.error != null && editing === null && <ErrorText error={store.error} />}
 
       {(store.clashes.length > 0 || store.clashError != null) && (
         <section aria-labelledby="facts-clash">
@@ -67,8 +76,11 @@ export function FactList({ productId, genre, facts, onChange }: { productId: str
           </p>
         ) : (
           <ul className="divide-y divide-line rounded-xl border border-line">
-            {groups.confirmed.map(fact => (
+            {groups.confirmed.map(fact => editing === fact.id ? (
+              <EditFact key={fact.id} fact={fact} busy={store.busy === fact.id} error={store.error} onSave={input => void save(fact, input)} onCancel={() => setEditing(null)} />
+            ) : (
               <FactRow key={fact.id} fact={fact}>
+                <Button size="sm" variant="ghost" aria-label={`${fact.content} 고치기`} disabled={store.busy !== null} onClick={() => setEditing(fact.id)}>고치기</Button>
                 <Button size="sm" variant="ghost" aria-label={`${fact.content} 지우기`} busy={store.busy === fact.id} disabled={store.busy !== null} onClick={() => void remove(fact)}>지우기</Button>
               </FactRow>
             ))}
@@ -86,6 +98,7 @@ export function FactList({ productId, genre, facts, onChange }: { productId: str
               return (
                 <FactRow key={fact.id} fact={fact} muted note={now ? `지금 값: ${now.content}` : undefined}>
                   <Button size="sm" variant="secondary" busy={store.busy === fact.id} disabled={store.busy !== null} onClick={() => void store.restore(fact.id)}>되돌리기</Button>
+                  <Button size="sm" variant="ghost" aria-label={`${fact.content} 지우기`} disabled={store.busy !== null} onClick={() => void remove(fact, true)}>지우기</Button>
                 </FactRow>
               );
             })}
@@ -115,6 +128,27 @@ function FactRow({ fact, children, muted, note }: { fact: StoreFact; children?: 
         <FactSource fact={fact} />
       </div>
       {children && <div className="flex shrink-0 items-center gap-1.5">{children}</div>}
+    </li>
+  );
+}
+
+/** 확정 사실 고치기: 그 자리에서 내용·근거를 바꾼다. 출처는 그대로 남는다 */
+function EditFact({ fact, busy, error, onSave, onCancel }: { fact: StoreFact; busy: boolean; error: unknown; onSave: (input: { content: string; evidence?: string }) => void; onCancel: () => void }) {
+  const [content, setContent] = useState(fact.content);
+  const [evidence, setEvidence] = useState(fact.evidence ?? "");
+  return (
+    <li className="p-3 sm:p-4">
+      <form onSubmit={e => { e.preventDefault(); onSave({ content: content.trim(), evidence: evidence.trim() || undefined }); }}
+        className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <Input required maxLength={200} aria-label="사실" value={content} onChange={e => setContent(e.target.value)} autoFocus />
+        <Input maxLength={200} aria-label="근거" placeholder="근거 (예: 자체 시험 결과)" value={evidence} onChange={e => setEvidence(e.target.value)} />
+        <div className="flex gap-1.5">
+          <Button type="submit" size="sm" busy={busy} disabled={!content.trim()}>저장</Button>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>취소</Button>
+        </div>
+      </form>
+      {error != null && <div className="mt-2"><ErrorText error={error} /></div>}
+      <p className="mt-1.5 text-xs text-muted">고친 내용은 앞으로 만드는 글과 다시 하는 검수에 쓰여요.</p>
     </li>
   );
 }

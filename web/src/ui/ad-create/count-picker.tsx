@@ -14,7 +14,7 @@ export function CountPicker({
   onChange,
   photoCount,
   factCount,
-  factLabel = "장점",
+  factLabel = "사실",
   topic = false,
   autoCount,
 }: {

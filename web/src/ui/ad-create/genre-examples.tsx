@@ -5,7 +5,7 @@ const EXAMPLES: Partial<Record<Genre, { folder: string; brand: string }>> = {
   GOODS: { folder: "goods", brand: "하루공방" },
   FASHION: { folder: "fashion", brand: "포근" },
   BEAUTY: { folder: "beauty", brand: "결" },
-  APP: { folder: "app", brand: "Briefly" },
+  APP: { folder: "app", brand: "모아" },
 };
 
 /**

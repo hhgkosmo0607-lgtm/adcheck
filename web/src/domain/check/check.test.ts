@@ -36,6 +36,7 @@ test("고쳐야 할 것이 앞에 오고, 요약은 통과 여부와 개수", ()
 test("규칙은 쉬운 말로, 모르는 규칙도 영어 이름을 보이지 않는다", () => {
   expect(findingReason(findings[1])).toBe("자료와 다른 숫자: 자료에는 500ml예요");
   expect(findingReason({ rule: "RETIRED_VALUE" })).toBe("지금은 쓰지 않는 이전 값");
+  expect(findingReason({ rule: "RETIRED_VALUE", message: "이전 값입니다: 320g (지금 값: 350g)" })).toBe("지금은 쓰지 않는 이전 값: 320g (지금 값: 350g)");
   expect(findingReason({ rule: "SOMETHING_NEW" })).toBe("확인이 필요한 곳");
 });
 

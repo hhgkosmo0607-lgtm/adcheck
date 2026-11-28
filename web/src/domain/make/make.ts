@@ -6,7 +6,7 @@ export type Output = "INSTAGRAM" | "BLOG" | "DETAIL";
 export type PageOutput = Exclude<Output, "INSTAGRAM">;
 
 export const OUTPUTS: { kind: Output; label: string; hint: string }[] = [
-  { kind: "INSTAGRAM", label: "인스타 광고", hint: "여러 장을 넘겨 보는 카드 광고. 사진과 구성은 다음 화면에서 골라요" },
+  { kind: "INSTAGRAM", label: "인스타 광고", hint: "여러 장을 넘겨 보는 카드 광고. 사진과 구성은 다음 화면에서 골라요. 아래에서 고른 사실과 상관없이 확정된 사실을 모두 써요" },
   { kind: "BLOG", label: "블로그 글", hint: "네이버 블로그 등에 붙여 넣는 소개 글" },
   { kind: "DETAIL", label: "상세페이지", hint: "쇼핑몰 상세 설명에 넣는 긴 이미지와 글" },
 ];

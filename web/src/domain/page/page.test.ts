@@ -187,9 +187,9 @@ describe("근거 이름·검수 상태·만들기 전 확인", () => {
     expect(firstFixTarget(missing)).toBe("page-block-0-0");
     expect(firstFixTarget({ ...page, report: { passed: false, findings: [{ rule: "EMPTY", severity: "FAIL", sectionIndex: 9, blockIndex: 0 }] } })).toBeNull();
   });
-  it("장점이 없으면 블로그 글·상세페이지를 만들 수 없다고 미리 알린다", () => {
+  it("확정된 사실이 없으면 블로그 글·상세페이지를 만들 수 없다고 미리 알린다", () => {
     expect([canCreatePage(0), canCreatePage(null), canCreatePage(undefined), canCreatePage(1)]).toEqual([false, false, false, true]);
-    expect(NEEDS_FACTS).toContain("장점");
+    expect(NEEDS_FACTS).toContain("사실");
     expect([kindHint("BLOG"), kindHint("DETAIL")].every(h => h.length > 0)).toBe(true);
   });
 });

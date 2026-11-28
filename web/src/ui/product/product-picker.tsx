@@ -88,7 +88,7 @@ export function ProductPicker({
                 <span>
                   <span className="block font-semibold">{p.name}</span>
                   <span className={cx("block text-xs", (selectedIds ? selectedIds.includes(p.id!) : selectedId === p.id) ? "text-accent-strong/80" : "text-muted")}>
-                    사진 {p.photoCount} · 장점 {p.factCount}
+                    사진 {p.photoCount} · 사실 {p.factCount}
                   </span>
                 </span>
               </button>
