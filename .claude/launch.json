@@ -29,6 +29,15 @@
       "port": 8091
     },
     {
+      "name": "backend-claude-cli-account2",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && CLAUDE_CONFIG_DIR=$HOME/.claude-account2 BRIEFLY_CLI_DUMP_DIR=data/cli-dump FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381 --briefly.llm.cli-model=claude/opus'"
+      ],
+      "port": 8091
+    },
+    {
       "name": "backend-mailbox",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

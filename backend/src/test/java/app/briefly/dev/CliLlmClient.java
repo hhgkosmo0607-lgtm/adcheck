@@ -62,6 +62,7 @@ class CliLlmClient implements LlmClient {
 				Files.write(p, img.bytes());
 				images.add(p);
 			}
+			dump(call, images);
 			LlmResult r = switch (tool) {
 				case "claude" -> claude(call, name, dir, images, start);
 				case "codex" -> codex(call, name, dir, images, start);
@@ -121,6 +122,23 @@ class CliLlmClient implements LlmClient {
 	}
 
 	/** 사진은 파일로 넘기고 순서를 글로 알린다 (Claude는 Read 도구로 본다) */
+	/**
+	 * 원가를 재려고 BRIEFLY_CLI_DUMP_DIR이 있으면 호출마다 지시문(system)과 글(user)을 그대로 남긴다.
+	 * 명령줄은 자체 지시문이 더해져 입력 토큰이 부풀므로, 남긴 글로 서비스 지시문의 토큰만 따로 잰다.
+	 */
+	private static void dump(LlmCall call, List<Path> images) {
+		String to = System.getenv("BRIEFLY_CLI_DUMP_DIR");
+		if (to == null || to.isBlank()) return;
+		try {
+			Path dir = Files.createDirectories(Path.of(to));
+			String name = System.currentTimeMillis() + "-" + call.stage();
+			Files.writeString(dir.resolve(name + ".system.txt"), call.system() == null ? "" : call.system());
+			Files.writeString(dir.resolve(name + ".user.txt"), prompt(call, images));
+		} catch (IOException e) {
+			log.warn("명령줄 호출 기록 실패: {}", e.getMessage());
+		}
+	}
+
 	private static String prompt(LlmCall call, List<Path> images) {
 		var s = new StringBuilder(call.user());
 		if (!images.isEmpty()) {
@@ -134,7 +152,8 @@ class CliLlmClient implements LlmClient {
 	/** 서버 환경의 다른 Claude 설정(데스크톱 앱 등)이 섞이지 않게 ANTHROPIC_·CLAUDE_ 변수를 빼고 실행한다 */
 	private static String run(List<String> cmd, String stdin, Path dir) throws IOException {
 		var pb = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true);
-		pb.environment().keySet().removeIf(k -> k.startsWith("ANTHROPIC") || k.startsWith("CLAUDE"));
+		// 이 세션의 값은 넘기지 않는다. 어느 구독 계정으로 부를지(CLAUDE_CONFIG_DIR)만 남긴다
+		pb.environment().keySet().removeIf(k -> (k.startsWith("ANTHROPIC") || k.startsWith("CLAUDE")) && !k.equals("CLAUDE_CONFIG_DIR"));
 		Process p = pb.start();
 		try (var w = p.outputWriter(StandardCharsets.UTF_8)) {
 			w.write(stdin);

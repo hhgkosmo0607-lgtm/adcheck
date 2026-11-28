@@ -18,11 +18,14 @@ public enum BlockType {
 		return this == NOTICE;
 	}
 
-	/** AI가 쓴 이름을 읽는다. 모르는 이름과 표 줄(코드만 만든다)은 보통 문단으로 본다 */
+	/**
+	 * AI가 쓴 이름을 읽는다. 모르는 이름과 코드만 만드는 표 줄·안내(필수 고지)는 보통 문단으로 본다.
+	 * AI가 쓴 안내를 고지로 두면 화면에서 고칠 수 없고 브랜드 고지로 오해된다.
+	 */
 	public static BlockType read(String name) {
 		try {
 			BlockType type = valueOf(String.valueOf(name).strip().toUpperCase(Locale.ROOT));
-			return type == SPEC_ROW ? TEXT : type;
+			return type == SPEC_ROW || type == NOTICE ? TEXT : type;
 		} catch (IllegalArgumentException e) {
 			return TEXT;
 		}

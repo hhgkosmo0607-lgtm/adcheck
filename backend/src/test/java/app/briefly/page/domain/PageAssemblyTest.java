@@ -56,6 +56,8 @@ class PageAssemblyTest {
 		assertThat(SectionKind.read(null, PageKind.BLOG)).isEqualTo(SectionKind.BODY);
 		assertThat(BlockType.read("bullet")).isEqualTo(BlockType.BULLET);
 		assertThat(BlockType.read("SPEC_ROW")).isEqualTo(BlockType.TEXT);
+		// 안내(필수 고지)는 코드만 붙인다. AI가 쓴 안내는 고칠 수 있는 문단이 된다
+		assertThat(BlockType.read("NOTICE")).isEqualTo(BlockType.TEXT);
 		assertThat(BlockType.read("표")).isEqualTo(BlockType.TEXT);
 	}
 
