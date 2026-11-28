@@ -136,4 +136,24 @@ class PageAssemblyTest {
 		assertThat(PageAssembly.withNotices(PageKind.BLOG, withNotices, notices)).isEqualTo(withNotices);
 		assertThat(PageAssembly.withNotices(PageKind.BLOG, blog, List.of())).isSameAs(blog);
 	}
+
+	@Test
+	void blogGetsOnePriceLineOnlyWhenAskedAndMissing() {
+		var notice = BlockType.noticeOf("협찬을 받아 쓴 글입니다");
+		var blog = new PageDraft("제목", List.of(new Section(SectionKind.BODY, null, null, List.of(Block.text("본문"))),
+				new Section(SectionKind.CLOSING, null, null, List.of(Block.text("마무리"), notice))));
+		// 가격이 없으면 마무리 끝, 고지 앞에 한 줄
+		var priced = PageAssembly.withPrice(PageKind.BLOG, blog, "39,000원", true);
+		assertThat(priced.sections().get(1).blocks()).extracting(Block::text).containsExactly("마무리", "가격: 39,000원", "협찬을 받아 쓴 글입니다");
+		// 표기가 달라도 같은 값이 이미 있으면 그대로
+		var written = blog.withBlock(1, 0, Block.text("지금 3만 9천 원에 만날 수 있어요"));
+		assertThat(PageAssembly.withPrice(PageKind.BLOG, written, "39,000원", true)).isEqualTo(written);
+		// 가격 넣기를 안 골랐거나 상세페이지면 그대로
+		assertThat(PageAssembly.withPrice(PageKind.BLOG, blog, "39,000원", false)).isEqualTo(blog);
+		assertThat(PageAssembly.withPrice(PageKind.DETAIL, blog, "39,000원", true)).isEqualTo(blog);
+		// 마무리 구역이 없으면 만든다
+		var noClosing = new PageDraft("제목", blog.sections().subList(0, 1));
+		assertThat(PageAssembly.withPrice(PageKind.BLOG, noClosing, "39,000원", true).sections()).extracting(Section::kind)
+				.containsExactly(SectionKind.BODY, SectionKind.CLOSING);
+	}
 }

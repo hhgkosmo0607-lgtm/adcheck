@@ -84,7 +84,7 @@ public class PagePrompts {
 		var lines = new StringBuilder("브랜드명: ").append(brand.name()).append("\n제품명: ").append(product.name());
 		String price = product.displayPrice();
 		if (options != null) lines.append("\n가격: ").append(price == null || price.isBlank() ? "없음"
-				: price + (priceAllowed && options.includePrice() ? " (글에 넣어도 됨)" : " (글에 넣지 않는다)"));
+				: price + (priceAllowed && options.includePrice() ? " (글에 꼭 한 번, 적힌 그대로 쓴다)" : " (글에 넣지 않는다)"));
 		if (ctx.target() != null && !ctx.target().isBlank()) lines.append("\n타깃: ").append(ctx.target());
 		var tone = brand.tone();
 		if (tone != null) lines.append("\n말투: ").append(tone.honorific() ? "존댓말(해요체)" : "반말").append(tone.emoji() ? ", 이모지 조금" : ", 이모지 없이")

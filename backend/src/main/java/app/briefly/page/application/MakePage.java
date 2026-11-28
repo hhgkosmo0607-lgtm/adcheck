@@ -101,6 +101,12 @@ public class MakePage {
 			draft = keep(FactLock.dropFailed(draft, report, fallbackTitle), dropped);
 			report = materials.check(draft, page.locale());
 		}
+		// 가격 넣기를 골랐는데 블로그 글에 가격이 없으면 코드가 한 줄 붙인다 (남은 글이 없으면 붙이지 않는다)
+		PageDraft priced = PageAssembly.withPrice(page.kind(), draft, materials.product().price(), page.options().includePrice());
+		if (priced != draft) {
+			draft = priced;
+			report = materials.check(draft, page.locale());
+		}
 		// 필수 고지는 AI가 쓰지 않는다. 사실 잠금이 끝난 글에 코드가 그대로 붙인다 (남은 글이 없으면 붙이지 않는다)
 		if (!draft.sections().isEmpty() && !page.options().notices().isEmpty()) {
 			draft = PageAssembly.withNotices(page.kind(), draft, page.options().notices());
