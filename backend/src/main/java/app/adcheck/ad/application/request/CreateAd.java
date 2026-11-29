@@ -3,8 +3,10 @@ package app.adcheck.ad.application.request;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import app.adcheck.ad.application.port.AdRequestStore;
 import app.adcheck.ad.application.port.BriefReaderAi;
@@ -25,6 +27,7 @@ import app.adcheck.shared.application.port.Clock;
 import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.UserId;
+import app.adcheck.shared.domain.error.BadRequestException;
 import app.adcheck.shared.domain.error.NotFoundException;
 
 /** 제품·여러 제품·주제로 광고 제작을 요청한다. */
@@ -48,8 +51,18 @@ public class CreateAd {
 		this.clock = clock;
 	}
 
+	/** @param factCodes 만들기 화면에서 고른 사실 번호. 비었으면 확정 사실을 모두 쓴다 (한 제품 광고만) */
 	public record NewAd(UUID productId, String text, Goal goal, TemplateType template, String keyFactId, String target,
-			String tone, Look look, Genre genre, Integer cardCount, UUID brandId, AdSubject subject) {
+			String tone, Look look, Genre genre, Integer cardCount, UUID brandId, AdSubject subject, List<String> factCodes) {
+
+		public NewAd {
+			factCodes = factCodes == null ? List.of() : List.copyOf(factCodes);
+		}
+
+		public NewAd(UUID productId, String text, Goal goal, TemplateType template, String keyFactId, String target,
+				String tone, Look look, Genre genre, Integer cardCount, UUID brandId, AdSubject subject) {
+			this(productId, text, goal, template, keyFactId, target, tone, look, genre, cardCount, brandId, subject, null);
+		}
 
 		public NewAd(UUID productId, String text, Goal goal, TemplateType template, String keyFactId, String target,
 				String tone, Look look, Genre genre, Integer cardCount) {
@@ -80,7 +93,7 @@ public class CreateAd {
 		var assembly = assembly(in);
 		assembly.requireProduct();
 		AdProduct product = catalog.findProduct(user, in.productId()).orElseThrow(() -> new NotFoundException("제품"));
-		AdContext ctx = catalog.context(user, product.id());
+		AdContext ctx = chosen(catalog.context(user, product.id()), in.factCodes(), in.keyFactId());
 		assembly.validateCreative(ctx, today());
 		String target = assembly.productTarget();
 		// 기존에는 setTarget 뒤 읽었던 정보다. 저장 없이 사본에 반영해 AI 입력도 유지한다.
@@ -88,6 +101,11 @@ public class CreateAd {
 		Look remembered = catalog.findBrand(user, product.brandId())
 				.map(br -> br.design() == null ? null : br.design().options()).orElse(null);
 		BriefDraft assembled = assembly.productDraft(remembered, product, ctx, today());
+		if (!in.factCodes().isEmpty()) {
+			var withCodes = assembled.toBuilder();
+			withCodes.factCodes = in.factCodes();
+			assembled = withCodes.build();
+		}
 		BriefDraft draft = assembled;
 		String text = assembly.requestText();
 		BriefReaderAi.Read read = null;
@@ -119,7 +137,7 @@ public class CreateAd {
 			assembly.validateProductBrand(product);
 			String key = assembly.singleProductKey(in.keyFactId() == null ? catalog.facts(user, product.id()) : List.of());
 			return create(user, new NewAd(product.id(), in.text(), in.goal(), in.template(), key,
-					in.target(), in.tone(), in.look(), in.genre(), in.cardCount(), null, null));
+					in.target(), in.tone(), in.look(), in.genre(), in.cardCount(), null, null, in.factCodes()));
 		}
 		AdContext ctx = catalog.context(user, in.brandId(), null, subject);
 		assembly.validateCreative(ctx, today());
@@ -132,6 +150,18 @@ public class CreateAd {
 		catalogWriter.touchBrand(user, in.brandId());
 		submission.submitIfComplete(user, id, draft);
 		return id;
+	}
+
+	/**
+	 * 고른 사실만 남긴다. 확정 사실이 아닌 번호가 있으면 400. 강조할 사실은 고른 것에 없어도 함께 남긴다 (셀러가 직접 고른 사실이다).
+	 */
+	private static AdContext chosen(AdContext ctx, List<String> codes, String keyFactId) {
+		if (codes.isEmpty()) return ctx;
+		var known = ctx.facts().stream().map(f -> f.code()).collect(Collectors.toSet());
+		if (!known.containsAll(codes)) throw new BadRequestException("고른 사실 중 확정되지 않았거나 없는 것이 있어요. 사실 목록을 다시 확인해 주세요");
+		var keep = new ArrayList<>(codes);
+		if (keyFactId != null && known.contains(keyFactId) && !keep.contains(keyFactId)) keep.add(keyFactId);
+		return ctx.onlyFacts(keep);
 	}
 
 	private LocalDate today() {

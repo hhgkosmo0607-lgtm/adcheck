@@ -32,7 +32,15 @@ public record BriefDraft(
 		List<BriefQuestion> questions,
 		AdSubject subject,
 		MixedLayout mixedLayout,
-		CardAdjustment adjustment) {
+		CardAdjustment adjustment,
+		List<String> factCodes) {
+
+	public BriefDraft(UUID brandId, UUID productId, Goal goal, TemplateType template, String keyMessage, String keyFactId,
+			List<String> evidence, String target, String tone, List<String> notes, Look look, Genre genre, Integer cardCount,
+			Set<BriefField> autoFilled, List<BriefQuestion> questions, AdSubject subject, MixedLayout mixedLayout, CardAdjustment adjustment) {
+		this(brandId, productId, goal, template, keyMessage, keyFactId, evidence, target, tone, notes, look, genre, cardCount,
+				autoFilled, questions, subject, mixedLayout, adjustment, null);
+	}
 
 	public BriefDraft(UUID brandId, UUID productId, Goal goal, TemplateType template, String keyMessage, String keyFactId,
 			List<String> evidence, String target, String tone, List<String> notes, Look look, Genre genre, Integer cardCount,
@@ -61,6 +69,7 @@ public record BriefDraft(
 		look = look == null ? Look.NONE : look;
 		autoFilled = autoFilled == null || autoFilled.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(autoFilled));
 		questions = questions == null ? List.of() : List.copyOf(questions);
+		factCodes = factCodes == null ? List.of() : List.copyOf(factCodes);
 	}
 
 	public static BriefDraft empty() {
@@ -75,7 +84,7 @@ public record BriefDraft(
 	public Brief toBrief() {
 		if (!isComplete()) throw new IllegalStateException("브리프가 아직 완성되지 않았습니다");
 		return new Brief(brandId, productId, goal, template, keyMessage, keyFactId, evidence, target, tone, notes, look, genre,
-				CardCount.clamp(template, cardCount), subject, mixedLayout, List.of(), adjustment);
+				CardCount.clamp(template, cardCount), subject, mixedLayout, List.of(), adjustment, factCodes);
 	}
 
 	public Builder toBuilder() {
@@ -99,6 +108,7 @@ public record BriefDraft(
 		public Integer cardCount;
 		public MixedLayout mixedLayout;
 		public CardAdjustment adjustment;
+		public List<String> factCodes;
 		public final Set<BriefField> autoFilled = EnumSet.noneOf(BriefField.class);
 		public final List<BriefQuestion> questions = new ArrayList<>();
 
@@ -119,12 +129,13 @@ public record BriefDraft(
 			cardCount = d.cardCount;
 			mixedLayout = d.mixedLayout;
 			adjustment = d.adjustment;
+			factCodes = d.factCodes;
 			autoFilled.addAll(d.autoFilled);
 		}
 
 		public BriefDraft build() {
 			return new BriefDraft(brandId, productId, goal, template, keyMessage, keyFactId, evidence, target, tone, notes, look, genre, cardCount,
-					autoFilled, questions, subject, mixedLayout, adjustment);
+					autoFilled, questions, subject, mixedLayout, adjustment, factCodes);
 		}
 	}
 }

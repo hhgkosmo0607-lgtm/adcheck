@@ -86,6 +86,24 @@ class CreateAdTest {
 	}
 
 	@Test
+	void chosenFactsAreSavedOnTheBriefAndUnknownOnesAreRefused() {
+		product();
+		String first = ctx.facts().get(0).code();
+		create.create(user, new CreateAd.NewAd(Samples.PRODUCT_ID, "", null, TemplateType.PRODUCT_INTRO, first, null, null, Look.NONE,
+				Genre.GOODS, 4, null, null, List.of(first)));
+		var draft = ArgumentCaptor.forClass(BriefDraft.class);
+		verify(requests).insert(eq(user), eq(""), draft.capture(), eq(AdRequest.Phase.NEEDS_INPUT));
+		assertThat(draft.getValue().factCodes()).containsExactly(first);
+		// 고른 사실만 남긴 문맥
+		assertThat(ctx.onlyFacts(List.of(first)).facts()).extracting(AdFact::code).containsExactly(first);
+		assertThat(ctx.onlyFacts(List.of()).facts()).hasSameSizeAs(ctx.facts());
+
+		assertThatThrownBy(() -> create.create(user, new CreateAd.NewAd(Samples.PRODUCT_ID, "", null, TemplateType.PRODUCT_INTRO, null, null,
+				null, Look.NONE, Genre.GOODS, 4, null, null, List.of("fact_99")))).isInstanceOf(BadRequestException.class)
+				.hasMessageContaining("확정되지 않았거나 없는");
+	}
+
+	@Test
 	void rejectedFactDoesNotWriteTargetLookOrGenre() {
 		product();
 		assertThatThrownBy(() -> create.create(user, input(4, "missing", Look.NONE, "새 대상", "")))

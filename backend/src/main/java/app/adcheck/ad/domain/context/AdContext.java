@@ -1,6 +1,8 @@
 package app.adcheck.ad.domain.context;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 /**
@@ -26,6 +28,17 @@ public record AdContext(AdBrand brand, AdProduct product, List<AdFact> facts, Li
 		facts = facts == null ? List.of() : List.copyOf(facts);
 		assets = assets == null ? List.of() : List.copyOf(assets);
 		materials = AdMaterial.select(materials, facts);
+	}
+
+	/**
+	 * 셀러가 고른 사실만 남긴 사본 (만들기 화면의 "넣을 사실").
+	 *
+	 * @param codes 고른 사실 번호. 비었으면 확정 사실을 모두 쓴다 (예전 요청과 고르지 않은 경우)
+	 */
+	public AdContext onlyFacts(Collection<String> codes) {
+		if (codes == null || codes.isEmpty()) return this;
+		var keep = Set.copyOf(codes);
+		return new AdContext(brand, product, facts.stream().filter(f -> keep.contains(f.code())).toList(), assets, products, materials);
 	}
 
 	/** 이 광고의 기본 타깃: 제품 타깃, 없으면 브랜드 타깃 */

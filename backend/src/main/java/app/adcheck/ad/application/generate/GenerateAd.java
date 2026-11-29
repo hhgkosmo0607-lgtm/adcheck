@@ -80,7 +80,7 @@ public class GenerateAd {
 		// 사진 종류는 사진 고르기·카드 구성에 쓰인다. 뒤에서 덜 끝난 사진은 여기서 마저 분석한다
 		catalog.finishPhotoAnalysis(user, brief.subject() == null ? Collections.singletonList(brief.productId()) : brief.subject().productIds());
 		AdContext ctx = CreativeMaterials.applyLookForNew(
-				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()), brief.look(), brief.subject(),
+				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()).onlyFacts(brief.factCodes()), brief.look(), brief.subject(),
 				Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.of("Asia/Seoul")).toLocalDate());
 		long start = clock.millis();
         ctx = ctx.withMaterials(catalog.advertisingMaterials(user, requestId, ctx));

@@ -10,11 +10,12 @@ import { adReady, maximumProducts, selectedTemplate } from "@/domain/ad-create/p
 import { defaultGenre } from "@/domain/ad-create/default-genre";
 import { defaultLook, validColor } from "@/domain/ad-create/look";
 import { minimumCards, compositionProblem, isPhotoOnly, isMixed } from "@/domain/ad-create/composition";
-import { buildAdRequest } from "@/domain/ad-create/request";
+import { buildAdRequest, chosenFactCodes } from "@/domain/ad-create/request";
 import { extrasError, mixedFlow, type AdExtras } from "@/domain/ad-create/mixed-flow";
 import { defaultOptions, effectiveOptions as resolveOptions } from "@/domain/ad-create/options";
 
-export function useQuickAd({ brandId, brand, initialProductId, onCreated }: { brandId: string; brand: Brand; initialProductId: string | null; onCreated: (id: string) => void }) {
+/** @param initialFactCodes 만들기에서 고른 사실 번호. 그 제품 하나로 만들 때만 보낸다 (비었으면 확정 사실을 모두 쓴다) */
+export function useQuickAd({ brandId, brand, initialProductId, initialFactCodes = [], onCreated }: { brandId: string; brand: Brand; initialProductId: string | null; initialFactCodes?: string[]; onCreated: (id: string) => void }) {
   const repositories = useRepositories();
   const products = useLoad(() => repositories.product.list({ brandId }), [brandId]);
   const account = useLoad(() => repositories.brand.instagram(brandId), [brandId]);
@@ -102,6 +103,7 @@ export function useQuickAd({ brandId, brand, initialProductId, onCreated }: { br
         brandId, mode, topic, content, productIds: selectedIds, photoIds: topicPhotos.map(p => p.id!),
         keyFact: keys[selectedIds[0]], goal, template, genre, text, count: photoOnly ? null : count, target: targetOverride,
         look, options: effectiveOptions, extras: mixed ? activeExtras : undefined,
+        factCodes: chosenFactCodes(mode, selectedIds, initialProductId, initialFactCodes),
       }));
       onCreated(r.id!);
     } catch (e) { setError(e); setMaking(false); }

@@ -17,6 +17,7 @@ import app.adcheck.ad.domain.look.Look;
  * @param look      이번 광고의 색·존댓말·이모지 (비어 있으면 알아서)
  * @param genre     광고 장르 (null이면 생활용품·잡화). 카피 지시문과 카드 틀을 정한다
  * @param cardCount 카드 장수 (null이면 틀이 본래 가진 장수). 틀의 최소~10장
+ * @param factCodes 셀러가 고른 사실 번호 (만들기 화면의 "넣을 사실"). 비었으면 확정 사실을 모두 쓴다
  * @param droppedFacts 혼합형에서 자동 검사를 끝내 통과하지 못해 뺀 특징 카드의 사실 번호. 저장하지 않고 결과 문안에서 다시 구한다 ({@link #fitTo})
  */
 public record Brief(
@@ -36,7 +37,8 @@ public record Brief(
 		AdSubject subject,
 		MixedLayout mixedLayout,
 		List<String> droppedFacts,
-		CardAdjustment adjustment) {
+		CardAdjustment adjustment,
+		List<String> factCodes) {
 
 	public Brief {
 		genre = Genre.orDefault(genre);
@@ -45,6 +47,7 @@ public record Brief(
 		evidence = evidence == null ? List.of() : List.copyOf(evidence);
 		notes = notes == null ? List.of() : List.copyOf(notes);
 		droppedFacts = droppedFacts == null ? List.of() : List.copyOf(droppedFacts);
+		factCodes = factCodes == null ? List.of() : List.copyOf(factCodes);
 		look = look == null ? Look.NONE : look;
 		if (look.creativeChoice() != null && look.creativeChoice().usesCardFlow() && template != null)
 			CardFlow.apply(subject == null ? template.cards(cardCount) : subject.specs(template, cardCount), look.creativeChoice(), subject);
@@ -79,7 +82,7 @@ public record Brief(
 	/** 뺀 특징 카드의 사실 번호만 바꾼 사본. */
 	public Brief withDroppedFacts(List<String> value) {
 		return new Brief(brandId, productId, goal, template, keyMessage, keyFactId, evidence, target, tone, notes, look, genre, cardCount,
-				subject, mixedLayout, value, adjustment);
+				subject, mixedLayout, value, adjustment, factCodes);
 	}
 
 	/** 저장된 문안에 맞춘 브리프. 혼합형에서 특징 카드를 뺀 문안이면 그 카드를 뺀 규격이 된다. */

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { adHref, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+import { adHref, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
 
 const codes = ["fact_01", "fact_02", "fact_03"];
 const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
@@ -45,22 +45,25 @@ test("단계 표시는 앞 단계로만 돌아갈 수 있다", () => {
   expect(stepLinks(3, null).map(s => s.href)).toEqual(["/make", null, null]);
   expect(makeHref("p 1")).toBe("/make?product=p%201");
   expect(adHref("p1")).toBe("/new?product=p1");
+  expect(adHref("p1", ["fact_01", "fact_03"])).toBe("/new?product=p1&facts=fact_01,fact_03");
+  expect(readFactCodes("fact_01, fact_03,,fact_01")).toEqual(["fact_01", "fact_03"]);
+  expect(readFactCodes(null)).toEqual([]);
 });
 
 test("결과 주소에 만든 글의 id를 담고 그대로 읽는다", () => {
-  const result = { productId: "p1", ids: ["a", "b"], ad: true, failed: [] };
+  const result = { productId: "p1", ids: ["a", "b"], ad: true, failed: [], facts: ["fact_02"] };
   const href = resultHref(result);
-  expect(href).toBe("/make/result?product=p1&ids=a,b&ad=1");
+  expect(href).toBe("/make/result?product=p1&ids=a,b&ad=1&facts=fact_02");
   const params = new URLSearchParams(href.split("?")[1]);
   expect(readResult(name => params.get(name))).toEqual(result);
-  expect(readResult(() => null)).toEqual({ productId: null, ids: [], ad: false, failed: [] });
+  expect(readResult(() => null)).toEqual({ productId: null, ids: [], ad: false, failed: [], facts: [] });
   const odd = new URLSearchParams("ids=a,,a,b&failed=DETAIL,INSTAGRAM,기타");
   expect(readResult(name => odd.get(name))).toMatchObject({ ids: ["a", "b"], failed: ["DETAIL"] });
-  expect(resultHref({ productId: "p1", ids: [], ad: false, failed: ["BLOG"] })).toBe("/make/result?product=p1&failed=BLOG");
+  expect(resultHref({ productId: "p1", ids: [], ad: false, failed: ["BLOG"], facts: ["fact_01"] })).toBe("/make/result?product=p1&failed=BLOG");
 });
 
 test("다시 만든 글은 같은 탭 자리에, 지운 글은 탭에서 뺀다", () => {
-  const result = { productId: "p1", ids: ["a", "b"], ad: false, failed: [] };
+  const result = { productId: "p1", ids: ["a", "b"], ad: false, failed: [], facts: [] };
   expect(replaceId(result, "a", "c").ids).toEqual(["c", "b"]);
   expect(removeId(result, "a").ids).toEqual(["b"]);
 });

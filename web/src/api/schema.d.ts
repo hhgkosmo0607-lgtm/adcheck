@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brands/{brandId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listForBrand"];
+        put?: never;
+        post: operations["uploadToBrand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai-connections/openrouter/connect": {
         parameters: {
             query?: never;
@@ -1173,6 +1189,7 @@ export interface components {
             /** Format: uuid */
             brandId?: string;
             subject?: components["schemas"]["AdSubject"];
+            factCodes?: string[];
         };
         CreativeChoice: {
             version?: string;
@@ -1698,6 +1715,8 @@ export interface components {
             stage?: string;
             /** Format: int32 */
             factCount?: number;
+            /** Format: int32 */
+            productCount?: number;
             /** Format: int32 */
             unreadPages?: number;
             error?: string;
@@ -3061,6 +3080,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConnectUrl"];
+                };
+            };
+        };
+    };
+    listForBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brandId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    uploadToBrand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brandId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DocumentCreated"];
                 };
             };
         };

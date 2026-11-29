@@ -1,5 +1,6 @@
 "use client";
 
+import { chosenFactCodes } from "@/domain/ad-create/request";
 import { photoOnlyCards } from "@/domain/ad-create/composition";
 
 import type { ReactNode } from "react";
@@ -27,11 +28,11 @@ import { OptionsPicker } from "./options-picker";
 import { optionsSummary } from "@/domain/ad-create/options";
 
 /** 광고 제작 한 화면: AI 특징 찾기·직접 입력과 구성·배치 선택을 함께 제공한다. */
-export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { brandId: string; brand: Brand; initialProductId: string | null; brandPicker?: ReactNode }) {
+export function QuickAd({ brandId, brand, initialProductId, initialFactCodes = [], brandPicker }: { brandId: string; brand: Brand; initialProductId: string | null; initialFactCodes?: string[]; brandPicker?: ReactNode }) {
   const router = useRouter();
   const repositories = useRepositories();
   const genres = useLoad(() => repositories.genre.list(), []);
-  const { mixed, flow, extras, setExtras, salesUrl, photoOnly, templateProblem, evidenceProducts, creativeProblem, products, account, setChosen, mode, setMode, selectedIds, setSelectedIds, productId, topic, setTopic, content, setContent, topicPhotos, setTopicPhotos, rememberKey, rememberDetail, goal, setGoal, text, setText, setTemplate, targetOverride, setTargetOverride, look, setLook, options, setOptions, setGenre, count, setCount, making, uploading, error, genre, template, minCards, effectiveOptions, photos, totalFacts, ready, selectProduct, move, uploadTopic, make } = useQuickAd({ brandId, brand, initialProductId, onCreated: id => router.push(`/requests/${id}`) });
+  const { mixed, flow, extras, setExtras, salesUrl, photoOnly, templateProblem, evidenceProducts, creativeProblem, products, account, setChosen, mode, setMode, selectedIds, setSelectedIds, productId, topic, setTopic, content, setContent, topicPhotos, setTopicPhotos, rememberKey, rememberDetail, goal, setGoal, text, setText, setTemplate, targetOverride, setTargetOverride, look, setLook, options, setOptions, setGenre, count, setCount, making, uploading, error, genre, template, minCards, effectiveOptions, photos, totalFacts, ready, selectProduct, move, uploadTopic, make } = useQuickAd({ brandId, brand, initialProductId, initialFactCodes, onCreated: id => router.push(`/requests/${id}`) });
 
   function goToMaterial(role: string) {
     if (role === "PHOTO") role = "SCENE";
@@ -57,6 +58,9 @@ export function QuickAd({ brandId, brand, initialProductId, brandPicker }: { bra
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8">
       <div className="min-w-0">
         {brandPicker}
+        {chosenFactCodes(mode, selectedIds, initialProductId, initialFactCodes) && (
+          <p className="mb-5 rounded-lg bg-wash px-3 py-2 text-sm text-muted" role="note">만들기에서 고른 사실 {initialFactCodes.length}개만 이 광고에 써요.</p>
+        )}
         <div className="space-y-8 pb-28 lg:pb-0">
           <Section n={1} title="무엇을 만들까요?" sub="제품을 고르거나, 다루고 싶은 주제를 적어주세요.">
             <div className="mb-4 flex gap-2" role="group" aria-label="제작 대상">

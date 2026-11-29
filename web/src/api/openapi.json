@@ -1601,6 +1601,77 @@
         }
       }
     },
+    "/api/brands/{brandId}/documents" : {
+      "get" : {
+        "tags" : [ "document-controller" ],
+        "operationId" : "listForBrand",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Document"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "document-controller" ],
+        "operationId" : "uploadToBrand",
+        "parameters" : [ {
+          "name" : "brandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ai-connections/openrouter/connect" : {
       "post" : {
         "tags" : [ "ai-connection-controller" ],
@@ -2890,6 +2961,16 @@
           },
           "subject" : {
             "$ref" : "#/components/schemas/AdSubject"
+          },
+          "factCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 40,
+              "minLength" : 0
+            },
+            "maxItems" : 100,
+            "minItems" : 0
           }
         }
       },
@@ -4353,6 +4434,10 @@
             "type" : "string"
           },
           "factCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productCount" : {
             "type" : "integer",
             "format" : "int32"
           },

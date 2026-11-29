@@ -68,7 +68,7 @@ public class ContentVersions {
 		// 코드 정리로 특징 카드를 뺀 결과물이면 그 카드를 뺀 규격으로 고친다
 		Brief brief = request.brief().toBrief().fitTo(c.copy());
 		return new Source(brief, CreativeMaterials.applyLook(
-				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()), brief.look(), brief.subject(),
+				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()).onlyFacts(brief.factCodes()), brief.look(), brief.subject(),
 				Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.of("Asia/Seoul")).toLocalDate()));
 	}
 

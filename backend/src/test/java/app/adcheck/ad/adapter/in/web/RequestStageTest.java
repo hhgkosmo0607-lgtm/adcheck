@@ -46,11 +46,11 @@ class RequestStageTest {
 	void photoCountIsIgnoredBeforePayloadValidation() {
 		for (int count : new int[] { 1, 2, 10, 99 }) {
 			var input = new RequestController.CreateRequest(null, null, null, app.adcheck.ad.domain.TemplateType.PHOTO_ONLY,
-					null, null, null, null, null, count, null, null);
+					null, null, null, null, null, count, null, null, null);
 			assertThat(input.cardCount()).isNull();
 		}
 		var input = new RequestController.CreateRequest(null, null, null, app.adcheck.ad.domain.TemplateType.PRODUCT_INTRO,
-				null, null, null, null, null, 2, null, null);
+				null, null, null, null, null, 2, null, null, null);
 		assertThat(input.cardCount()).isEqualTo(2);
 	}
 

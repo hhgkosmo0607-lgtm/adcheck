@@ -75,7 +75,9 @@ public class RequestController {
 	public record CreateRequest(UUID productId, @Size(max = 1000) String text, Goal goal,
 			TemplateType template, @Size(max = 40) String keyFactId, @Size(max = 200) String target,
 			@Size(max = 20) String tone, Look look, Genre genre,
-			@Min(3) @Max(10) Integer cardCount, UUID brandId, AdSubject subject) {
+			@Min(3) @Max(10) Integer cardCount, UUID brandId, AdSubject subject,
+			/** 만들기 화면에서 고른 사실 번호 (선택). 비우면 확정 사실을 모두 쓴다 */
+			@Size(max = 100) List<@Size(max = 40) String> factCodes) {
 		public CreateRequest {
 			// 사진만 구성은 입력 장수를 버리고 도메인에서 사진 수로 계산한다. 혼합형은 고른 장수를 도메인이 자료 범위로 검사한다.
 			if (template != null && template.cardsForPhotos()) cardCount = null;
@@ -90,7 +92,7 @@ public class RequestController {
 	RequestView create(UserId user, @Valid @RequestBody CreateRequest body) {
 		UUID id = createAd.create(user,
 				new CreateAd.NewAd(body.productId(), body.text(), body.goal(), body.template(), body.keyFactId(),
-						body.target(), body.tone(), body.look(), body.genre(), body.cardCount(), body.brandId(), body.subject()));
+						body.target(), body.tone(), body.look(), body.genre(), body.cardCount(), body.brandId(), body.subject(), body.factCodes()));
 		return view(user, id);
 	}
 

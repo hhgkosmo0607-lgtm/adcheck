@@ -6,7 +6,7 @@ export type Output = "INSTAGRAM" | "BLOG" | "DETAIL";
 export type PageOutput = Exclude<Output, "INSTAGRAM">;
 
 export const OUTPUTS: { kind: Output; label: string; hint: string }[] = [
-  { kind: "INSTAGRAM", label: "인스타 광고", hint: "여러 장을 넘겨 보는 카드 광고. 사진과 구성은 다음 화면에서 골라요. 아래에서 고른 사실과 상관없이 확정된 사실을 모두 써요" },
+  { kind: "INSTAGRAM", label: "인스타 광고", hint: "여러 장을 넘겨 보는 카드 광고. 사진과 구성은 다음 화면에서 골라요. 아래에서 고른 사실만 써요" },
   { kind: "BLOG", label: "블로그 글", hint: "네이버 블로그 등에 붙여 넣는 소개 글" },
   { kind: "DETAIL", label: "상세페이지", hint: "쇼핑몰 상세 설명에 넣는 긴 이미지와 글" },
 ];
@@ -127,8 +127,15 @@ export function makeHref(productId?: string | null): string {
   return productId ? `/make?product=${encodeURIComponent(productId)}` : "/make";
 }
 /** 인스타 광고: 제품이 선택된 채로 기존 광고 제작 흐름으로 */
-export function adHref(productId: string): string {
-  return `/new?product=${encodeURIComponent(productId)}`;
+/** 인스타 광고 만들기 주소. 고른 사실 번호를 함께 넘긴다 (비었으면 확정 사실을 모두 쓴다) */
+export function adHref(productId: string, facts: readonly string[] = []): string {
+  const chosen = facts.length > 0 ? `&facts=${facts.map(encodeURIComponent).join(",")}` : "";
+  return `/new?product=${encodeURIComponent(productId)}${chosen}`;
+}
+
+/** 주소의 고른 사실 번호 (facts=fact_01,fact_02) */
+export function readFactCodes(value: string | null): string[] {
+  return (value ?? "").split(",").map(v => v.trim()).filter((v, i, all) => v && all.indexOf(v) === i);
 }
 
 /** 단계 표시: 지금 단계보다 앞 단계만 돌아갈 주소를 준다 */
@@ -148,6 +155,8 @@ export interface MadeResult {
   ad: boolean;
   /** 요청하지 못한 종류 */
   failed: PageOutput[];
+  /** 고른 사실 번호 (인스타 광고 만들기로 넘긴다) */
+  facts: string[];
 }
 
 /** 결과 화면 주소. 새로 고쳐도 같은 탭이 보이게 만든 글의 id를 주소에 담는다 */
@@ -156,6 +165,7 @@ export function resultHref(result: MadeResult): string {
     result.productId && `product=${encodeURIComponent(result.productId)}`,
     result.ids.length > 0 && `ids=${result.ids.map(encodeURIComponent).join(",")}`,
     result.ad && "ad=1",
+    result.ad && result.facts.length > 0 && `facts=${result.facts.map(encodeURIComponent).join(",")}`,
     result.failed.length > 0 && `failed=${result.failed.join(",")}`,
   ].filter(Boolean);
   return `/make/result${parts.length ? `?${parts.join("&")}` : ""}`;
@@ -166,7 +176,7 @@ export function readResult(get: (name: string) => string | null): MadeResult {
   const list = (name: string) => (get(name) ?? "").split(",").map(v => v.trim()).filter(Boolean);
   const ids = list("ids").filter((id, i, all) => all.indexOf(id) === i);
   const failed = list("failed").filter((k): k is PageOutput => k === "BLOG" || k === "DETAIL");
-  return { productId: get("product") || null, ids, ad: get("ad") === "1", failed };
+  return { productId: get("product") || null, ids, ad: get("ad") === "1", failed, facts: readFactCodes(get("facts")) };
 }
 
 /** 다시 만들기로 번호가 바뀌면 같은 자리의 id를 바꾼다 */

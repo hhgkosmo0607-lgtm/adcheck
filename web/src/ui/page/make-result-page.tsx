@@ -57,7 +57,7 @@ function MakeResult() {
               <h2 className="font-bold">인스타 광고</h2>
               <p className="mt-0.5 text-sm text-muted">사진과 카드 구성을 골라 따로 만들어요. 이 제품이 선택된 채로 열려요.</p>
             </div>
-            <LinkButton href={adHref(result.productId)} variant={tabs.length === 0 ? "primary" : "secondary"}>인스타 광고 만들러 가기</LinkButton>
+            <LinkButton href={adHref(result.productId, result.facts)} variant={tabs.length === 0 ? "primary" : "secondary"}>인스타 광고 만들러 가기</LinkButton>
           </Card>
         )}
         {tabs.length === 0 && !result.ad && (

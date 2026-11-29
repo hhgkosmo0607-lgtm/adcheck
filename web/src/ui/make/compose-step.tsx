@@ -65,7 +65,7 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
   async function make() {
     if (problem || busy) return;
     if (onlyAd) {
-      router.push(adHref(productId));
+      router.push(adHref(productId, c.factCodes));
       return;
     }
     setBusy(true);
@@ -82,7 +82,7 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
     }
     // 다 요청했으면 다음에는 처음 상태로 시작한다. 일부가 실패했으면 돌아와 다시 요청할 수 있게 둔다
     if (failed.length === 0) browser.keep(keepKey, null);
-    router.push(resultHref({ productId, ids, ad: wantsAd(c.outputs), failed }));
+    router.push(resultHref({ productId, ids, ad: wantsAd(c.outputs), failed, facts: c.factCodes }));
   }
 
   return (

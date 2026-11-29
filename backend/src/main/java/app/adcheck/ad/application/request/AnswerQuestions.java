@@ -42,7 +42,7 @@ public class AnswerQuestions {
 		rest.putAll(answers);
 		rest.remove(BriefField.BRAND); // 브랜드는 제품에서 정해진다
 
-		AdContext ctx = catalog.context(user, draft.brandId(), draft.productId(), draft.subject());
+		AdContext ctx = catalog.context(user, draft.brandId(), draft.productId(), draft.subject()).onlyFacts(draft.factCodes());
 		String evidence = rest.remove(BriefField.EVIDENCE);
 		try {
 			draft = BriefResolver.applyAnswers(draft, rest, ctx);
@@ -53,7 +53,7 @@ public class AnswerQuestions {
 			if (draft.keyFactId() == null) throw new BadRequestException("강조할 장점을 먼저 골라주세요");
 			if (draft.subject() != null) throw new BadRequestException("제작 화면에서 제품별 근거를 고친 뒤 다시 요청해주세요");
 			catalogWriter.setFactEvidence(user, draft.productId(), draft.keyFactId(), evidence.strip());
-			ctx = catalog.context(user, draft.brandId(), draft.productId(), draft.subject());
+			ctx = catalog.context(user, draft.brandId(), draft.productId(), draft.subject()).onlyFacts(draft.factCodes());
 		}
 		draft = BriefResolver.resolve(draft, ctx, LocalDate.now(ZoneId.of("Asia/Seoul")));
 		requests.update(user, requestId, draft, AdRequest.Phase.NEEDS_INPUT);

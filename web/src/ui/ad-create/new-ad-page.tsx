@@ -3,6 +3,7 @@
 import { useRepositories } from "@/application/repositories";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { readFactCodes } from "@/domain/make/make";
 import { Suspense, useState } from "react";
 import { collapse, COLLAPSED_BRANDS } from "@/domain/shared/collapse";
 import { BrandOnboarding } from "@/ui/brand/brand-onboarding";
@@ -25,6 +26,8 @@ function NewAd() {
   const brands = useLoad(() => repositories.brand.list());
   const params = useSearchParams();
   const product = params.get("product");
+  // 만들기에서 넘어왔으면 거기서 고른 사실만 쓴다
+  const factCodes = readFactCodes(params.get("facts"));
   // 제품을 정해서 왔으면(제품 화면의 "이 제품으로 광고 만들기") 그 제품의 브랜드로 연다
   const productBrand = useLoad(
     () =>
@@ -60,7 +63,7 @@ function NewAd() {
         <Link href={product ? `/make?product=${product}` : "/make"} className="font-semibold text-accent underline-offset-2 hover:underline">만들기</Link>에서 만들 수 있어요.
       </p>
       {/* 예전 mode 주소도 같은 화면으로 연다. 브랜드·제품이 바뀌면 입력 상태를 새로 만든다. */}
-      <QuickAd key={`${brandId}-${product ?? "new"}`} brandId={brandId} brand={brand} initialProductId={product} brandPicker={brandPicker} />
+      <QuickAd key={`${brandId}-${product ?? "new"}`} brandId={brandId} brand={brand} initialProductId={product} initialFactCodes={factCodes} brandPicker={brandPicker} />
     </div>
   );
 }

@@ -68,7 +68,7 @@ public final class Samples {
 			List<String> evidence, String target, String tone, List<String> notes, Look look, Genre genre, Integer cardCount,
 			AdSubject subject, MixedLayout mixedLayout, List<String> droppedFacts) {
 		return new Brief(brandId, productId, goal, template, keyMessage, keyFactId, evidence, target, tone, notes, look, genre, cardCount,
-				subject, mixedLayout, droppedFacts, null);
+				subject, mixedLayout, droppedFacts, null, null);
 	}
 
 	public static Brief createBrief(UUID brandId, UUID productId, Goal goal, TemplateType template, String keyMessage, String keyFactId,
