@@ -77,6 +77,35 @@ API 키 대신 Claude 구독 명령줄(`backend-claude-cli-account2`, `claude-op
 5. `LLM_BUDGET_ANTHROPIC`·`LLM_BUDGET_OPENAI`를 크레딧에 맞춰 정한다
 6. 종류별 10건씩 돌려 `ai_usage`로 원가를 잰다 (3장)
 
+## 0. 코드로 하는 일과 AI에 맡기는 일
+
+먼저 AI가 꼭 필요한 일인지 가른다. **틀리면 안 되는 일(숫자 대조, 금지 표현, 고지, 그리기)은 코드가 하고, 문장을 쓰거나 읽고 판단하는 일만 AI에 맡긴다.**
+코드 단계는 AI 비용이 없고, 같은 입력이면 늘 같은 결과를 낸다. AI가 쓴 글·뽑은 사실·짠 디자인은 코드 검사를 한 번 더 거친다.
+
+| 흐름 | 단계 | 누가 | AI라면 어느 제공자 (2장) |
+|---|---|---|---|
+| 자료 → 사실 | 판매 페이지·문서 읽기 (글, 사진 목록) | 코드 | |
+| | 사실 후보 뽑기 | AI (`FACTS`·`MATERIALS`) | 사진 있으면 OpenAI, 글만 있으면 자체 GPU |
+| | 인용이 원문에 있는지, 숫자가 인용에 있는지, 질병·최상급 표현 거르기 | 코드 (`FactSuggester`·`ReadDocument`) | |
+| | 사실 확정·수정, 확정 사실끼리 값 충돌 막기 | 사람 + 코드 (`ManageProductFacts`·`FactClashes`) | |
+| | 상세 정보 표·후기 원문·요청 해석 | AI (`SPECS`·`REVIEWS`·`BRIEF`) | 자체 GPU |
+| 블로그·상세페이지 | 기획과 글쓰기 | AI (`COPY`) | Claude |
+| | 구역 정리, 사실 잠금 (근거 번호가 안 맞는 문장 빼기) | 코드 (`PageAssembly`·`FactLock`) | |
+| | 규칙 검수 (숫자·조건·금지 표현·이전 값) | 코드 (`PageRules`) | |
+| | 걸린 문장 한 번 다시 쓰기 | AI (`COPY`, 걸렸을 때만) | Claude |
+| | 그래도 걸린 문장 빼기, 가격 줄·필수 고지 붙이기 | 코드 (`FactLock`·`PageAssembly`) | |
+| | 의미 검수 ("확인 필요" 표시만, 막지 않음) | AI (`REVIEW`) | OpenAI |
+| | 상세페이지 그리기 (정해진 틀 + 크로미움으로 찍기) | 코드 (`DetailRenderer`) | |
+| | 화면에서 고친 문장 다시 검수, 실패 남으면 내보내기 막기 | 코드 (`EditPage`·`ReviewText`) | |
+| 인스타 캐러셀 | 기획·문구 | AI (`PLAN`·`COPY`) | Claude |
+| | 사진 고르기·사진 종류 붙이기 | AI (`PHOTO`·`PHOTO_KIND`) | OpenAI |
+| | 기본 틀 카드 그리기 (배치·색·글 맞춤) | 코드 (`TemplatePainter`·`Chromium`) | |
+| | AI 디자인 카드 HTML 짜기 (서버 설정과 고른 틀이 AI 디자인일 때만) | AI (`DESIGN`) | 자체 GPU |
+| | AI 디자인의 글자 크기·여백·대비·넘침 검사. 걸리면 AI가 고치고, 끝내 안 되면 기본 틀로 그리기 | 코드 (`CardMaker`·`DesignLimits`·`LengthCheck`) | |
+| 공통 | 사용량·비용 기록, 제공자별 지출 한도 | 코드 (`ai_usage`·`ProviderBudget`) | |
+
+"자체 GPU"는 GVC가 운영하는 Coding LLM 서버다. 우리 컴퓨터에서 돌리는 모델이 아니다. 구독 명령줄(`backend-claude-cli*`)과 우편함(`backend-mailbox`) 경로는 개발 확인용이며 고객 요청에는 쓰지 않는다.
+
 ## 1. 나누는 원칙
 
 | 원칙 | 내용 |
@@ -120,7 +149,7 @@ Briefly 기록(2026-10-08, 표본 5건)에서 인스타 광고 1건은 입력 �
 | Claude Sonnet 5.5 | 약 $0.06 | 약 3,300건 |
 | Claude Haiku 5.5 | 약 $0.003 | 6만 건 이상 |
 
-2장대로 나누면 Claude는 `PLAN`·`COPY`만 맡으므로 이보다 적게 든다. 블로그 글과 상세페이지는 실측값이 없다. 실제 키를 받으면 종류별로 10건씩 돌려 `ai_usage`에서 잰다.
+2장대로 나누면 Claude는 `PLAN`·`COPY`만 맡으므로 이보다 적게 든다. 블로그 글과 상세페이지는 구독 명령줄로 잰 값이 위 "구독 명령줄로 실제 Claude 확인"에 있다 (Claude 몫: 블로그 약 $0.043, 상세페이지 약 $0.025, Opus 5.5). 실제 키를 받으면 종류별로 10건씩 돌려 `ai_usage`에서 다시 잰다.
 
 ## 4. Claude 호출 방식
 
@@ -150,7 +179,7 @@ GVC가 주는 키가 Anthropic 직접 키가 아니라 **중계 주소(OpenAI �
 | 호출 규격 | `LlmCall`에 JSON 스키마(선택)를 더한다. 스키마가 있으면 Claude·OpenAI는 구조화 출력으로, 자체 GPU는 지원하면 JSON 모드로 |
 | 비용 계산 | 지금은 응답의 `cost` 값(OpenRouter)만 읽는다. 직접 제공자는 값을 주지 않으므로 모델별 단가표(설정)로 계산해 `ai_usage.cost_usd`에 넣는다. 자체 GPU는 0으로 적되 토큰은 남긴다 |
 | 사용량 기록 | `ai_usage`에 `provider` 칸 추가. 캐시에서 읽은 토큰도 따로 적는다 |
-| 지출 한도 | 제공자별 월 한도(설정). 80%를 넘으면 `DESIGN`·뽑기를 자체 GPU로만 보내고, 100%면 그 제공자를 예비로 돌린다. 사용자별 하루 제작 건수 한도도 둔다 |
+| 지출 한도 | 제공자별 월 한도(설정). 80%를 넘으면 `DESIGN`·뽑기를 자체 GPU로만 보내고, 100%면 그 제공자를 예비로 돌린다. 사용자별 하루 제작 건수 한도는 이번 범위 밖이다 (기존 `briefly.limits.daily-generations`만 있음) |
 
 page 모듈은 `Stage.COPY`·`Stage.REVIEW`를 쓰고 있어 위 배정을 그대로 따른다. 종류별 원가를 따로 보려면 `ai_usage`의 단계 이름에 결과물 종류를 붙이는 것으로 충분하다.
 
