@@ -23,6 +23,7 @@ import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.render.CardDesign;
 import app.adcheck.ad.domain.render.RenderInput;
 import app.adcheck.shared.domain.ai.LlmUsage;
+import app.adcheck.platform.ai.LlmCall;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmException;
 import app.adcheck.platform.ai.LlmImage;
@@ -75,9 +76,19 @@ public class CardDesigner implements DesignerAi {
 		List<String> feedback = new ArrayList<>();
 		problems.forEach((card, list) -> list.forEach(p -> feedback.add(card + "번 카드: " + p)));
 		String prev = previous == null ? null : mapper.writeValueAsString(previous);
+		LlmCall call = prompts.design(brief, ctx, cards, prev, feedback, images);
+		long started = System.nanoTime();
+		LlmResult r;
 		try {
-			LlmResult r = llm.complete(prompts.design(brief, ctx, cards, prev, feedback, images));
-			usages.add(r.usage());
+			r = llm.complete(call);
+		} catch (LlmException e) {
+			// 답을 못 받아도 요금이 나갈 수 있으므로 (거절·잘림) 실패한 호출도 한 줄 남긴다
+			usages.add(e.usage(call.stage(), (System.nanoTime() - started) / 1_000_000));
+			log.warn("카드 디자인을 받지 못했습니다 ({}): 기본 틀로 그립니다", e.getMessage());
+			return null;
+		}
+		usages.add(r.usage());
+		try {
 			DesignDto dto = LlmJson.parse(mapper, r.text(), DesignDto.class);
 			if (dto.cards() == null || dto.cards().isEmpty()) return null;
 			List<CardDesign.Card> out = new ArrayList<>();
@@ -87,7 +98,7 @@ public class CardDesigner implements DesignerAi {
 			if (out.isEmpty()) return null;
 			return new CardDesign(dto.concept(), dto.css() == null ? "" : dto.css(), out);
 		} catch (LlmException e) {
-			log.warn("카드 디자인을 받지 못했습니다 ({}): 기본 틀로 그립니다", e.getMessage());
+			log.warn("카드 디자인을 읽지 못했습니다 ({}): 기본 틀로 그립니다", e.getMessage());
 			return null;
 		}
 	}

@@ -3,6 +3,7 @@ package app.adcheck.ad.adapter.out.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.Color;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,8 @@ import app.adcheck.ad.domain.render.RenderInput;
 import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
 import app.adcheck.ad.adapter.out.ai.PromptAssembler;
+import app.adcheck.platform.ai.LlmClient;
+import app.adcheck.platform.ai.LlmException;
 import app.adcheck.support.Samples;
 import app.adcheck.support.ScriptedLlmClient;
 
@@ -52,6 +55,50 @@ class CardDesignerTest {
 		var llm = new ScriptedLlmClient().on(Stage.DESIGN, "{}");
 		assertThat(new CardDesigner(llm, new PromptAssembler(), mapper)
 				.design(Samples.brief(TemplateType.PRODUCT_INTRO), Samples.ctx(), input(), new ArrayList<>())).isNull();
+	}
+
+	@Test
+	void failedCallIsStillRecordedWithTheBilledCost() {
+		LlmClient refusing = call -> {
+			throw new LlmException(LlmException.Kind.REFUSED, "거절", new BigDecimal("0.0123"));
+		};
+		List<LlmUsage> usages = new ArrayList<>();
+		var prev = new CardDesign("처음", "h1{}", List.of(new CardDesign.Card(1, "<h1>one</h1>")));
+		CardDesign d = new CardDesigner(refusing, new PromptAssembler(), mapper).fix(Samples.brief(TemplateType.PRODUCT_INTRO),
+				Samples.ctx(), input(), prev, Map.of(1, List.of("'title' 칸이 없습니다")), usages);
+
+		assertThat(d).isNull();
+		assertThat(usages).singleElement().satisfies(u -> {
+			assertThat(u.stage()).isEqualTo(Stage.DESIGN);
+			assertThat(u.model()).isEqualTo(LlmException.FAILED_MODEL);
+			assertThat(u.promptTokens()).isZero();
+			assertThat(u.completionTokens()).isZero();
+			assertThat(u.costUsd()).isEqualByComparingTo("0.0123");
+			assertThat(u.provider()).isNull();
+		});
+	}
+
+	@Test
+	void failedCallWithoutChargeIsRecordedWithoutCost() {
+		LlmClient down = call -> {
+			throw new LlmException(LlmException.Kind.UNAVAILABLE, "연결 안 됨");
+		};
+		List<LlmUsage> usages = new ArrayList<>();
+		assertThat(new CardDesigner(down, new PromptAssembler(), mapper)
+				.design(Samples.brief(TemplateType.PRODUCT_INTRO), Samples.ctx(), input(), usages)).isNull();
+		assertThat(usages).singleElement().satisfies(u -> {
+			assertThat(u.promptTokens()).isZero();
+			assertThat(u.costUsd()).isNull();
+		});
+	}
+
+	@Test
+	void unparseableAnswerIsRecordedOnce() {
+		var llm = new ScriptedLlmClient().on(Stage.DESIGN, "답이 JSON이 아님");
+		List<LlmUsage> usages = new ArrayList<>();
+		assertThat(new CardDesigner(llm, new PromptAssembler(), mapper)
+				.design(Samples.brief(TemplateType.PRODUCT_INTRO), Samples.ctx(), input(), usages)).isNull();
+		assertThat(usages).singleElement().extracting(LlmUsage::model).isEqualTo("test/scripted");
 	}
 
 	@Test
