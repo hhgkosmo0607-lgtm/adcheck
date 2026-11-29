@@ -28,7 +28,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.1.1")
 	// 카드 렌더링 (HTML/CSS → 4:5 JPEG)
-	implementation("com.microsoft.playwright:playwright:1.63.0")
+	implementation("com.microsoft.playwright:playwright:1.65.1")
 	// Claude 직접 호출 (Messages API). OpenAI·자체 GPU는 기존 chat/completions 경로를 쓴다 (docs/ai-routing.md 4장)
 	implementation("com.anthropic:anthropic-java:3.3.0")
 	// 자료 문서(PDF)에서 쪽별 글 뽑기 (docs/store-flow.md 3장). DOCX·PPTX·XLSX는 zip 안의 XML을 직접 읽어 따로 더하지 않는다
