@@ -1,19 +1,27 @@
 package app.briefly.catalog.application;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 import app.briefly.catalog.application.port.DocumentFactAi;
 import app.briefly.catalog.application.port.DocumentFiles;
 import app.briefly.catalog.application.port.DocumentReader;
+import app.briefly.catalog.application.port.BrandStore;
 import app.briefly.catalog.application.port.DocumentStore;
 import app.briefly.catalog.application.port.ProductStore;
+import app.briefly.catalog.domain.Brand;
 import app.briefly.catalog.domain.BrandFact;
 import app.briefly.catalog.domain.DocumentFacts;
 import app.briefly.catalog.domain.Product;
 import app.briefly.catalog.domain.ProductDocument;
+import app.briefly.catalog.domain.ProductNames;
 import app.briefly.shared.application.port.AiUsageStore;
 import app.briefly.shared.domain.RetryableFailure;
 import app.briefly.shared.domain.UserId;
@@ -23,11 +31,17 @@ import app.briefly.shared.domain.number.KoreanNumbers;
 
 /**
  * 문서 한 건에서 사실 뽑기: 쪽별 글 뽑기 → 12,000자씩 최대 5묶음을 AI에 보내 후보 받기 → 인용·숫자 검증 → 확정 대기로 저장.
+ * 브랜드에 한꺼번에 올린 문서는 AI가 사실마다 제품 이름을 붙이고, 코드가 그 이름을 브랜드의 제품과 맞춘다.
+ * 맞는 제품이 없으면 새 제품을 만든다 (사실이 하나라도 남은 이름만, 문서 하나에 최대 {@link #MAX_NEW_PRODUCTS}개).
  * 같은 문서로 다시 불려도 이미 있는 내용은 다시 넣지 않는다.
  */
 public class ReadDocument {
 
+	/** 문서 하나가 새로 만들 수 있는 제품 수. 넘는 제품의 사실은 버린 것으로 센다 */
+	static final int MAX_NEW_PRODUCTS = 30;
+
 	private final DocumentStore documents;
+	private final BrandStore brands;
 	private final ProductStore products;
 	private final DocumentFiles files;
 	private final DocumentReader reader;
@@ -35,9 +49,10 @@ public class ReadDocument {
 	private final AiUsageStore usage;
 	private final DocumentFacts rules = new DocumentFacts(new KoreanNumbers());
 
-	public ReadDocument(DocumentStore documents, ProductStore products, DocumentFiles files, DocumentReader reader, DocumentFactAi ai,
-			AiUsageStore usage) {
+	public ReadDocument(DocumentStore documents, BrandStore brands, ProductStore products, DocumentFiles files, DocumentReader reader,
+			DocumentFactAi ai, AiUsageStore usage) {
 		this.documents = documents;
+		this.brands = brands;
 		this.products = products;
 		this.files = files;
 		this.reader = reader;
@@ -47,10 +62,11 @@ public class ReadDocument {
 
 	/**
 	 * @param added       새로 넣은 확정 대기 사실 수
-	 * @param rejected    검증에서 버린 후보 수 (인용이 원문에 없음, 숫자가 인용에 없음, 이미 있는 내용)
+	 * @param rejected    검증에서 버린 후보 수 (인용이 원문에 없음, 숫자가 인용에 없음, 이미 있는 내용, 제품을 정하지 못함)
 	 * @param unreadPages 못 읽은 쪽 수
+	 * @param newProducts 새로 만든 제품 수 (브랜드 문서에서만)
 	 */
-	public record Result(int added, int rejected, int unreadPages) {
+	public record Result(int added, int rejected, int unreadPages, int newProducts) {
 	}
 
 	/**
@@ -60,6 +76,7 @@ public class ReadDocument {
 	public Result read(UserId user, UUID documentId, Consumer<ProductDocument.Stage> progress) {
 		ProductDocument document = documents.find(user, documentId).orElse(null);
 		if (document == null) return null;
+		if (document.forBrand()) return readForBrand(user, document, progress);
 		Product product = products.find(user, document.productId()).orElse(null);
 		if (product == null) return null;
 
@@ -104,7 +121,104 @@ public class ReadDocument {
 		}
 		int unread = text.totalPages() - pagesSent;
 		documents.save(user, document.done(unread));
-		return new Result(kept.size(), rejected, unread);
+		return new Result(kept.size(), rejected, unread, 0);
+	}
+
+	/** 브랜드 문서: 사실마다 제품을 정해 넣는다. 이름이 맞는 제품이 없으면 새로 만든다 */
+	private Result readForBrand(UserId user, ProductDocument document, Consumer<ProductDocument.Stage> progress) {
+		Brand brand = brands.find(user, document.brandId()).orElse(null);
+		if (brand == null) return null;
+
+		stage(user, document, ProductDocument.Stage.READ, progress);
+		var text = reader.read(document.name(), files.read(document.storagePath()));
+
+		stage(user, document, ProductDocument.Stage.EXTRACT, progress);
+		List<Product> existing = products.list(user, brand.id());
+		List<String> names = existing.stream().map(Product::name).toList();
+		var chunks = DocumentFacts.chunks(text.pages());
+		var pageText = DocumentFacts.byLocator(text.pages());
+		// 제품 열쇠(기존 제품은 id, 새 제품은 이름 열쇠) → 이미 있는 내용 / 남긴 사실
+		var seen = new HashMap<String, Set<String>>();
+		var kept = new LinkedHashMap<String, List<DocumentFacts.Kept>>();
+		var target = new HashMap<String, Product>();
+		var newNames = new LinkedHashMap<String, String>();
+		var usages = new ArrayList<LlmUsage>();
+		int rejected = 0;
+		int pagesSent = 0;
+		for (var chunk : chunks.subList(0, Math.min(chunks.size(), DocumentFacts.MAX_CHUNKS))) {
+			DocumentFactAi.Sorted sorted;
+			try {
+				sorted = ai.sort(brand.name(), names, document.name(), chunk);
+			} catch (RuntimeException e) {
+				if (pagesSent == 0 || !(e instanceof RetryableFailure)) {
+					usage.record(user, null, null, null, usages, Outcome.FAILED);
+					throw e;
+				}
+				break;
+			}
+			usages.add(sorted.usage());
+			pagesSent += chunk.size();
+			for (var placed : sorted.proposals()) {
+				String key = place(placed.product(), existing, target, newNames);
+				if (key == null) {
+					rejected++;
+					continue;
+				}
+				var known = seen.computeIfAbsent(key, k -> {
+					var set = new HashSet<String>();
+					Product p = target.get(k);
+					if (p != null) products.facts(user, p.id()).forEach(f -> set.add(DocumentFacts.squash(f.content())));
+					return set;
+				});
+				var judged = rules.judge(placed.proposal(), pageText, known);
+				if (judged.isPresent()) kept.computeIfAbsent(key, k -> new ArrayList<>()).add(judged.get());
+				else rejected++;
+			}
+		}
+		usage.record(user, null, null, null, usages, Outcome.SUCCEEDED);
+		if (documents.find(user, document.id()).isEmpty()) return null;
+
+		int added = 0;
+		int created = 0;
+		for (var entry : kept.entrySet()) {
+			Product product = target.get(entry.getKey());
+			if (product == null) {
+				if (created >= MAX_NEW_PRODUCTS) {
+					rejected += entry.getValue().size();
+					continue;
+				}
+				UUID id = products.insert(user, brand.id(), newNames.get(entry.getKey()), null, null);
+				product = products.find(user, id).orElseThrow();
+				created++;
+			}
+			for (var fact : entry.getValue()) {
+				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact),
+						BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
+				added++;
+			}
+		}
+		int unread = text.totalPages() - pagesSent;
+		documents.save(user, document.done(unread));
+		return new Result(added, rejected, unread, created);
+	}
+
+	/**
+	 * AI가 붙인 제품 이름을 열쇠로 바꾼다. 기존 제품이면 그 제품 id, 아니면 새 제품 이름의 열쇠.
+	 *
+	 * @return 제품을 정하지 못했으면(빈 이름) null
+	 */
+	private static String place(String name, List<Product> existing, Map<String, Product> target, Map<String, String> newNames) {
+		var match = ProductNames.match(name, existing);
+		if (match.isPresent()) {
+			String key = match.get().id().toString();
+			target.put(key, match.get());
+			return key;
+		}
+		var clean = ProductNames.clean(name);
+		if (clean.isEmpty()) return null;
+		String key = "new:" + ProductNames.key(clean.get());
+		newNames.putIfAbsent(key, clean.get());
+		return key;
 	}
 
 	/** 작업이 끝내 실패했을 때 문서에 실패 문구를 남긴다 */

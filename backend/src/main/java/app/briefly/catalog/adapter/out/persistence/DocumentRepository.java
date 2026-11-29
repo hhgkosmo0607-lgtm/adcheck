@@ -20,7 +20,8 @@ import app.briefly.shared.domain.UserId;
 public class DocumentRepository implements DocumentStore {
 
 	private static final String SELECT = """
-			select d.*, (select count(*) from brand_facts f where f.user_id = :userId and f.document_id = d.id) as fact_count
+			select d.*, (select count(*) from brand_facts f where f.user_id = :userId and f.document_id = d.id) as fact_count,
+			  (select count(distinct f.product_id) from brand_facts f where f.user_id = :userId and f.document_id = d.id) as product_count
 			from product_documents d where d.user_id = :userId
 			""";
 
@@ -35,7 +36,7 @@ public class DocumentRepository implements DocumentStore {
 		db.sql(user, """
 				insert into product_documents (id, user_id, brand_id, product_id, name, storage_path, content_type, status)
 				values (:id, :userId, :brand, :product, :name, :path, :contentType, :status)
-				""").param("id", d.id()).param("brand", d.brandId()).param("product", d.productId()).param("name", d.name())
+				""").param("id", d.id()).param("brand", d.brandId()).param("product", d.productId(), Types.OTHER).param("name", d.name())
 				.param("path", d.storagePath()).param("contentType", d.contentType(), Types.VARCHAR).param("status", d.status().name())
 				.update();
 	}
@@ -49,6 +50,12 @@ public class DocumentRepository implements DocumentStore {
 	public List<ProductDocument> list(UserId user, UUID productId) {
 		return db.sql(user, SELECT + " and d.product_id = :product order by d.created_at desc, d.id")
 				.param("product", productId).query(DocumentRepository::map).list();
+	}
+
+	@Override
+	public List<ProductDocument> listForBrand(UserId user, UUID brandId) {
+		return db.sql(user, SELECT + " and d.brand_id = :brand and d.product_id is null order by d.created_at desc, d.id")
+				.param("brand", brandId).query(DocumentRepository::map).list();
 	}
 
 	@Override
@@ -72,6 +79,6 @@ public class DocumentRepository implements DocumentStore {
 		return new ProductDocument(rs.getObject("id", UUID.class), rs.getObject("brand_id", UUID.class),
 				rs.getObject("product_id", UUID.class), rs.getString("name"), rs.getString("storage_path"), rs.getString("content_type"),
 				JobStatus.valueOf(rs.getString("status")), stage == null ? null : ProductDocument.Stage.valueOf(stage),
-				rs.getInt("fact_count"), rs.getInt("unread_pages"), rs.getString("error"), rs.getTimestamp("created_at").toInstant());
+				rs.getInt("fact_count"), rs.getInt("product_count"), rs.getInt("unread_pages"), rs.getString("error"), rs.getTimestamp("created_at").toInstant());
 	}
 }

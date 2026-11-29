@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { anyDocWorking, DOC_MAX_BYTES, docDeleteMessage, docDetail, docStatus, documentProblem, newlyFinished, readDocuments } from "./documents";
+import { anyDocWorking, brandDocDeleteMessage, brandDocDetail, DOC_MAX_BYTES, docDeleteMessage, docDetail, docStatus, documentProblem, newlyFinished, readDocuments } from "./documents";
 import type { StoreDocument } from "./store-types";
 
 const doc = (over: Partial<StoreDocument>): StoreDocument => ({ id: "d", name: "제안서.pdf", status: "DONE", ...over });
@@ -46,4 +46,14 @@ test("상태 라벨과 설명: 진행 단계, 뽑은 사실 수·못 읽은 쪽 
 test("문서를 지우면 그 문서의 사실도 지워진다고 알린다", () => {
   expect(docDeleteMessage(doc({ factCount: 4 }))).toContain("사실 4개");
   expect(docDeleteMessage(doc({ factCount: null }))).toContain("뽑은 사실을 함께");
+});
+
+test("브랜드에 한꺼번에 올린 문서는 몇 개 제품에 나눠 넣었는지 알린다", () => {
+  expect(readDocuments([{ id: "a", status: "DONE", factCount: 5, productCount: 2 }])[0].productCount).toBe(2);
+  expect(brandDocDetail(doc({ factCount: 5, productCount: 2 }))).toBe("제품 2개에 사실 5개를 나눠 넣었어요 (확정 대기)");
+  expect(brandDocDetail(doc({ factCount: 3, productCount: 1, unreadPages: 4 }))).toContain("못 읽은 쪽 4쪽");
+  expect(brandDocDetail(doc({ factCount: 0 }))).toBe("제품별로 나눌 사실을 찾지 못했어요");
+  expect(brandDocDetail(doc({ status: "RUNNING", stage: "FACTS" }))).toBe("사실을 뽑고 있어요");
+  expect(brandDocDeleteMessage(doc({ factCount: 5, productCount: 2 }))).toContain("새로 생긴 제품은 남아요");
+  expect(brandDocDeleteMessage(doc({ factCount: 0 }))).toContain("뽑은 사실을 함께");
 });

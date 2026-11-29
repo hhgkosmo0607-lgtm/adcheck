@@ -37,6 +37,9 @@ export interface ProductRepository {
   /** 문서 올리기 (PDF·DOCX·PPTX·XLSX·TXT·MD). 읽기는 서버 대기열에서 한다 */
   uploadDocument(productId: string, file: File): Promise<DocumentId>;
   documents(params: { id: string }): Promise<StoreDocument[]>;
+  /** 자료 한꺼번에 넣기: 제품을 정하지 않고 브랜드에 올린다. 서버가 읽으며 사실을 제품별로 나누고 없는 제품은 만든다 */
+  uploadBrandDocument(brandId: string, file: File): Promise<DocumentId>;
+  brandDocuments(params: { brandId: string }): Promise<StoreDocument[]>;
   /** 문서를 지우면 그 문서에서 온 사실도 지워진다 */
   removeDocument(params: { id: string }): Promise<void>;
   /** 받은 글 검수. 저장하지 않는다 */

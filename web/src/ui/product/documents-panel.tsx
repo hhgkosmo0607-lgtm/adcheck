@@ -7,12 +7,27 @@ import type { StoreDocument } from "@/domain/product/store-types";
 import { Button, Chip, cx, ErrorText, Spinner } from "@/ui/shared";
 import { useConfirm } from "@/ui/shared/confirm";
 
+/** 제품 화면과 저장소(한꺼번에 넣기)가 다른 글을 쓰는 곳 */
+export interface DocumentsTexts {
+  drop: string;
+  empty: string;
+  detail(doc: StoreDocument): string;
+  deleteMessage(doc: StoreDocument): string;
+}
+
+const PRODUCT_TEXTS: DocumentsTexts = {
+  drop: "문서를 여기에 끌어다 놓으세요",
+  empty: "아직 올린 문서가 없어요. 제품 소개서, 시험 성적서, 상세페이지 원고처럼 사실이 적힌 문서를 올려 주세요.",
+  detail: docDetail,
+  deleteMessage: docDeleteMessage,
+};
+
 /**
  * 자료: 문서를 올리면 서버가 읽어 사실을 뽑는다 (확정 대기로 들어온다).
- * 문서 목록과 다시 읽기는 제품 화면이 들고 있다 (탭을 옮겨도 읽기가 이어지게).
+ * 문서 목록과 다시 읽기는 부르는 화면이 들고 있다 (탭을 옮겨도 읽기가 이어지게).
  * 끌어다 놓기 또는 파일 고르기 → 진행 상태(완료까지 주기적으로 다시 읽기) → 뽑은 사실 수·못 읽은 쪽 수.
  */
-export function DocumentsPanel({ docs }: { docs: Documents }) {
+export function DocumentsPanel({ docs, texts = PRODUCT_TEXTS }: { docs: Documents; texts?: DocumentsTexts }) {
   const ask = useConfirm();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -26,7 +41,7 @@ export function DocumentsPanel({ docs }: { docs: Documents }) {
   }
 
   async function remove(doc: StoreDocument) {
-    if (!await ask({ title: "문서를 지울까요?", message: docDeleteMessage(doc), confirmLabel: "지우기", danger: true })) return;
+    if (!await ask({ title: "문서를 지울까요?", message: texts.deleteMessage(doc), confirmLabel: "지우기", danger: true })) return;
     setRemoving(doc.id);
     setRemoveError(null);
     try {
@@ -46,7 +61,7 @@ export function DocumentsPanel({ docs }: { docs: Documents }) {
         onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files); }}
         className={cx("rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors", over ? "border-accent bg-tint" : "border-line")}
       >
-        <p className="text-[15px] font-semibold">문서를 여기에 끌어다 놓으세요</p>
+        <p className="text-[15px] font-semibold">{texts.drop}</p>
         <p className="mt-1 text-sm text-muted">{DOC_HINT}</p>
         <input ref={input} type="file" multiple accept={DOC_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => pick(e.target.files)} />
         <Button variant="secondary" className="mt-4" busy={busy} onClick={() => input.current?.click()}>
@@ -57,7 +72,7 @@ export function DocumentsPanel({ docs }: { docs: Documents }) {
       {removeError != null && <ErrorText error={removeError} />}
 
       {docs.loading ? <Spinner small /> : docs.error != null ? <ErrorText error={docs.error} /> : docs.documents.length === 0 ? (
-        <p className="text-sm text-muted">아직 올린 문서가 없어요. 제품 소개서, 시험 성적서, 상세페이지 원고처럼 사실이 적힌 문서를 올려 주세요.</p>
+        <p className="text-sm text-muted">{texts.empty}</p>
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-line">
           {docs.documents.map(doc => {
@@ -71,7 +86,7 @@ export function DocumentsPanel({ docs }: { docs: Documents }) {
                   </p>
                   <p className={cx("mt-0.5 flex items-center gap-2 text-sm", status.tone === "bad" ? "text-bad" : "text-muted")} aria-live="polite">
                     {isDocWorking(doc) && <Spinner small />}
-                    {docDetail(doc)}
+                    {texts.detail(doc)}
                   </p>
                 </div>
                 <Button size="sm" variant="ghost" busy={removing === doc.id} disabled={removing !== null} aria-label={`${doc.name} 지우기`} onClick={() => void remove(doc)}>지우기</Button>

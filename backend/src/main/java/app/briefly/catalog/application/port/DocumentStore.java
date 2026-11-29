@@ -17,6 +17,9 @@ public interface DocumentStore {
 	/** 제품의 문서 목록, 최신순. 문서에서 온 사실 수를 함께 센다 */
 	List<ProductDocument> list(UserId user, UUID productId);
 
+	/** 브랜드에 한꺼번에 올린 문서 목록, 최신순. 사실 수와 사실이 들어간 제품 수를 함께 센다 */
+	List<ProductDocument> listForBrand(UserId user, UUID brandId);
+
 	/** 상태·진행 단계·못 읽은 쪽 수·실패 문구를 다시 쓴다 */
 	void save(UserId user, ProductDocument document);
 

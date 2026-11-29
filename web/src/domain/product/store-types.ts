@@ -61,6 +61,8 @@ export interface StoreDocument {
   status: DocumentStatus;
   stage?: string | null;
   factCount?: number | null;
+  /** 이 문서의 사실이 들어간 제품 수 (브랜드에 한꺼번에 올린 문서) */
+  productCount?: number | null;
   unreadPages?: number | null;
   error?: string | null;
   createdAt?: string | null;

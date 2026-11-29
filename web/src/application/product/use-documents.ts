@@ -14,14 +14,30 @@ import { usePoll } from "../shared/use-poll";
  */
 export function useDocuments(productId: string, onFactsChanged: () => void) {
   const { product } = useRepositories();
-  const { data: documents, error, loading, reload } = useLoad(() => product.documents({ id: productId }), [productId]);
+  return useDocumentList(productId, () => product.documents({ id: productId }), file => product.uploadDocument(productId, file),
+    id => product.removeDocument({ id }), onFactsChanged);
+}
+
+/**
+ * 자료 한꺼번에 넣기: 브랜드에 올린 문서. 서버가 읽으며 사실을 제품별로 나누고, 없는 제품은 새로 만든다.
+ * 읽기가 끝나거나 문서를 지우면 onProductsChanged로 제품 목록(사실 수)을 다시 읽게 한다.
+ */
+export function useBrandDocuments(brandId: string, onProductsChanged: () => void) {
+  const { product } = useRepositories();
+  return useDocumentList(brandId, () => product.brandDocuments({ brandId }), file => product.uploadBrandDocument(brandId, file),
+    id => product.removeDocument({ id }), onProductsChanged);
+}
+
+function useDocumentList(key: string, list: () => Promise<StoreDocument[]>, send: (file: File) => Promise<unknown>,
+  drop: (id: string) => Promise<void>, onChanged: () => void) {
+  const { data: documents, error, loading, reload } = useLoad(list, [key]);
   const [uploading, setUploading] = useState<string[]>([]);
   const [problems, setProblems] = useState<unknown[]>([]);
   const seen = useRef<StoreDocument[] | null>(null);
-  const notify = useRef(onFactsChanged);
+  const notify = useRef(onChanged);
 
   useEffect(() => {
-    notify.current = onFactsChanged;
+    notify.current = onChanged;
   });
   useEffect(() => {
     if (!documents) return;
@@ -29,7 +45,7 @@ export function useDocuments(productId: string, onFactsChanged: () => void) {
     seen.current = documents;
   }, [documents]);
 
-  usePoll(anyDocWorking(documents) ? productId : "", reload);
+  usePoll(anyDocWorking(documents) ? key : "", reload);
 
   /** 형식·크기가 맞는 파일만 올린다. 맞지 않거나 실패한 파일은 이유를 모아 보인다 */
   async function upload(files: File[]) {
@@ -44,7 +60,7 @@ export function useDocuments(productId: string, onFactsChanged: () => void) {
     setUploading(ok.map(f => f.name));
     for (const file of ok) {
       try {
-        await product.uploadDocument(productId, file);
+        await send(file);
       } catch (e) {
         found.push(e);
       }
@@ -56,9 +72,9 @@ export function useDocuments(productId: string, onFactsChanged: () => void) {
   }
 
   async function remove(id: string) {
-    await product.removeDocument({ id });
+    await drop(id);
     await reload();
-    onFactsChanged();
+    onChanged();
   }
 
   return { documents: documents ?? [], loading: loading && !documents, error, uploading, problems, upload, remove };

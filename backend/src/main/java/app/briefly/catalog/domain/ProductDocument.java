@@ -9,14 +9,16 @@ import app.briefly.shared.domain.JobStatus;
 import app.briefly.shared.domain.error.BadRequestException;
 
 /**
- * 제품에 올린 자료 문서 한 건과 사실 뽑기 상태.
+ * 제품이나 브랜드에 올린 자료 문서 한 건과 사실 뽑기 상태.
  *
- * @param factCount   이 문서에서 온 사실 수 (확정 대기·확정·이전 값 모두)
+ * @param productId    문서를 올린 제품. 브랜드에 한꺼번에 올린 문서면 null (사실마다 제품을 AI가 나눈다)
+ * @param factCount    이 문서에서 온 사실 수 (확정 대기·확정·이전 값 모두)
+ * @param productCount 이 문서의 사실이 들어간 제품 수
  * @param unreadPages 못 읽은 쪽 수 (글이 없는 쪽, 분량 한도를 넘어 AI에 보내지 못한 쪽)
  * @param error       실패 문구. 실패했을 때만 있다
  */
 public record ProductDocument(UUID id, UUID brandId, UUID productId, String name, String storagePath, String contentType,
-		JobStatus status, Stage stage, int factCount, int unreadPages, String error, Instant createdAt) {
+		JobStatus status, Stage stage, int factCount, int productCount, int unreadPages, String error, Instant createdAt) {
 
 	/** 받는 형식 */
 	public static final Set<String> EXTENSIONS = Set.of("pdf", "docx", "pptx", "xlsx", "txt", "md");
@@ -39,9 +41,14 @@ public record ProductDocument(UUID id, UUID brandId, UUID productId, String name
 		}
 	}
 
-	/** 방금 올린 문서 (대기) */
+	/** 방금 올린 문서 (대기). @param productId 브랜드에 한꺼번에 올렸으면 null */
 	public static ProductDocument uploaded(UUID id, UUID brandId, UUID productId, String name, String storagePath, String contentType) {
-		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.QUEUED, null, 0, 0, null, null);
+		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.QUEUED, null, 0, 0, 0, null, null);
+	}
+
+	/** 브랜드에 한꺼번에 올린 문서인가 (사실을 제품별로 나눠 넣는다) */
+	public boolean forBrand() {
+		return productId == null;
 	}
 
 	/** 올릴 수 있는 파일인지 본다. 형식·크기가 맞지 않으면 400 */
@@ -68,14 +75,14 @@ public record ProductDocument(UUID id, UUID brandId, UUID productId, String name
 	}
 
 	public ProductDocument running(Stage stage) {
-		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.RUNNING, stage, factCount, unreadPages, null, createdAt);
+		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.RUNNING, stage, factCount, productCount, unreadPages, null, createdAt);
 	}
 
 	public ProductDocument done(int unreadPages) {
-		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.DONE, null, factCount, unreadPages, null, createdAt);
+		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.DONE, null, factCount, productCount, unreadPages, null, createdAt);
 	}
 
 	public ProductDocument failed(String error) {
-		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.FAILED, null, factCount, unreadPages, error, createdAt);
+		return new ProductDocument(id, brandId, productId, name, storagePath, contentType, JobStatus.FAILED, null, factCount, productCount, unreadPages, error, createdAt);
 	}
 }

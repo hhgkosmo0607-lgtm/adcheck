@@ -390,6 +390,64 @@ class StoreFlowTest extends ApiTest {
 		assertThat(fact(owner, product, "fact_01").path("status").asString()).isEqualTo("CONFIRMED");
 	}
 
+	@Test
+	void brandDocumentIsSortedIntoExistingAndNewProducts() throws Exception {
+		User u = newUser();
+		String brand = createBrand(u, "온기로");
+		String product = json(postAs(u, "/api/brands/{id}/products", Map.of("name", "온기로 텀블러"), brand)).path("product").path("id").asString();
+		// 가격표 한 장에 이미 있는 제품, 새 제품, 브랜드 전체의 말이 섞여 있다
+		String sheet = """
+				온기로 텀블러 | 보온 12시간
+				새 보틀 500ml | 19,000원
+				새 보틀 500ml | 무게 210g
+				전 제품 3만원 이상 무료 배송
+				""";
+		String docId = json(call(u, multipart("/api/brands/{id}/documents", brand)
+				.file(new MockMultipartFile("file", "가격표.txt", "text/plain", sheet.getBytes(StandardCharsets.UTF_8))))
+				.andExpect(status().isAccepted())).path("id").asString();
+		JsonNode queued = json(getAs(u, "/api/brands/{id}/documents", brand).andExpect(status().isOk())).path(0);
+		assertThat(queued.path("id").asString()).isEqualTo(docId);
+		assertThat(queued.path("status").asString()).isEqualTo("QUEUED");
+		drain();
+
+		JsonNode done = json(getAs(u, "/api/brands/{id}/documents", brand)).path(0);
+		assertThat(done.path("status").asString()).as(done.path("error").asString()).isEqualTo("DONE");
+		assertThat(done.path("factCount").asInt()).isEqualTo(3);
+		assertThat(done.path("productCount").asInt()).isEqualTo(2);
+		// 브랜드 문서는 제품의 문서 목록에 나오지 않는다
+		assertThat(json(getAs(u, "/api/products/{id}/documents", product)).size()).isZero();
+
+		// 이미 있는 제품에는 그 제품의 줄만 확정 대기로 들어간다
+		JsonNode mine = fact(u, product, "fact_01");
+		assertThat(mine.path("content").asString()).isEqualTo("온기로 텀블러 | 보온 12시간");
+		assertThat(mine.path("status").asString()).isEqualTo("PENDING");
+		assertThat(mine.path("source").path("name").asString()).isEqualTo("가격표.txt");
+		assertThat(json(getAs(u, "/api/products/{id}", product)).path("facts").size()).isEqualTo(1);
+
+		// 없던 제품은 새로 만들고 그 제품의 줄을 넣는다. 제품이 정해지지 않은 줄은 버린다
+		JsonNode list = json(getAs(u, "/api/brands/{brandId}/products", brand));
+		assertThat(list.size()).isEqualTo(2);
+		String bottle = null;
+		for (JsonNode p : list) if (p.path("name").asString().equals("새 보틀 500ml")) bottle = p.path("id").asString();
+		assertThat(bottle).isNotNull();
+		JsonNode facts = json(getAs(u, "/api/products/{id}", bottle)).path("facts");
+		assertThat(facts.size()).isEqualTo(2);
+		assertThat(facts.path(0).path("status").asString()).isEqualTo("PENDING");
+
+		// 문서를 지우면 그 문서에서 온 사실이 모든 제품에서 지워진다 (만든 제품은 남는다)
+		call(u, delete("/api/documents/{id}", docId)).andExpect(status().isNoContent());
+		assertThat(json(getAs(u, "/api/products/{id}", product)).path("facts").size()).isZero();
+		assertThat(json(getAs(u, "/api/products/{id}", bottle)).path("facts").size()).isZero();
+		assertThat(json(getAs(u, "/api/brands/{id}/documents", brand)).size()).isZero();
+
+		// 남의 브랜드에는 올리거나 볼 수 없다
+		User other = newUser();
+		getAs(other, "/api/brands/{id}/documents", brand).andExpect(status().isNotFound());
+		call(other, multipart("/api/brands/{id}/documents", brand)
+				.file(new MockMultipartFile("file", "a.txt", "text/plain", "가격 1,000원".getBytes(StandardCharsets.UTF_8))))
+				.andExpect(status().isNotFound());
+	}
+
 	private ResultActions upload(User user, String productId, String name, String text) throws Exception {
 		return call(user, multipart("/api/products/{id}/documents", productId)
 				.file(new MockMultipartFile("file", name, "text/plain", text.getBytes(StandardCharsets.UTF_8))));

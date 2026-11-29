@@ -39,6 +39,8 @@ export const productRepository: ProductRepository = {
   restoreFact: async (params) => readFact(await unwrap(loose.POST<RawFact>("/api/facts/{factId}/restore", { params: { path: params } }))),
   uploadDocument: (productId, file) => uploadRaw(`/api/products/${productId}/documents`, file),
   documents: async (params) => readDocuments(await unwrap(loose.GET<unknown>("/api/products/{id}/documents", { params: { path: params } }))),
+  uploadBrandDocument: (brandId, file) => uploadRaw(`/api/brands/${brandId}/documents`, file),
+  brandDocuments: async (params) => readDocuments(await unwrap(loose.GET<unknown>("/api/brands/{brandId}/documents", { params: { path: params } }))),
   removeDocument: (params) => unwrap(loose.DELETE<void>("/api/documents/{id}", { params: { path: params } })),
   reviewText: async (params, body) => readReview(await unwrap(loose.POST<unknown>("/api/products/{id}/text-reviews", { params: { path: params }, body }))),
 };

@@ -12,6 +12,7 @@
 | 값 비교·바꾸기·되돌리기 (2장) | 됨 | `catalog/domain/FactClashes`, `catalog/application/ReviseFacts`, `FactController` |
 | 이전 값이 글에 나오면 실패 (2장) | 됨 | `page/domain/PageRules` (`RETIRED_VALUE`) |
 | 문서에서 사실 뽑기 (3장) | 됨. 스캔 문서는 못 읽음 | `ManageDocuments`·`ReadDocument`·`DocumentJob`, `catalog/adapter/out/document`, `prompts/document/facts.md` |
+| 자료 한꺼번에 넣기 (2026-11-29 추가) | 됨. 실제 Claude로 3개 제품 가격표 엑셀 확인 | `POST·GET /api/brands/{brandId}/documents`, `V33__brand_documents.sql`, `ReadDocument.readForBrand`, `catalog/domain/ProductNames`, `prompts/document/sort.md`, 화면 `store-page.tsx`의 "자료 한꺼번에 넣기" |
 | 필수 고지와 고른 사실 (4장) | 됨 | `Brand.requiredNotices`, `PageOptions`, `PageAssembly.withNotices`, `PageRules` (`MISSING_NOTICE`) |
 | 받은 글 검수 (5장) | 됨 | `page/domain/TextReview`, `page/application/ReviewText`, `TextReviewController` |
 | API (6장) | 됨. 경로·칸 이름은 6장 그대로 | `web/src/api/openapi.json`에 반영 |
@@ -46,6 +47,15 @@
 - **기존 사실의 출처**는 설계대로 기본값(`MANUAL`)이다. 예전에 판매 페이지에서 저장한 사실을 `PAGE`로 바꾸는 채우기는 하지 않았다.
 - **숫자 읽기**(`NumberReader`·`KoreanNumbers`)를 `page.domain`에서 `shared/domain/number`로 옮겼다 (catalog가 page를 볼 수 없어서). 이전 값은 `ad.application.port.CatalogReader.retiredFacts`(새 기본 메서드)로 page에 넘긴다.
 - **더한 의존성**: `org.apache.pdfbox:pdfbox:3.0.5` 하나. DOCX·PPTX·XLSX는 zip 안의 XML을 직접 읽는다.
+
+### 자료 한꺼번에 넣기 (2026-11-29)
+
+- 제품을 정하지 않고 브랜드에 문서를 올린다 (`product_id`가 빈 문서). 읽을 때 AI(`sort.md`)가 사실마다 제품 이름을 붙인다.
+- 코드(`ProductNames`)가 그 이름을 브랜드의 제품과 맞춘다: 띄어쓰기·대소문자·기호를 무시하고 같으면 그 제품, 아니면 한쪽 이름이 다른 쪽에 들어 있는 제품이 하나뿐일 때만 그 제품. 맞는 제품이 없으면 새 제품을 만든다 (사실이 하나라도 남은 이름만, 문서 하나에 최대 30개). 제품 이름이 빈 사실(브랜드 전체의 말)은 버린다.
+- 인용·숫자 검증과 "확정 대기"는 제품 문서와 같다. 새로 만든 제품의 가격 칸은 비어 있고, 가격은 확정 대기 사실로 들어간다.
+- 문서를 지우면 모든 제품에서 그 문서의 사실이 지워지고, 새로 만든 제품은 남는다.
+- 제품 하나에 올린 문서의 지시문(`facts.md`)에도 "다른 제품의 줄은 빼라"를 더했다 (가격표를 제품 하나에 올려도 섞이지 않게).
+- 남은 것: 사진·스캔 문서에서 사실 뽑기, 이름이 같은 제품이 둘 이상일 때는 먼저 나온 제품에 넣는다.
 
 ### 실제 AI를 붙인 뒤 확인할 것
 

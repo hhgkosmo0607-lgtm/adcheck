@@ -30,7 +30,7 @@ export function readDocuments(raw: unknown): StoreDocument[] {
       id: d.id,
       name: str(d.name) ?? "이름 없는 문서",
       status: STATUSES.find(s => s === d.status) ?? "RUNNING",
-      stage: str(d.stage), factCount: count(d.factCount), unreadPages: count(d.unreadPages), error: str(d.error), createdAt: str(d.createdAt),
+      stage: str(d.stage), factCount: count(d.factCount), productCount: count(d.productCount), unreadPages: count(d.unreadPages), error: str(d.error), createdAt: str(d.createdAt),
     }];
   });
 }
@@ -81,6 +81,23 @@ export function docDetail(doc: StoreDocument): string {
   const unread = doc.unreadPages ?? 0;
   const found = facts > 0 ? `사실 ${facts}개를 뽑았어요` : "뽑은 사실이 없어요";
   return unread > 0 ? `${found} · 못 읽은 쪽 ${unread}쪽` : found;
+}
+
+/** 브랜드에 한꺼번에 올린 문서 한 줄 아래의 설명: 끝났으면 몇 개 제품에 사실 몇 개를 나눠 넣었는지 */
+export function brandDocDetail(doc: StoreDocument): string {
+  if (isDocFailed(doc) || isDocWorking(doc)) return docDetail(doc);
+  const facts = doc.factCount ?? 0;
+  const unread = doc.unreadPages ?? 0;
+  const found = facts > 0 ? `제품 ${doc.productCount ?? 0}개에 사실 ${facts}개를 나눠 넣었어요 (확정 대기)` : "제품별로 나눌 사실을 찾지 못했어요";
+  return unread > 0 ? `${found} · 못 읽은 쪽 ${unread}쪽` : found;
+}
+
+/** 브랜드 문서를 지울 때의 확인 글: 여러 제품에 들어간 사실이 함께 지워지고, 새로 만든 제품은 남는다 */
+export function brandDocDeleteMessage(doc: Pick<StoreDocument, "name" | "factCount" | "productCount">): string {
+  const facts = doc.factCount ?? 0;
+  return facts > 0
+    ? `‘${doc.name}’과 이 문서에서 제품 ${doc.productCount ?? 0}개에 넣은 사실 ${facts}개(확정한 것 포함)를 함께 지워요. 이 문서로 새로 생긴 제품은 남아요. 되돌릴 수 없어요.`
+    : docDeleteMessage(doc);
 }
 
 /** 문서를 지울 때의 확인 글: 그 문서에서 온 사실도 지워진다 */

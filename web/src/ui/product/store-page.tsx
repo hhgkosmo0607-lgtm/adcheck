@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useBrandDocuments } from "@/application/product/use-documents";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
 import { useShop } from "@/application/shared/use-shop";
+import { brandDocDeleteMessage, brandDocDetail } from "@/domain/product/documents";
 import { readFacts, storeCounts } from "@/domain/product/facts";
-import { Button, Empty, ErrorText, Input, PageTitle, Spinner } from "@/ui/shared";
+import { Button, Card, Empty, ErrorText, Input, PageTitle, Spinner } from "@/ui/shared";
+import { DocumentsPanel, type DocumentsTexts } from "./documents-panel";
 import { ShopSwitcher } from "@/ui/shared/shop-switcher";
 
 /** `/store` 내 저장소: 지금 브랜드의 제품 목록. 제품을 누르면 그 제품의 저장소(사실 목록·자료·사진·기본 정보)가 열린다. */
@@ -15,7 +18,7 @@ export default function StorePage() {
   const { shops, shopId, loading, error, choose } = useShop();
   return (
     <>
-      <PageTitle title="내 저장소" sub="제품마다 자료를 넣어 두면 사실 목록이 만들어지고, 글은 그 사실로만 만들어요"
+      <PageTitle title="내 저장소" sub="자료를 넣으면 제품별로 사실 목록이 만들어지고, 글은 확정한 사실로만 만들어요"
         action={<ShopSwitcher shops={shops} shopId={shopId} onChoose={choose} />} />
       {loading ? <Spinner /> : error ? <ErrorText error={error} /> : shopId ? <StoreProducts key={shopId} shopId={shopId} /> : null}
     </>
@@ -24,23 +27,22 @@ export default function StorePage() {
 
 function StoreProducts({ shopId }: { shopId: string }) {
   const repositories = useRepositories();
-  const { data, error, loading } = useLoad(async () => {
+  const { data, error, loading, reload } = useLoad(async () => {
     const products = await repositories.product.list({ brandId: shopId });
     // 확정 대기 수는 제품 상세에만 있다. 못 읽은 제품은 목록의 수로 보인다 (저장소 전체를 막지 않는다)
     const facts = await Promise.all(products.map(p => repositories.product.get({ id: p.id! }).then(d => readFacts(d.facts), () => null)));
     return products.map((product, i) => ({ product, counts: storeCounts(product, facts[i]) }));
   }, [shopId]);
 
-  if (loading && !data) return <Spinner />;
-  if (error) return <ErrorText error={error} />;
   const rows = data ?? [];
 
   return (
     <div className="space-y-5">
-      {rows.length === 0 ? (
+      <BrandInbox shopId={shopId} onProductsChanged={() => void reload()} />
+      {loading && !data ? <Spinner /> : error ? <ErrorText error={error} /> : rows.length === 0 ? (
         <Empty>
           <p className="font-semibold text-ink">아직 제품이 없어요</p>
-          <p className="mt-1">제품을 추가하고 문서나 판매 링크를 넣으면 사실 목록이 만들어져요.</p>
+          <p className="mt-1">위에 자료를 한꺼번에 넣으면 제품이 자동으로 만들어져요. 제품을 직접 추가할 수도 있어요.</p>
           <div className="mx-auto mt-5 max-w-md text-left"><AddProduct shopId={shopId} open /></div>
         </Empty>
       ) : (
@@ -74,6 +76,25 @@ function StoreProducts({ shopId }: { shopId: string }) {
         </>
       )}
     </div>
+  );
+}
+
+const INBOX_TEXTS: DocumentsTexts = {
+  drop: "제품 소개서, 카탈로그, 가격표 엑셀을 한꺼번에 끌어다 놓으세요",
+  empty: "여러 제품이 섞인 자료도 괜찮아요. 읽으면서 사실을 제품별로 나누고, 없는 제품은 새로 만들어요. 나눈 사실은 제품마다 ‘확정 대기’로 들어가요.",
+  detail: brandDocDetail,
+  deleteMessage: brandDocDeleteMessage,
+};
+
+/** 자료 한꺼번에 넣기: 제품을 정하지 않고 브랜드에 올린다. 읽기가 끝나면 제품 목록(사실 수)을 다시 읽는다 */
+function BrandInbox({ shopId, onProductsChanged }: { shopId: string; onProductsChanged: () => void }) {
+  const docs = useBrandDocuments(shopId, onProductsChanged);
+  return (
+    <Card>
+      <h2 className="text-lg font-bold">자료 한꺼번에 넣기</h2>
+      <p className="mb-4 mt-1 text-sm text-muted">제품을 고르지 않아도 돼요. 사실을 제품별로 나눠 넣어요.</p>
+      <DocumentsPanel docs={docs} texts={INBOX_TEXTS} />
+    </Card>
   );
 }
 

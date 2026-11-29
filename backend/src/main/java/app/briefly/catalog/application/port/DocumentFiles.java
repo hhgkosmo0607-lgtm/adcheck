@@ -17,4 +17,9 @@ public interface DocumentFiles {
 	static String path(UserId user, UUID productId, UUID documentId, String extension) {
 		return "%s/products/%s/documents/%s.%s".formatted(user.value(), productId, documentId, extension);
 	}
+
+	/** 브랜드에 한꺼번에 올린 문서 원본의 저장 경로. 브랜드 폴더 아래라 브랜드를 지울 때 함께 정리된다 */
+	static String brandPath(UserId user, UUID brandId, UUID documentId, String extension) {
+		return "%s/brands/%s/documents/%s.%s".formatted(user.value(), brandId, documentId, extension);
+	}
 }
