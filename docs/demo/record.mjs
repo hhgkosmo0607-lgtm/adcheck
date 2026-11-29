@@ -58,6 +58,16 @@ async function login(page) {
   await page.locator('input[type="email"]').fill(EMAIL);
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await page.waitForURL(u => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+  // 새 시험 계정은 앱의 약관 동의 화면이 먼저 나온다 (녹화하지 않는 준비 단계에서 한 번)
+  const consent = page.getByRole("button", { name: "동의하고 시작하기" });
+  if (await consent.waitFor({ timeout: 6_000 }).then(() => true, () => false)) {
+    for (const box of await page.getByRole("checkbox").all()) {
+      const label = (await box.evaluate(el => el.closest("label")?.innerText ?? "")) || "";
+      if (label.includes("(필수)") && !(await box.isChecked())) await box.check();
+    }
+    await consent.click();
+    await page.waitForTimeout(1500);
+  }
 }
 
 const cap = (page, text) => page.evaluate(t => window.__cap(t), text);
@@ -145,8 +155,9 @@ async function main() {
   await pause(3000);
 
   // 5. 틀린 숫자로 고치면 검수 실패
-  await cap(page, "⑤ 사실과 다른 숫자로 고쳐 볼게요 — 무게 400g을 300g으로");
-  const target = page.locator("article button[title='눌러서 고치기']").filter({ hasText: /\d/ }).first();
+  await cap(page, "⑤ 문장의 숫자를 확정 사실과 다르게 고쳐 볼게요 (무게 400g → 300g)");
+  const weight = page.locator("article button[title='눌러서 고치기']").filter({ hasText: /400\s*g/ }).first();
+  const target = (await weight.count()) ? weight : page.locator("article button[title='눌러서 고치기']").filter({ hasText: /\d/ }).first();
   await target.scrollIntoViewIfNeeded();
   await target.click();
   const box = page.getByRole("textbox", { name: "고칠 문장" });
