@@ -230,6 +230,88 @@
         }
       }
     },
+    "/api/pages/{id}/sections/{index}/photo" : {
+      "put" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "changeSectionPhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "index",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SectionPhoto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pages/{id}/sections/order" : {
+      "put" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "reorderSections",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SectionOrder"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/brands/{id}" : {
       "get" : {
         "tags" : [ "brand-controller" ],
@@ -2370,6 +2452,41 @@
         }
       }
     },
+    "/api/pages/{id}/sections/{index}" : {
+      "delete" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "removeSection",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "index",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/{id}" : {
       "delete" : {
         "tags" : [ "document-controller" ],
@@ -2697,6 +2814,221 @@
           }
         },
         "required" : [ "kind" ]
+      },
+      "SectionPhoto" : {
+        "type" : "object",
+        "properties" : {
+          "photoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "PageBlock" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "BULLET", "SPEC_ROW", "NOTICE" ]
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "factIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "PageDropped" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageFact" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageFinding" : {
+        "type" : "object",
+        "properties" : {
+          "rule" : {
+            "type" : "string",
+            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "RETIRED_VALUE", "MISSING_NOTICE", "DISCLOSURE", "MEANING" ]
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "FAIL", "CHECK" ]
+          },
+          "sectionIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "blockIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "found" : {
+            "type" : "string"
+          },
+          "suggest" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PagePhoto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageReportView" : {
+        "type" : "object",
+        "properties" : {
+          "passed" : {
+            "type" : "boolean"
+          },
+          "findings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageFinding"
+            }
+          }
+        }
+      },
+      "PageSection" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE" ]
+          },
+          "heading" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "photoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageBlock"
+            }
+          }
+        }
+      },
+      "PageView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BLOG", "DETAIL" ]
+          },
+          "locale" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "DONE", "FAILED" ]
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageSection"
+            }
+          },
+          "report" : {
+            "$ref" : "#/components/schemas/PageReportView"
+          },
+          "dropped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageDropped"
+            }
+          },
+          "facts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PageFact"
+            }
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PagePhoto"
+            }
+          }
+        }
+      },
+      "SectionOrder" : {
+        "type" : "object",
+        "properties" : {
+          "order" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "minimum" : 0
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "order" ]
       },
       "BrandInput" : {
         "type" : "object",
@@ -4134,174 +4466,6 @@
           }
         },
         "required" : [ "blockIndex", "sectionIndex" ]
-      },
-      "PageBlock" : {
-        "type" : "object",
-        "properties" : {
-          "type" : {
-            "type" : "string",
-            "enum" : [ "TEXT", "BULLET", "SPEC_ROW", "NOTICE" ]
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "factIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          }
-        }
-      },
-      "PageDropped" : {
-        "type" : "object",
-        "properties" : {
-          "text" : {
-            "type" : "string"
-          },
-          "reason" : {
-            "type" : "string"
-          }
-        }
-      },
-      "PageFact" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string"
-          },
-          "content" : {
-            "type" : "string"
-          },
-          "evidence" : {
-            "type" : "string"
-          }
-        }
-      },
-      "PageFinding" : {
-        "type" : "object",
-        "properties" : {
-          "rule" : {
-            "type" : "string",
-            "enum" : [ "NUMBER", "UNKNOWN_FACT", "LEFTOVER", "SUPERLATIVE", "MEDICAL", "FORBIDDEN", "EMPTY", "RETIRED_VALUE", "MISSING_NOTICE", "DISCLOSURE", "MEANING" ]
-          },
-          "severity" : {
-            "type" : "string",
-            "enum" : [ "FAIL", "CHECK" ]
-          },
-          "sectionIndex" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "blockIndex" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "found" : {
-            "type" : "string"
-          },
-          "suggest" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          }
-        }
-      },
-      "PageReportView" : {
-        "type" : "object",
-        "properties" : {
-          "passed" : {
-            "type" : "boolean"
-          },
-          "findings" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PageFinding"
-            }
-          }
-        }
-      },
-      "PageSection" : {
-        "type" : "object",
-        "properties" : {
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE" ]
-          },
-          "heading" : {
-            "type" : "string"
-          },
-          "photoUrl" : {
-            "type" : "string"
-          },
-          "blocks" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PageBlock"
-            }
-          }
-        }
-      },
-      "PageView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "productId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "BLOG", "DETAIL" ]
-          },
-          "locale" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "QUEUED", "RUNNING", "DONE", "FAILED" ]
-          },
-          "stage" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "sections" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PageSection"
-            }
-          },
-          "report" : {
-            "$ref" : "#/components/schemas/PageReportView"
-          },
-          "dropped" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PageDropped"
-            }
-          },
-          "facts" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PageFact"
-            }
-          },
-          "images" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "error" : {
-            "type" : "string"
-          }
-        }
       },
       "RequestSummary" : {
         "type" : "object",

@@ -68,6 +68,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{id}/sections/{index}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeSectionPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{id}/sections/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorderSections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/brands/{id}": {
         parameters: {
             query?: never;
@@ -964,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{id}/sections/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeSection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}": {
         parameters: {
             query?: never;
@@ -1102,6 +1150,79 @@ export interface components {
             name?: string;
             locator?: string;
             quote?: string;
+        };
+        SectionPhoto: {
+            /** Format: uuid */
+            photoId?: string;
+        };
+        PageBlock: {
+            /** @enum {string} */
+            type?: "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
+            text?: string;
+            factIds?: string[];
+        };
+        PageDropped: {
+            text?: string;
+            reason?: string;
+        };
+        PageFact: {
+            code?: string;
+            content?: string;
+            evidence?: string;
+        };
+        PageFinding: {
+            /** @enum {string} */
+            rule?: "NUMBER" | "UNKNOWN_FACT" | "LEFTOVER" | "SUPERLATIVE" | "MEDICAL" | "FORBIDDEN" | "EMPTY" | "RETIRED_VALUE" | "MISSING_NOTICE" | "DISCLOSURE" | "MEANING";
+            /** @enum {string} */
+            severity?: "FAIL" | "CHECK";
+            /** Format: int32 */
+            sectionIndex?: number;
+            /** Format: int32 */
+            blockIndex?: number;
+            found?: string;
+            suggest?: string;
+            message?: string;
+        };
+        PagePhoto: {
+            /** Format: uuid */
+            id?: string;
+            url?: string;
+        };
+        PageReportView: {
+            passed?: boolean;
+            findings?: components["schemas"]["PageFinding"][];
+        };
+        PageSection: {
+            /** @enum {string} */
+            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE";
+            heading?: string;
+            photoUrl?: string;
+            /** Format: uuid */
+            photoId?: string;
+            blocks?: components["schemas"]["PageBlock"][];
+        };
+        PageView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** @enum {string} */
+            kind?: "BLOG" | "DETAIL";
+            locale?: string;
+            /** @enum {string} */
+            status?: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            stage?: string;
+            title?: string;
+            sections?: components["schemas"]["PageSection"][];
+            report?: components["schemas"]["PageReportView"];
+            dropped?: components["schemas"]["PageDropped"][];
+            facts?: components["schemas"]["PageFact"][];
+            images?: string[];
+            error?: string;
+            photos?: components["schemas"]["PagePhoto"][];
+        };
+        SectionOrder: {
+            order: number[];
         };
         BrandInput: {
             name: string;
@@ -1601,64 +1722,6 @@ export interface components {
             text?: string;
             remove?: boolean;
         };
-        PageBlock: {
-            /** @enum {string} */
-            type?: "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
-            text?: string;
-            factIds?: string[];
-        };
-        PageDropped: {
-            text?: string;
-            reason?: string;
-        };
-        PageFact: {
-            code?: string;
-            content?: string;
-            evidence?: string;
-        };
-        PageFinding: {
-            /** @enum {string} */
-            rule?: "NUMBER" | "UNKNOWN_FACT" | "LEFTOVER" | "SUPERLATIVE" | "MEDICAL" | "FORBIDDEN" | "EMPTY" | "RETIRED_VALUE" | "MISSING_NOTICE" | "DISCLOSURE" | "MEANING";
-            /** @enum {string} */
-            severity?: "FAIL" | "CHECK";
-            /** Format: int32 */
-            sectionIndex?: number;
-            /** Format: int32 */
-            blockIndex?: number;
-            found?: string;
-            suggest?: string;
-            message?: string;
-        };
-        PageReportView: {
-            passed?: boolean;
-            findings?: components["schemas"]["PageFinding"][];
-        };
-        PageSection: {
-            /** @enum {string} */
-            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE";
-            heading?: string;
-            photoUrl?: string;
-            blocks?: components["schemas"]["PageBlock"][];
-        };
-        PageView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            productId?: string;
-            /** @enum {string} */
-            kind?: "BLOG" | "DETAIL";
-            locale?: string;
-            /** @enum {string} */
-            status?: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
-            stage?: string;
-            title?: string;
-            sections?: components["schemas"]["PageSection"][];
-            report?: components["schemas"]["PageReportView"];
-            dropped?: components["schemas"]["PageDropped"][];
-            facts?: components["schemas"]["PageFact"][];
-            images?: string[];
-            error?: string;
-        };
         RequestSummary: {
             /** Format: uuid */
             id?: string;
@@ -2004,6 +2067,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    changeSectionPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionPhoto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageView"];
+                };
+            };
+        };
+    };
+    reorderSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageView"];
+                };
             };
         };
     };
@@ -3669,6 +3785,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiConnection"][];
+                };
+            };
+        };
+    };
+    removeSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageView"];
                 };
             };
         };

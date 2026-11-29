@@ -125,6 +125,40 @@ export function factOf(facts: readonly PageFact[] | null | undefined, code: stri
   return facts?.find(f => f.code === code) ?? null;
 }
 
+// ── 구역 편집 (순서·지우기·사진) ──────────────────────────────
+
+/**
+ * 구역 하나를 한 칸 옮긴 새 순서 (서버에 보낼 값: i번째 값은 새 i번째 자리에 놓을 지금 구역 순번).
+ * 맨 위를 더 위로, 맨 아래를 더 아래로 옮기면 null
+ */
+export function movedOrder(count: number, index: number, step: -1 | 1): number[] | null {
+  const to = index + step;
+  if (index < 0 || index >= count || to < 0 || to >= count) return null;
+  const order = Array.from({ length: count }, (_, i) => i);
+  [order[index], order[to]] = [order[to], order[index]];
+  return order;
+}
+
+/** 필수 고지가 든 구역 (지울 수 없다. 서버도 막는다) */
+export function hasNotice(section: Pick<PageSection, "blocks">): boolean {
+  return (section.blocks ?? []).some(block => blockLook(block.type) === "notice");
+}
+
+/** 구역을 지울 수 있는지: 필수 고지가 없고 구역이 둘 이상 */
+export function canRemoveSection(page: Pick<PageView, "sections">, index: number): boolean {
+  const sections = page.sections ?? [];
+  const section = sections[index];
+  return !!section && sections.length > 1 && !hasNotice(section);
+}
+
+/** 구역 사진을 바꿀 수 있는지: 상세페이지이고 제품 사진이 있다 */
+export function canChangePhotos(page: Pick<PageView, "kind" | "photos">): boolean {
+  return showsImages(page.kind) && (page.photos ?? []).length > 0;
+}
+
+/** 구역 순서를 바꾸는 중일 때의 이름표 (편집 중 표시) */
+export const ORDER_KEY = "page-sections-order";
+
 // ── 검수 ──────────────────────────────────────────────────
 
 // 규칙 이름은 받은 글 검수와 같이 쓰므로 shared에 둔다

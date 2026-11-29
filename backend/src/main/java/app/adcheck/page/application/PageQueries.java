@@ -1,6 +1,7 @@
 package app.adcheck.page.application;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,12 +34,12 @@ public class PageQueries {
 	 * 글 한 편과 화면이 풀어 보여 줄 재료.
 	 *
 	 * @param facts      근거 번호를 풀어 보여 줄 사실 목록
-	 * @param photoPaths 구역에 붙인 사진의 저장 경로 (사진 ID → 경로)
+	 * @param photoPaths 제품 사진의 저장 경로 (사진 ID → 경로, 제품 사진 순서대로). 구역 사진을 풀고 바꿀 사진을 고르는 데 쓴다
 	 */
 	public record Detail(Page page, List<Fact> facts, Map<UUID, String> photoPaths) {
 		public Detail {
 			facts = List.copyOf(facts);
-			photoPaths = Map.copyOf(photoPaths);
+			photoPaths = Collections.unmodifiableMap(new LinkedHashMap<>(photoPaths));
 		}
 	}
 
@@ -52,7 +53,7 @@ public class PageQueries {
 	/** 방금 고친 글처럼 이미 읽은 글에 재료를 붙인다 */
 	public Detail detail(UserId user, Page page) {
 		var ctx = catalog.context(user, page.productId());
-		var paths = new HashMap<UUID, String>();
+		var paths = new LinkedHashMap<UUID, String>();
 		for (AdPhoto photo : ctx.photos()) paths.put(photo.id(), photo.storagePath());
 		return new Detail(page, ctx.facts().stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList(), paths);
 	}

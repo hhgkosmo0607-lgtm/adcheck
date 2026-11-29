@@ -5,13 +5,18 @@ import type { PageRepository } from "@/application/page/ports";
 // 쓰되 경로만 글자로 넘긴다. 백엔드 규격이 나오면 이 느슨한 타입을 지우고 api를 바로 쓴다.
 type Init = { params?: { path?: Record<string, string>; query?: Record<string, string> }; body?: unknown };
 type Call = <T>(path: string, init?: Init) => Promise<{ data?: T; error?: unknown; response: Response }>;
-const loose = api as unknown as Record<"GET" | "POST" | "PATCH" | "DELETE", Call>;
+const loose = api as unknown as Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Call>;
 
 export const pageRepository: PageRepository = {
   create: (params, body) => unwrap(loose.POST("/api/products/{productId}/pages", { params: { path: params }, body })),
   list: (params) => unwrap(loose.GET("/api/products/{productId}/pages", { params: { path: params } })),
   get: (params) => unwrap(loose.GET("/api/pages/{id}", { params: { path: params } })),
   patchBlock: (params, body) => unwrap(loose.PATCH("/api/pages/{id}/blocks", { params: { path: params }, body })),
+  reorderSections: (params, order) => unwrap(loose.PUT("/api/pages/{id}/sections/order", { params: { path: params }, body: { order } })),
+  removeSection: ({ id, index }) =>
+    unwrap(loose.DELETE("/api/pages/{id}/sections/{index}", { params: { path: { id, index: String(index) } } })),
+  changeSectionPhoto: ({ id, index }, photoId) =>
+    unwrap(loose.PUT("/api/pages/{id}/sections/{index}/photo", { params: { path: { id, index: String(index) } }, body: { photoId } })),
   retry: (params) => unwrap(loose.POST("/api/pages/{id}/retry", { params: { path: params } })),
   export: ({ id, format }) => unwrap(loose.GET("/api/pages/{id}/export", { params: { path: { id }, query: { format } } })),
   remove: (params) => unwrap(loose.DELETE("/api/pages/{id}", { params: { path: params } })),

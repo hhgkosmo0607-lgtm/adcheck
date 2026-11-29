@@ -45,7 +45,15 @@ export interface PageSection {
   kind: SectionKind;
   heading?: string | null;
   photoUrl?: string | null;
+  /** 붙인 제품 사진 번호 (사진 바꾸기에서 지금 사진을 표시한다) */
+  photoId?: string | null;
   blocks?: PageBlock[] | null;
+}
+
+/** 구역에 붙일 수 있는 제품 사진 */
+export interface PagePhoto {
+  id: string;
+  url: string;
 }
 
 export interface PageFinding {
@@ -89,6 +97,8 @@ export interface PageView {
   facts?: PageFact[] | null;
   images?: string[] | null;
   error?: string | null;
+  /** 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록 */
+  photos?: PagePhoto[] | null;
 }
 
 /** PATCH /api/pages/{id}/blocks 요청: 글 고치기 또는 지우기 */

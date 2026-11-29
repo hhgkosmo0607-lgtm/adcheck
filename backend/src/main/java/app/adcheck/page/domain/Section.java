@@ -27,4 +27,9 @@ public record Section(SectionKind kind, String heading, UUID photoId, List<Block
 	public Section withPhoto(UUID photoId) {
 		return new Section(kind, heading, photoId, blocks);
 	}
+
+	/** 코드가 붙인 필수 고지가 들어 있는지. 이런 구역은 지우지 않는다 (지우면 고지를 되살릴 길이 없다) */
+	public boolean hasNotice() {
+		return blocks.stream().anyMatch(b -> b.type().notice());
+	}
 }

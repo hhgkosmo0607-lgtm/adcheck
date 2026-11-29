@@ -87,6 +87,9 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 | `GET /api/products/{productId}/pages` | | `200` `[PageSummary]` 최신순 |
 | `GET /api/pages/{id}` | | `200` `PageView` |
 | `PATCH /api/pages/{id}/blocks` | `{ "sectionIndex": 0, "blockIndex": 1, "text": "고친 글" }` 또는 `{ "sectionIndex": 0, "blockIndex": 1, "remove": true }` | `200` `PageView` (규칙 검수를 다시 돌린 결과. 상세페이지는 이미지도 다시 그림) |
+| `PUT /api/pages/{id}/sections/order` | `{ "order": [0, 2, 1, 3] }` (i번째 값 = 새 i번째 자리에 놓을 지금 구역 순번, 모든 구역을 한 번씩) | `200` `PageView` (검수를 다시 돌리고 상세페이지는 다시 그림). 순서가 맞지 않으면 `400` |
+| `DELETE /api/pages/{id}/sections/{index}` | | `200` `PageView`. 필수 고지(NOTICE)가 든 구역·하나뿐인 구역은 `400` |
+| `PUT /api/pages/{id}/sections/{index}/photo` | `{ "photoId": "uuid" }` 또는 `{ "photoId": null }`(사진 빼기) | `200` `PageView`. 상세페이지만 (블로그는 `400`), 이 제품의 사진이 아니면 `400` |
 | `POST /api/pages/{id}/retry` | | `202` `{ "id": "uuid" }` 실패한 것을 다시 만든다 |
 | `GET /api/pages/{id}/export?format=md\|html` | | `200` `{ "format": "md", "content": "..." }`. 검수를 통과하지 못했으면 `409` |
 | `DELETE /api/pages/{id}` | | `204` |
@@ -97,23 +100,25 @@ PageView {
   id, productId, kind, locale, status,          // status: QUEUED | RUNNING | DONE | FAILED (JobStatus의 이름 그대로)
   stage,                                        // 진행 단계 글 (없을 수 있음)
   title,
-  sections: [ { kind, heading, photoUrl, blocks: [ { type, text, factIds: [string] } ] } ],
+  sections: [ { kind, heading, photoUrl, photoId, blocks: [ { type, text, factIds: [string] } ] } ],
   report: { passed, findings: [ { rule, severity, sectionIndex, blockIndex, found, suggest, message } ] },
   dropped: [ { text, reason } ],
   facts: [ { code, content, evidence } ],       // 근거 번호를 풀어 보여 주기 위한 사실 목록
   images: [ string ],                           // 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
-  error                                         // 실패 문구 (없을 수 있음)
+  error,                                        // 실패 문구 (없을 수 있음)
+  photos: [ { id, url } ]                       // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록
 }
 ```
 
 - 블로그 `md` 내보내기: 제목 `#`, 구역 제목 `##`, 문단, 목록. `html`은 네이버·티스토리에 붙여 넣을 수 있는 단순 태그(`h2`, `p`, `ul`, `strong`)만 쓴다.
 - 상세페이지 `html` 내보내기: 자사몰에 붙이는 한 덩어리 HTML (인라인 스타일, 사진은 공개 주소).
+- 구역 편집 (2026-11-29): 다 만든 글(`DONE`)만 된다 (아니면 `409`). 블록 고치기와 같이 규칙 검수를 다시 하고, AI 의미 검수 표시는 인용한 문장이 남아 있으면 새 자리로 옮겨 이어 간다. 순서는 자유롭다 (대표 구역을 맨 위에서 내리면 그리기에서 제목 머리에 붙지 않고 다른 구역처럼 그린다). 사진은 어느 구역에나 붙일 수 있고, 같은 사진을 여러 구역에 붙여도 된다.
 
 ## 6. 화면 (`web`)
 
 - 제품 화면(`/products/[id]`)에 "블로그 글 만들기"·"상세페이지 만들기" 단추와 만든 목록
-- 결과 화면(`/pages/[id]`): 진행 상태(완료까지 주기적으로 다시 읽기) → 구역·블록 보기와 고치기, 근거 번호를 누르면 사실 내용 보기, 검수표(틀린 곳으로 이동, `suggest`가 있으면 "…(으)로 고치기"), 뺀 문장과 이유, 내보내기(서식 포함 복사·`.md` 내려받기 / 이미지 내려받기·HTML 복사). 검수를 통과하지 못하면 내보내기 단추를 막고 이유를 보여 준다.
+- 결과 화면(`/pages/[id]`): 진행 상태(완료까지 주기적으로 다시 읽기) → 구역·블록 보기와 고치기, 구역마다 위로·아래로·구역 지우기(필수 고지가 든 구역은 막음), 상세페이지는 구역마다 사진 바꾸기·빼기(제품 사진에서 고름), 근거 번호를 누르면 사실 내용 보기, 검수표(틀린 곳으로 이동, `suggest`가 있으면 "…(으)로 고치기"), 뺀 문장과 이유, 내보내기(서식 포함 복사·`.md` 내려받기 / 이미지 내려받기·HTML 복사). 검수를 통과하지 못하면 내보내기 단추를 막고 이유를 보여 준다.
 
 ## 7. 이번에 하지 않는 것
 
-외국어, 결제·크레딧 차감, 운영자 화면, 사실 출처 칸 구조화(주소·인용을 따로 저장), 문서(PDF 등)에서 사실 뽑기, 구역 순서 바꾸기, AI 이미지 생성.
+외국어, 결제·크레딧 차감, 운영자 화면, 사실 출처 칸 구조화(주소·인용을 따로 저장), 문서(PDF 등)에서 사실 뽑기, AI 이미지 생성. (구역 순서 바꾸기·지우기·사진 바꾸기는 2026-11-29에 더했다 — 5장)

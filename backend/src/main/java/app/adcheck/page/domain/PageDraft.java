@@ -1,6 +1,7 @@
 package app.adcheck.page.domain;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,33 @@ public record PageDraft(String title, List<Section> sections) {
 		if (sectionIndex < 0 || sectionIndex >= sections.size()) return Optional.empty();
 		var blocks = sections.get(sectionIndex).blocks();
 		return blockIndex < 0 || blockIndex >= blocks.size() ? Optional.empty() : Optional.of(blocks.get(blockIndex));
+	}
+
+	public Optional<Section> section(int sectionIndex) {
+		return sectionIndex < 0 || sectionIndex >= sections.size() ? Optional.empty() : Optional.of(sections.get(sectionIndex));
+	}
+
+	/**
+	 * 구역 순서를 바꾼 사본.
+	 *
+	 * @param order 새 순서. i번째 값은 새 i번째 자리에 놓을 지금 구역의 순번이다
+	 * @return 모든 구역을 한 번씩 담지 않은 순서면 빈 값
+	 */
+	public Optional<PageDraft> reordered(List<Integer> order) {
+		if (order == null || order.size() != sections.size() || new HashSet<>(order).size() != order.size()) return Optional.empty();
+		var moved = new ArrayList<Section>();
+		for (Integer from : order) {
+			if (from == null || from < 0 || from >= sections.size()) return Optional.empty();
+			moved.add(sections.get(from));
+		}
+		return Optional.of(new PageDraft(title, moved));
+	}
+
+	/** 구역 하나를 지운 사본 */
+	public PageDraft withoutSection(int sectionIndex) {
+		var rest = new ArrayList<>(sections);
+		rest.remove(sectionIndex);
+		return new PageDraft(title, rest);
 	}
 
 	public PageDraft withTitle(String title) {

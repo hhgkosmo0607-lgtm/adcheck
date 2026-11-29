@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -25,6 +26,7 @@ import app.adcheck.page.adapter.in.web.PageViews.PageDropped;
 import app.adcheck.page.adapter.in.web.PageViews.PageExported;
 import app.adcheck.page.adapter.in.web.PageViews.PageFact;
 import app.adcheck.page.adapter.in.web.PageViews.PageFinding;
+import app.adcheck.page.adapter.in.web.PageViews.PagePhoto;
 import app.adcheck.page.adapter.in.web.PageViews.PageReportView;
 import app.adcheck.page.adapter.in.web.PageViews.PageSection;
 import app.adcheck.page.adapter.in.web.PageViews.PageSummary;
@@ -79,6 +81,14 @@ public class PageController {
 			@Size(max = 2000) String text, Boolean remove) {
 	}
 
+	/** @param order 새 순서. i번째 값은 새 i번째 자리에 놓을 지금 구역의 순번 (모든 구역을 한 번씩) */
+	public record SectionOrder(@NotNull @Size(max = 50) List<@NotNull @Min(0) Integer> order) {
+	}
+
+	/** @param photoId 이 제품의 사진. 비우면 그 구역의 사진을 뺀다 */
+	public record SectionPhoto(UUID photoId) {
+	}
+
 	@PostMapping("/api/products/{productId}/pages")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	PageCreated create(UserId user, @PathVariable UUID productId, @Valid @RequestBody CreatePage body) {
@@ -105,6 +115,24 @@ public class PageController {
 		return view(queries.detail(user, edited));
 	}
 
+	/** 구역 순서를 바꾼다. 규칙 검수를 다시 돌린 결과를 돌려준다 (상세페이지는 이미지도 다시 그린다) */
+	@PutMapping("/api/pages/{id}/sections/order")
+	PageView reorderSections(UserId user, @PathVariable UUID id, @Valid @RequestBody SectionOrder body) {
+		return view(queries.detail(user, editor.reorder(user, id, body.order())));
+	}
+
+	/** 구역 하나를 지운다. 필수 고지가 든 구역과 하나뿐인 구역은 400 */
+	@DeleteMapping("/api/pages/{id}/sections/{index}")
+	PageView removeSection(UserId user, @PathVariable UUID id, @PathVariable int index) {
+		return view(queries.detail(user, editor.removeSection(user, id, index)));
+	}
+
+	/** 구역의 사진을 바꾸거나 뺀다 (상세페이지만). 이 제품의 사진이 아니면 400 */
+	@PutMapping("/api/pages/{id}/sections/{index}/photo")
+	PageView changeSectionPhoto(UserId user, @PathVariable UUID id, @PathVariable int index, @RequestBody SectionPhoto body) {
+		return view(queries.detail(user, editor.changePhoto(user, id, index, body.photoId())));
+	}
+
 	/** 실패한 글을 다시 만든다 */
 	@PostMapping("/api/pages/{id}/retry")
 	@ResponseStatus(HttpStatus.ACCEPTED)
@@ -129,7 +157,7 @@ public class PageController {
 		Page page = detail.page();
 		var sections = page.draft().sections().stream().map(s -> {
 			String path = s.photoId() == null ? null : detail.photoPaths().get(s.photoId());
-			return new PageSection(s.kind(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL),
+			return new PageSection(s.kind(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
 					s.blocks().stream().map(b -> new PageBlock(b.type(), b.text(), b.factIds())).toList());
 		}).toList();
 		var findings = page.report().findings().stream().map(f -> new PageFinding(f.rule(), f.severity(), f.sectionIndex(),
@@ -139,6 +167,8 @@ public class PageController {
 				new PageReportView(page.report().passed(), findings),
 				page.dropped().stream().map(d -> new PageDropped(d.text(), d.reason())).toList(),
 				detail.facts().stream().map(f -> new PageFact(f.code(), f.content(), f.evidence())).toList(),
-				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error());
+				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error(),
+				page.kind().rendered() ? detail.photoPaths().entrySet().stream()
+						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList() : List.of());
 	}
 }

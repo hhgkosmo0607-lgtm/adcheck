@@ -29,13 +29,19 @@ public final class PageViews {
 	 * @param stage  진행 단계 글 (만드는 중에만 있다)
 	 * @param images 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
 	 * @param error  실패 문구 (실패했을 때만 있다)
+	 * @param photos 구역에 붙일 수 있는 제품 사진 (제품 사진 순서대로). 블로그는 빈 목록
 	 */
 	public record PageView(UUID id, UUID productId, PageKind kind, String locale, JobStatus status, String stage, String title,
 			List<PageSection> sections, PageReportView report, List<PageDropped> dropped, List<PageFact> facts,
-			List<String> images, String error) {
+			List<String> images, String error, List<PagePhoto> photos) {
 	}
 
-	public record PageSection(SectionKind kind, String heading, String photoUrl, List<PageBlock> blocks) {
+	/** @param photoId 붙인 제품 사진 (없을 수 있다). 사진 바꾸기에서 지금 사진을 알려 준다 */
+	public record PageSection(SectionKind kind, String heading, String photoUrl, UUID photoId, List<PageBlock> blocks) {
+	}
+
+	/** 구역에 붙일 수 있는 제품 사진 */
+	public record PagePhoto(UUID id, String url) {
 	}
 
 	/** @param text 표 줄(SPEC_ROW)은 "이름|값" */

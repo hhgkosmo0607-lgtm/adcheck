@@ -7,6 +7,12 @@ export interface PageRepository {
   get(params: { id: string }): Promise<PageView>;
   /** 블록 글 고치기·지우기. 검수를 다시 돌린 결과를 받는다 */
   patchBlock(params: { id: string }, body: BlockPatch): Promise<PageView>;
+  /** 구역 순서 바꾸기. order[i]는 새 i번째 자리에 놓을 지금 구역 순번 */
+  reorderSections(params: { id: string }, order: number[]): Promise<PageView>;
+  /** 구역 지우기. 필수 고지가 든 구역·하나뿐인 구역은 400 */
+  removeSection(params: { id: string; index: number }): Promise<PageView>;
+  /** 구역 사진 바꾸기 (상세페이지만). photoId가 null이면 사진을 뺀다 */
+  changeSectionPhoto(params: { id: string; index: number }, photoId: string | null): Promise<PageView>;
   retry(params: { id: string }): Promise<PageId>;
   /** 검수를 통과하지 못했으면 409 ApiError */
   export(params: { id: string; format: ExportFormat }): Promise<PageExport>;

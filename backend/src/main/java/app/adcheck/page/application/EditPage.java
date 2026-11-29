@@ -1,6 +1,7 @@
 package app.adcheck.page.application;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import app.adcheck.ad.application.port.CatalogReader;
@@ -15,7 +16,10 @@ import app.adcheck.shared.domain.error.BadRequestException;
 import app.adcheck.shared.domain.error.ConflictException;
 import app.adcheck.shared.domain.error.NotFoundException;
 
-/** 블록 하나를 고치거나 지운다. 규칙 검수를 다시 돌리고, 상세페이지는 이미지도 다시 그린다. */
+/**
+ * 다 만든 글 고치기: 블록 하나 고치기·지우기, 구역 순서 바꾸기·지우기·사진 바꾸기.
+ * 고칠 때마다 규칙 검수를 다시 돌리고, 상세페이지는 이미지도 다시 그린다.
+ */
 public class EditPage {
 
 	static final int MAX_TEXT = 2000;
@@ -35,8 +39,7 @@ public class EditPage {
 	 * @param remove true면 블록을 지운다
 	 */
 	public Page edit(UserId user, UUID id, int sectionIndex, int blockIndex, String text, boolean remove) {
-		Page page = store.find(user, id).orElseThrow(() -> new NotFoundException("글"));
-		if (!page.done()) throw new ConflictException("다 만들어진 글만 고칠 수 있어요");
+		Page page = editable(user, id);
 		var block = page.draft().block(sectionIndex, blockIndex).orElseThrow(() -> new BadRequestException("고칠 곳을 찾을 수 없어요"));
 		PageDraft draft;
 		if (remove) {
@@ -47,6 +50,52 @@ public class EditPage {
 			if (block.type().specRow() && !text.contains("|")) throw new BadRequestException("표의 줄은 '이름|값' 모양으로 적어주세요");
 			draft = page.draft().withBlock(sectionIndex, blockIndex, block.withText(text));
 		}
+		return save(user, page, draft);
+	}
+
+	/**
+	 * 구역 순서를 바꾼다.
+	 *
+	 * @param order 새 순서. i번째 값은 새 i번째 자리에 놓을 지금 구역의 순번 (모든 구역을 한 번씩)
+	 */
+	public Page reorder(UserId user, UUID id, List<Integer> order) {
+		Page page = editable(user, id);
+		PageDraft draft = page.draft().reordered(order)
+				.orElseThrow(() -> new BadRequestException("구역 순서가 맞지 않아요. 화면을 새로 고친 뒤 다시 해 주세요"));
+		return save(user, page, draft);
+	}
+
+	/** 구역 하나를 지운다. 필수 고지가 든 구역과 하나뿐인 구역은 지우지 않는다 */
+	public Page removeSection(UserId user, UUID id, int sectionIndex) {
+		Page page = editable(user, id);
+		var section = page.draft().section(sectionIndex).orElseThrow(() -> new BadRequestException("지울 구역을 찾을 수 없어요"));
+		if (section.hasNotice()) throw new BadRequestException("필수 고지가 든 구역은 지울 수 없어요");
+		if (page.draft().sections().size() == 1) throw new BadRequestException("구역이 하나뿐이라 지울 수 없어요");
+		return save(user, page, page.draft().withoutSection(sectionIndex));
+	}
+
+	/**
+	 * 구역의 사진을 바꾼다. 상세페이지에서만 된다.
+	 *
+	 * @param photoId 이 제품의 사진. null이면 사진을 뺀다
+	 */
+	public Page changePhoto(UserId user, UUID id, int sectionIndex, UUID photoId) {
+		Page page = editable(user, id);
+		if (!page.kind().rendered()) throw new BadRequestException("블로그 글에는 사진을 붙이지 않아요");
+		var section = page.draft().section(sectionIndex).orElseThrow(() -> new BadRequestException("사진을 바꿀 구역을 찾을 수 없어요"));
+		if (photoId != null && catalog.context(user, page.productId()).photos().stream().noneMatch(p -> p.id().equals(photoId)))
+			throw new BadRequestException("이 제품의 사진이 아니에요");
+		return save(user, page, page.draft().withSection(sectionIndex, section.withPhoto(photoId)));
+	}
+
+	private Page editable(UserId user, UUID id) {
+		Page page = store.find(user, id).orElseThrow(() -> new NotFoundException("글"));
+		if (!page.done()) throw new ConflictException("다 만들어진 글만 고칠 수 있어요");
+		return page;
+	}
+
+	/** 바뀐 초안으로 규칙 검수를 다시 하고 (상세페이지는 다시 그려) 저장한다 */
+	private Page save(UserId user, Page page, PageDraft draft) {
 		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(),
 				catalog.retiredFacts(user, page.productId()));
 		PageReport report = materials.check(draft, page.locale());

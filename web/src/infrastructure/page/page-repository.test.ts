@@ -54,6 +54,21 @@ it.each([
   expect(await sent().json()).toEqual(body);
 });
 
+it("구역 순서·지우기·사진 바꾸기는 구역 경로로 보내고 다시 검수한 결과를 받는다", async () => {
+  fetchMock.mockImplementation(async () => json({ id: "page" }));
+  await expect(pageRepository.reorderSections({ id: "page" }, [1, 0, 2])).resolves.toEqual({ id: "page" });
+  await expect(pageRepository.removeSection({ id: "page", index: 2 })).resolves.toEqual({ id: "page" });
+  await expect(pageRepository.changeSectionPhoto({ id: "page", index: 1 }, "ph1")).resolves.toEqual({ id: "page" });
+  await expect(pageRepository.changeSectionPhoto({ id: "page", index: 0 }, null)).resolves.toEqual({ id: "page" });
+  expect(fetchMock.mock.calls.map(call => where(call[0] as Request))).toEqual([
+    ["PUT", "/api/pages/page/sections/order"], ["DELETE", "/api/pages/page/sections/2"],
+    ["PUT", "/api/pages/page/sections/1/photo"], ["PUT", "/api/pages/page/sections/0/photo"],
+  ]);
+  expect(await sent(0).json()).toEqual({ order: [1, 0, 2] });
+  expect(await sent(2).json()).toEqual({ photoId: "ph1" });
+  expect(await sent(3).json()).toEqual({ photoId: null });
+});
+
 it("내보내기는 형식을 쿼리로 보내고, 검수 미통과 409는 ApiError로 알린다", async () => {
   fetchMock.mockResolvedValueOnce(json({ format: "md", content: "# 제목" })).mockResolvedValueOnce(json({ detail: "검수를 통과하지 못했어요" }, 409));
   await expect(pageRepository.export({ id: "page", format: "md" })).resolves.toEqual({ format: "md", content: "# 제목" });

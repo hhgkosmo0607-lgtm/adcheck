@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canChangePhotos, canRemoveSection, hasNotice, movedOrder,
   blockFindings, canCreatePage, evidenceLabel, firstFixTarget, kindHint, NEEDS_FACTS, reportCounts,
   applySuggestion, blockKey, blockSeverity, canExport, createBody, createLabel, editPatch, EXPORT_BLOCKED, exportChoices, factOf, fileBase,
   findingTarget, fixLabel, formatWhen, imageFileName, isDone, isFailed, isWorking, kindLabel, plainText, reportSummary, roParticle, ruleLabel,
@@ -191,5 +192,39 @@ describe("근거 이름·검수 상태·만들기 전 확인", () => {
     expect([canCreatePage(0), canCreatePage(null), canCreatePage(undefined), canCreatePage(1)]).toEqual([false, false, false, true]);
     expect(NEEDS_FACTS).toContain("사실");
     expect([kindHint("BLOG"), kindHint("DETAIL")].every(h => h.length > 0)).toBe(true);
+  });
+});
+
+describe("구역 편집", () => {
+  const page: PageView = {
+    id: "p", productId: "prod", kind: "DETAIL", status: "DONE",
+    sections: [
+      { kind: "HERO", blocks: [{ type: "TEXT", text: "대표" }] },
+      { kind: "FEATURE", blocks: [{ type: "TEXT", text: "특징" }] },
+      { kind: "PURCHASE", blocks: [{ type: "NOTICE", text: "필수 고지" }, { type: "SPEC_ROW", text: "제품|가방" }] },
+    ],
+    photos: [{ id: "ph1", url: "https://x/1.jpg" }],
+  };
+
+  it("한 칸 옮긴 순서를 만들고, 끝에서 더 갈 수 없으면 null", () => {
+    expect(movedOrder(3, 1, -1)).toEqual([1, 0, 2]);
+    expect(movedOrder(3, 1, 1)).toEqual([0, 2, 1]);
+    expect(movedOrder(3, 0, -1)).toBeNull();
+    expect(movedOrder(3, 2, 1)).toBeNull();
+    expect(movedOrder(3, 5, 1)).toBeNull();
+  });
+
+  it("필수 고지가 든 구역과 하나뿐인 구역은 지울 수 없다", () => {
+    expect(hasNotice(page.sections![2])).toBe(true);
+    expect(canRemoveSection(page, 1)).toBe(true);
+    expect(canRemoveSection(page, 2)).toBe(false);
+    expect(canRemoveSection(page, 9)).toBe(false);
+    expect(canRemoveSection({ sections: [page.sections![0]] }, 0)).toBe(false);
+  });
+
+  it("사진 바꾸기는 사진이 있는 상세페이지에서만", () => {
+    expect(canChangePhotos(page)).toBe(true);
+    expect(canChangePhotos({ ...page, photos: [] })).toBe(false);
+    expect(canChangePhotos({ ...page, kind: "BLOG" })).toBe(false);
   });
 });

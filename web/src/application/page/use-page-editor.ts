@@ -1,23 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { blockKey, editPatch, suggestionPatch } from "@/domain/page/page";
+import { blockKey, editPatch, movedOrder, ORDER_KEY, suggestionPatch } from "@/domain/page/page";
 import type { BlockPatch, PageFinding, PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
 
-/** 블록 글 고치기·지우기·검수 제안 적용. 서버가 다시 검수한 결과로 화면을 바꾼다. */
+/** 블록 글 고치기·지우기·검수 제안 적용, 구역 순서·지우기·사진 바꾸기. 서버가 다시 검수한 결과로 화면을 바꾼다. */
 export function usePageEditor(page: PageView, onChanged: (page: PageView) => void) {
   const repositories = useRepositories();
-  /** 처리 중인 블록의 이름표 */
+  /** 처리 중인 블록·구역의 이름표 */
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  async function patch(body: BlockPatch): Promise<boolean> {
+  /** 한 번에 하나만 보낸다. 실패하면 화면을 그대로 두고 오류를 알린다 */
+  async function run(key: string, call: () => Promise<PageView>): Promise<boolean> {
     if (busy) return false;
-    setBusy(blockKey(body.sectionIndex, body.blockIndex));
+    setBusy(key);
     setError(null);
     try {
-      onChanged(await repositories.page.patchBlock({ id: page.id }, body));
+      onChanged(await call());
       return true;
     } catch (e) {
       setError(e);
@@ -25,6 +26,10 @@ export function usePageEditor(page: PageView, onChanged: (page: PageView) => voi
     } finally {
       setBusy(null);
     }
+  }
+
+  function patch(body: BlockPatch): Promise<boolean> {
+    return run(blockKey(body.sectionIndex, body.blockIndex), () => repositories.page.patchBlock({ id: page.id }, body));
   }
 
   return {
@@ -37,6 +42,19 @@ export function usePageEditor(page: PageView, onChanged: (page: PageView) => voi
     },
     remove(sectionIndex: number, blockIndex: number) {
       return patch({ sectionIndex, blockIndex, remove: true });
+    },
+    /** 구역을 한 칸 위(-1)·아래(1)로. 더 갈 곳이 없으면 보내지 않는다 */
+    async moveSection(sectionIndex: number, step: -1 | 1) {
+      const order = movedOrder(page.sections?.length ?? 0, sectionIndex, step);
+      return order ? run(ORDER_KEY, () => repositories.page.reorderSections({ id: page.id }, order)) : false;
+    },
+    removeSection(sectionIndex: number) {
+      return run(blockKey(sectionIndex, null), () => repositories.page.removeSection({ id: page.id, index: sectionIndex }));
+    },
+    /** photoId가 null이면 사진을 뺀다. 지금 사진과 같으면 보내지 않는다 */
+    async changePhoto(sectionIndex: number, photoId: string | null) {
+      if ((page.sections?.[sectionIndex]?.photoId ?? null) === photoId) return true;
+      return run(blockKey(sectionIndex, null), () => repositories.page.changeSectionPhoto({ id: page.id, index: sectionIndex }, photoId));
     },
     /** 서버에 저장된 글과 검수 결과를 다시 읽는다 (내보내기가 다시 검수해 막았을 때) */
     async refresh() {

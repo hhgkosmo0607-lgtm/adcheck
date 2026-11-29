@@ -228,6 +228,74 @@ class PageFlowTest extends ApiTest {
 	}
 
 	@Test
+	void detailSectionsCanBeReorderedRemovedAndGivenOtherPhotos() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "구역");
+		String first = uploadPhoto(u, product, Color.WHITE);
+		String second = uploadPhoto(u, product, Color.ORANGE);
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "notices", List.of("교환·반품은 7일 안에 할 수 있어요")),
+				product)).path("id").asString();
+		drain();
+		JsonNode page = json(getAs(u, "/api/pages/{id}", id));
+		assertThat(page.path("status").asString()).as(page.path("error").asString()).isEqualTo("DONE");
+		assertThat(kinds(page)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "HOWTO", "PURCHASE");
+		// 바꿀 수 있는 사진 목록(제품 사진 순서)과 구역마다 지금 붙은 사진
+		assertThat(page.path("photos").size()).isEqualTo(2);
+		assertThat(page.path("photos").path(0).path("id").asString()).isEqualTo(first);
+		assertThat(page.path("photos").path(0).path("url").asString()).contains("/api/public/files/", "sig=");
+		assertThat(page.path("sections").path(0).path("photoId").asString()).isEqualTo(first);
+		assertThat(page.path("sections").path(1).path("photoId").asString()).isEqualTo(second);
+		assertThat(page.path("sections").path(2).path("photoId").isNull()).isTrue();
+		String secondHeading = page.path("sections").path(2).path("heading").asString();
+		int paints = painted.size();
+
+		// 1) 순서 바꾸기: 2번 구역을 1번 자리로. 검수를 다시 하고 다시 그린다
+		JsonNode moved = json(putAs(u, "/api/pages/{id}/sections/order", Map.of("order", List.of(0, 2, 1, 3, 4, 5)), id)
+				.andExpect(status().isOk()));
+		assertThat(moved.path("sections").path(1).path("heading").asString()).isEqualTo(secondHeading);
+		assertThat(moved.path("sections").path(2).path("photoId").asString()).isEqualTo(second);
+		assertThat(moved.path("report").path("passed").asBoolean()).isTrue();
+		assertThat(painted).hasSize(paints + 1);
+		assertThat(painted.getLast().draft().sections().get(1).heading()).isEqualTo(secondHeading);
+		putAs(u, "/api/pages/{id}/sections/order", Map.of("order", List.of(0, 1, 2)), id).andExpect(status().isBadRequest());
+		putAs(u, "/api/pages/{id}/sections/order", Map.of("order", List.of(0, 0, 1, 2, 3, 4)), id).andExpect(status().isBadRequest());
+
+		// 2) 구역 지우기: 사용법은 지우고, 필수 고지가 든 구매 안내는 지우지 않는다
+		JsonNode removed = json(call(u, delete("/api/pages/{id}/sections/{index}", id, 4)).andExpect(status().isOk()));
+		assertThat(kinds(removed)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "PURCHASE");
+		call(u, delete("/api/pages/{id}/sections/{index}", id, 4)).andExpect(status().isBadRequest());
+		call(u, delete("/api/pages/{id}/sections/{index}", id, 9)).andExpect(status().isBadRequest());
+
+		// 3) 사진 바꾸기·빼기. 이 제품의 사진이 아니면 400
+		JsonNode swapped = json(putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", first), id, 2).andExpect(status().isOk()));
+		assertThat(swapped.path("sections").path(2).path("photoId").asString()).isEqualTo(first);
+		assertThat(swapped.path("sections").path(2).path("photoUrl").asString()).contains("/api/public/files/");
+		assertThat(painted.getLast().photos()).containsKey(UUID.fromString(first));
+		JsonNode cleared = json(putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of(), id, 0).andExpect(status().isOk()));
+		assertThat(cleared.path("sections").path(0).path("photoId").isNull()).isTrue();
+		assertThat(cleared.path("sections").path(0).path("photoUrl").isNull()).isTrue();
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", UUID.randomUUID().toString()), id, 1).andExpect(status().isBadRequest());
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", first), id, 9).andExpect(status().isBadRequest());
+
+		// 4) 저장된 글도 바뀌었다
+		JsonNode saved = json(getAs(u, "/api/pages/{id}", id));
+		assertThat(kinds(saved)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "PURCHASE");
+		assertThat(saved.path("sections").path(2).path("photoId").asString()).isEqualTo(first);
+
+		// 5) 블로그 글에는 사진을 붙이지 않는다. 남의 글은 404
+		String blog = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product)).path("id").asString();
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", blog)).path("photos").size()).isZero();
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", first), blog, 0).andExpect(status().isBadRequest());
+		JsonNode blogMoved = json(putAs(u, "/api/pages/{id}/sections/order", Map.of("order", List.of(1, 0, 2, 3, 4)), blog).andExpect(status().isOk()));
+		assertThat(kinds(blogMoved)).containsExactly("BODY", "INTRO", "BODY", "BODY", "CLOSING");
+		User other = newUser();
+		putAs(other, "/api/pages/{id}/sections/order", Map.of("order", List.of(0, 1, 2, 3, 4)), id).andExpect(status().isNotFound());
+		call(other, delete("/api/pages/{id}/sections/{index}", id, 0)).andExpect(status().isNotFound());
+		putAs(other, "/api/pages/{id}/sections/{index}/photo", Map.of(), id, 0).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void failedPageCanBeRetried() throws Exception {
 		User u = newUser();
 		String product = productWithFacts(u, "다시");
@@ -296,6 +364,13 @@ class PageFlowTest extends ApiTest {
 	private ResultActions patchAs(User user, String id, Map<String, Object> body) throws Exception {
 		return call(user, patch("/api/pages/{id}/blocks", id).contentType(MediaType.APPLICATION_JSON)
 				.content(mapper.writeValueAsString(new HashMap<>(body))));
+	}
+
+	/** @return 올린 사진의 번호 */
+	private String uploadPhoto(User u, String product, Color color) throws Exception {
+		return json(call(u, multipart("/api/products/{id}/photos", product)
+				.file(new MockMultipartFile("file", "p.jpg", "image/jpeg", Samples.photo(color, Color.GRAY)))).andExpect(status().isCreated()))
+				.path("id").asString();
 	}
 
 	private static List<String> kinds(JsonNode page) {

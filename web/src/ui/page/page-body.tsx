@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { blockFindings, blockKey, blockLook, blockSeverity, evidenceLabel, factOf, ruleLabel, sectionLabel, severityLabel, showsImages, specRow } from "@/domain/page/page";
-import type { PageBlock, PageView } from "@/domain/page/types";
+import { blockFindings, blockKey, blockLook, blockSeverity, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, ruleLabel, sectionLabel, severityLabel, showsImages, specRow } from "@/domain/page/page";
+import type { PageBlock, PageSection, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx, Textarea } from "@/ui/shared";
 import { useConfirm } from "@/ui/shared/confirm";
 
@@ -13,8 +13,17 @@ export interface BlockActions {
   remove(sectionIndex: number, blockIndex: number): Promise<boolean>;
 }
 
+export interface SectionActions {
+  /** 처리 중인 블록·구역의 이름표 */
+  busy: string | null;
+  moveSection(sectionIndex: number, step: -1 | 1): Promise<boolean>;
+  removeSection(sectionIndex: number): Promise<boolean>;
+  /** photoId가 null이면 사진을 뺀다 */
+  changePhoto(sectionIndex: number, photoId: string | null): Promise<boolean>;
+}
+
 /** 제목과 구역·블록. 블로그는 글처럼, 상세페이지는 이미지 미리보기 아래에 구역별 글. */
-export function PageBody({ page, highlight, actions }: { page: PageView; highlight: string | null; actions: BlockActions }) {
+export function PageBody({ page, highlight, actions }: { page: PageView; highlight: string | null; actions: BlockActions & SectionActions }) {
   const detail = showsImages(page.kind);
   const images = page.images ?? [];
   return (
@@ -33,17 +42,18 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
       )}
       <Card>
         <article className="max-w-2xl">
-          <p className="mb-4 rounded-lg bg-wash px-3 py-2 text-sm text-muted">문장을 누르면 고치거나 지울 수 있어요. ‘근거 1’ 같은 표시를 누르면 어떤 자료로 쓴 문장인지 볼 수 있어요.</p>
+          <p className="mb-4 rounded-lg bg-wash px-3 py-2 text-sm text-muted">문장을 누르면 고치거나 지울 수 있어요. ‘근거 1’ 같은 표시를 누르면 어떤 자료로 쓴 문장인지 볼 수 있어요. 구역 오른쪽 위 단추로 순서를 바꾸거나 구역을 지울 수 있어요.</p>
           <h2 className="text-2xl font-bold leading-snug tracking-tight">{page.title || "제목 없음"}</h2>
           {(page.sections ?? []).map((section, s) => (
             <section key={s} id={blockKey(s, null)}
               className={cx("mt-7 scroll-mt-24 rounded-xl", highlight === blockKey(s, null) && "outline-2 outline-offset-8 outline-accent")}>
-              {detail && <p className="mb-1 text-xs font-semibold text-muted">{sectionLabel(section.kind)}</p>}
+              <SectionTools page={page} section={section} index={s} actions={actions} label={detail ? sectionLabel(section.kind) : null} />
               {section.heading && <h3 className="mb-3 text-lg font-bold">{section.heading}</h3>}
               {section.photoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- 저장소 주소라 이미지 최적화를 거치지 않는다
                 <img src={section.photoUrl} alt="" className="mb-3 max-h-80 w-full rounded-xl object-cover" />
               )}
+              {canChangePhotos(page) && <PhotoPicker page={page} section={section} index={s} actions={actions} />}
               <div className="space-y-2">
                 {(section.blocks ?? []).map((block, b) => (
                   <BlockItem key={`${b}-${block.text}`} page={page} block={block} sectionIndex={s} blockIndex={b}
@@ -55,6 +65,80 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
           ))}
         </article>
       </Card>
+    </div>
+  );
+}
+
+/** 구역 이름과 순서 바꾸기·지우기 단추 */
+function SectionTools({ page, section, index, actions, label }: {
+  page: PageView; section: PageSection; index: number; actions: SectionActions; label: string | null;
+}) {
+  const confirm = useConfirm();
+  const count = page.sections?.length ?? 0;
+  const working = actions.busy !== null;
+  const name = section.heading || label || `${index + 1}번째 구역`;
+
+  async function remove() {
+    if (!await confirm({ title: "이 구역을 지울까요?", message: "구역 안의 글이 모두 빠지고, 검수를 다시 해요.", danger: true, confirmLabel: "구역 지우기" })) return;
+    await actions.removeSection(index);
+  }
+
+  return (
+    <div className="mb-1 flex flex-wrap items-center gap-2">
+      {label && <p className="text-xs font-semibold text-muted">{label}</p>}
+      <div className="ml-auto flex flex-wrap gap-1.5">
+        <Button variant="secondary" size="sm" disabled={working || index === 0}
+          aria-label={`${name} 위로 옮기기`} onClick={() => void actions.moveSection(index, -1)}>위로</Button>
+        <Button variant="secondary" size="sm" disabled={working || index === count - 1}
+          aria-label={`${name} 아래로 옮기기`} onClick={() => void actions.moveSection(index, 1)}>아래로</Button>
+        {canRemoveSection(page, index) ? (
+          <Button variant="danger" size="sm" disabled={working} busy={actions.busy === blockKey(index, null)}
+            aria-label={`${name} 지우기`} onClick={() => void remove()}>구역 지우기</Button>
+        ) : hasNotice(section) ? (
+          <span className="self-center text-xs text-muted">필수 고지가 있어 지울 수 없어요</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** 상세페이지 구역의 사진 고르기: 제품 사진 중 하나 또는 사진 없이 */
+function PhotoPicker({ page, section, index, actions }: { page: PageView; section: PageSection; index: number; actions: SectionActions }) {
+  const [open, setOpen] = useState(false);
+  const working = actions.busy !== null;
+  const current = section.photoId ?? null;
+
+  async function choose(photoId: string | null) {
+    if (await actions.changePhoto(index, photoId)) setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <div className="mb-3">
+        <Button variant="secondary" size="sm" disabled={working} onClick={() => setOpen(true)}>
+          {current ? "사진 바꾸기" : "사진 넣기"}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="mb-3 rounded-xl border border-line p-3">
+      <p className="mb-2 text-sm font-semibold">이 구역에 넣을 사진을 고르세요</p>
+      <div className="flex flex-wrap gap-2">
+        {(page.photos ?? []).map((photo, i) => (
+          <button key={photo.id} type="button" disabled={working} aria-pressed={current === photo.id} aria-label={`제품 사진 ${i + 1}`}
+            className={cx("size-20 overflow-hidden rounded-lg border-2 disabled:opacity-60", current === photo.id ? "border-accent" : "border-transparent hover:border-line")}
+            onClick={() => void choose(photo.id)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 저장소 주소라 이미지 최적화를 거치지 않는다 */}
+            <img src={photo.url} alt="" className="size-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {current && <Button variant="secondary" size="sm" disabled={working} busy={actions.busy === blockKey(index, null)}
+          onClick={() => void choose(null)}>사진 빼기</Button>}
+        <Button variant="secondary" size="sm" disabled={working} onClick={() => setOpen(false)}>닫기</Button>
+      </div>
     </div>
   );
 }

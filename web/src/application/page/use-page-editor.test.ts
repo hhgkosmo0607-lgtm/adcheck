@@ -13,21 +13,31 @@ const hooks = vi.hoisted(() => {
     },
   };
 });
-const repository = vi.hoisted(() => ({ patchBlock: vi.fn() }));
+const repository = vi.hoisted(() => ({ patchBlock: vi.fn(), reorderSections: vi.fn(), removeSection: vi.fn(), changeSectionPhoto: vi.fn() }));
 vi.mock("react", () => hooks);
 vi.mock("../repositories", () => ({ useRepositories: () => ({ page: repository }) }));
 import { usePageEditor } from "./use-page-editor";
 
 const page: PageView = {
   id: "p1", productId: "prod", kind: "BLOG", status: "DONE", title: "제목",
-  sections: [{ kind: "INTRO", blocks: [{ type: "TEXT", text: "용량은 350ml예요.", factIds: ["F1"] }] }],
+  sections: [
+    { kind: "INTRO", blocks: [{ type: "TEXT", text: "용량은 350ml예요.", factIds: ["F1"] }] },
+    { kind: "BODY", photoId: "ph1", blocks: [{ type: "TEXT", text: "본문" }] },
+  ],
   report: { passed: false, findings: [{ rule: "NUMBER", severity: "FAIL", sectionIndex: 0, blockIndex: 0, found: "350ml", suggest: "500ml" }] },
 };
 const fixed: PageView = { ...page, report: { passed: true, findings: [] } };
 const changed = vi.fn();
 function RenderEditor() { hooks.render(); return usePageEditor(page, changed); }
 const editor = RenderEditor;
-beforeEach(() => { hooks.reset(); vi.resetAllMocks(); repository.patchBlock.mockResolvedValue(fixed); });
+beforeEach(() => {
+  hooks.reset();
+  vi.resetAllMocks();
+  repository.patchBlock.mockResolvedValue(fixed);
+  repository.reorderSections.mockResolvedValue(fixed);
+  repository.removeSection.mockResolvedValue(fixed);
+  repository.changeSectionPhoto.mockResolvedValue(fixed);
+});
 
 test("검수 제안은 블록 글의 틀린 낱말을 바꿔 PATCH하고 응답으로 화면을 바꾼다", async () => {
   expect(await editor().applyFix(page.report!.findings![0])).toBe(true);
@@ -62,4 +72,23 @@ test("저장 실패는 화면을 그대로 두고 오류를 알린다. 처리 �
   expect(await first).toBe(false);
   expect(editor()).toMatchObject({ busy: null, error });
   expect(changed).not.toHaveBeenCalled();
+});
+
+test("구역 옮기기는 한 칸 바꾼 순서를 보내고, 끝에서 더 옮기면 보내지 않는다", async () => {
+  expect(await editor().moveSection(1, -1)).toBe(true);
+  expect(repository.reorderSections).toHaveBeenCalledWith({ id: "p1" }, [1, 0]);
+  expect(changed).toHaveBeenCalledWith(fixed);
+  expect(await editor().moveSection(1, 1)).toBe(false);
+  expect(repository.reorderSections).toHaveBeenCalledTimes(1);
+});
+
+test("구역 지우기와 사진 바꾸기는 구역 번호로 보낸다. 지금 사진과 같으면 보내지 않는다", async () => {
+  expect(await editor().removeSection(1)).toBe(true);
+  expect(repository.removeSection).toHaveBeenCalledWith({ id: "p1", index: 1 });
+  expect(await editor().changePhoto(1, "ph1")).toBe(true);
+  expect(repository.changeSectionPhoto).not.toHaveBeenCalled();
+  expect(await editor().changePhoto(1, null)).toBe(true);
+  expect(repository.changeSectionPhoto).toHaveBeenLastCalledWith({ id: "p1", index: 1 }, null);
+  expect(await editor().changePhoto(0, "ph1")).toBe(true);
+  expect(repository.changeSectionPhoto).toHaveBeenLastCalledWith({ id: "p1", index: 0 }, "ph1");
 });
