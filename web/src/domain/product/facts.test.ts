@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clashesFromError, clashValue, confirmedFacts, groupFacts, hasSourceDetail, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, sourceLabel, sourceLink, storeCounts, suggestionSource, withConfirmedFacts } from "./facts";
+import { clashesFromError, clashValue, confirmedFacts, duplicateNames, groupFacts, hasSourceDetail, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, sourceLabel, sourceLink, storeCounts, suggestionSource, withConfirmedFacts } from "./facts";
 
 const raw = [
   { id: "1", code: "fact_01", content: "보온 12시간", evidence: "자체 시험" },
@@ -79,4 +79,9 @@ test("판매 페이지·사진 후보는 출처와 인용을 함께 보낸다", 
   expect(suggestionSource({ source: "PHOTO" })).toEqual({ kind: "PHOTO", quote: undefined });
   expect(suggestionSource({ source: "DOCUMENT", quote: "x" })).toBeUndefined();
   expect(suggestionSource({})).toBeUndefined();
+});
+
+test("이름이 같은 제품을 찾는다 (띄어쓰기·기호 무시)", () => {
+  expect(duplicateNames(["데일리 크로스백", "미니 토트백", "데일리크로스백", "[데일리] 크로스백"])).toEqual(["데일리 크로스백"]);
+  expect(duplicateNames(["가", "나", ""])).toEqual([]);
 });

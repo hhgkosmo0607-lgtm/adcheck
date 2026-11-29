@@ -33,6 +33,7 @@ import app.adcheck.shared.domain.number.KoreanNumbers;
  * 문서 한 건에서 사실 뽑기: 쪽별 글 뽑기 → 12,000자씩 최대 5묶음을 AI에 보내 후보 받기 → 인용·숫자 검증 → 확정 대기로 저장.
  * 브랜드에 한꺼번에 올린 문서는 AI가 사실마다 제품 이름을 붙이고, 코드가 그 이름을 브랜드의 제품과 맞춘다.
  * 맞는 제품이 없으면 새 제품을 만든다 (사실이 하나라도 남은 이름만, 문서 하나에 최대 {@link #MAX_NEW_PRODUCTS}개).
+ * 가격 칸이 빈 제품은 그 제품의 가격 사실에 적힌 금액으로 채운다.
  * 같은 문서로 다시 불려도 이미 있는 내용은 다시 넣지 않는다.
  */
 public class ReadDocument {
@@ -190,6 +191,11 @@ public class ReadDocument {
 				UUID id = products.insert(user, brand.id(), newNames.get(entry.getKey()), null, null);
 				product = products.find(user, id).orElseThrow();
 				created++;
+			}
+			// 가격 칸이 빈 제품만 문서의 가격으로 채운다. 이미 있는 가격은 바꾸지 않는다 (다른 값은 확정 대기 사실로 비교한다)
+			if (product.price() == null || product.price().isBlank()) {
+				var price = DocumentFacts.price(entry.getValue());
+				if (price.isPresent()) products.update(user, product.id(), product.name(), price.get(), product.salesUrl(), null);
 			}
 			for (var fact : entry.getValue()) {
 				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact),

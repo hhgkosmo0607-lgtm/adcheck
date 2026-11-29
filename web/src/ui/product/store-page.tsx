@@ -8,7 +8,7 @@ import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
 import { useShop } from "@/application/shared/use-shop";
 import { brandDocDeleteMessage, brandDocDetail } from "@/domain/product/documents";
-import { readFacts, storeCounts } from "@/domain/product/facts";
+import { duplicateNames, readFacts, storeCounts } from "@/domain/product/facts";
 import { Button, Card, Empty, ErrorText, Input, PageTitle, Spinner } from "@/ui/shared";
 import { DocumentsPanel, type DocumentsTexts } from "./documents-panel";
 import { ShopSwitcher } from "@/ui/shared/shop-switcher";
@@ -72,6 +72,7 @@ function StoreProducts({ shopId }: { shopId: string }) {
               </li>
             ))}
           </ul>
+          <SameNames names={duplicateNames(rows.map(r => r.product.name ?? ""))} />
           <AddProduct shopId={shopId} />
         </>
       )}
@@ -95,6 +96,16 @@ function BrandInbox({ shopId, onProductsChanged }: { shopId: string; onProductsC
       <p className="mb-4 mt-1 text-sm text-muted">제품을 고르지 않아도 돼요. 사실을 제품별로 나눠 넣어요.</p>
       <DocumentsPanel docs={docs} texts={INBOX_TEXTS} />
     </Card>
+  );
+}
+
+/** 이름이 같은 제품이 있으면, 한꺼번에 넣은 자료가 어느 제품에 들어가는지 알린다 */
+function SameNames({ names }: { names: string[] }) {
+  if (names.length === 0) return null;
+  return (
+    <p className="rounded-lg bg-wash px-3 py-2 text-sm text-muted" role="note">
+      이름이 같은 제품이 있어요: {names.join(", ")}. 자료를 한꺼번에 넣으면 그 이름의 사실은 최근에 고친 제품에만 들어가요. 하나는 이름을 바꾸거나 지워 주세요.
+    </p>
   );
 }
 

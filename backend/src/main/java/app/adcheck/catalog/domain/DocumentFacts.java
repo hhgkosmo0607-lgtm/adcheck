@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import app.adcheck.shared.domain.number.NumberReader;
 
@@ -93,6 +94,22 @@ public final class DocumentFacts {
 		if (numbers.checked(statement).stream().anyMatch(r -> !quoted.contains(r.key()))) return Optional.empty();
 		if (!seen.add(squash(statement))) return Optional.empty();
 		return Optional.of(new Kept(statement, quote.length() > MAX_QUOTE ? quote.substring(0, MAX_QUOTE) : quote, locator));
+	}
+
+	private static final Pattern PRICE_WORD = Pattern.compile("가격|판매가|정가|소비자가|단가");
+	private static final Pattern WON = Pattern.compile("(\\d{1,3}(?:,\\d{3})+|\\d+)\\s*원");
+
+	/**
+	 * 남긴 사실 중 제품 가격으로 쓸 값. 가격을 말하는 사실("가격", "판매가" 등)의 인용에 적힌 원 단위 금액을 그대로 쓴다 ("45,000원").
+	 * 가격 사실이 없거나 금액이 둘 이상 섞여 있으면 비어 있다 (어느 값인지 모른다).
+	 */
+	public static Optional<String> price(List<Kept> facts) {
+		for (Kept fact : facts) {
+			if (!PRICE_WORD.matcher(fact.content()).find()) continue;
+			var amounts = WON.matcher(fact.quote()).results().map(m -> m.group(1) + "원").distinct().toList();
+			if (amounts.size() == 1) return Optional.of(amounts.get(0));
+		}
+		return Optional.empty();
 	}
 
 	/** 비교용: 공백을 빼고 소문자로 */

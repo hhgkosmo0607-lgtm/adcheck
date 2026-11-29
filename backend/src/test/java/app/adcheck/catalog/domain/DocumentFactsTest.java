@@ -1,6 +1,6 @@
 package app.adcheck.catalog.domain;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static assertThat;
 
 import java.util.HashSet;
 import java.util.List;
@@ -77,5 +77,18 @@ class DocumentFactsTest {
 		// 한 쪽이 한도보다 길면 앞부분만 보낸다
 		assertThat(chunks.get(2).getFirst().text()).hasSize(DocumentFacts.CHUNK_CHARS);
 		assertThat(DocumentFacts.chunks(List.of())).isEmpty();
+	}
+
+	@Test
+	void priceComesFromAPriceFactWithOneWonAmount() {
+		var price = new DocumentFacts.Kept("미니 토트백의 가격은 45,000원이다", "미니 토트백 | 45,000원 | 면 캔버스", "시트 가격표");
+		var weight = new DocumentFacts.Kept("미니 토트백의 무게는 320g이다", "320g", "시트 가격표");
+		assertThat(DocumentFacts.price(List.of(weight, price))).contains("45,000원");
+		// 가격 사실이 없으면, 또는 금액이 둘 이상이면(정가와 할인가) 정하지 않는다
+		assertThat(DocumentFacts.price(List.of(weight))).isEmpty();
+		var two = new DocumentFacts.Kept("판매가는 39,000원이다", "정가 45,000원 → 판매가 39,000원", "1쪽");
+		assertThat(DocumentFacts.price(List.of(two))).isEmpty();
+		assertThat(DocumentFacts.price(List.of(
+				new DocumentFacts.Kept("가격은 9900원", "가격 9900 원", "1쪽")))).contains("9900원");
 	}
 }

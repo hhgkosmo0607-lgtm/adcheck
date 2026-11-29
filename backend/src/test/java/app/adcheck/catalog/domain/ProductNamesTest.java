@@ -40,6 +40,14 @@ class ProductNamesTest {
 	}
 
 	@Test
+	void sameNameTwiceTakesTheFirstInListOrder() {
+		Product recent = product("데일리 크로스백");
+		Product older = product("데일리 크로스백");
+		// 저장소 목록은 최근에 고친 제품이 앞이다
+		assertThat(ProductNames.match("데일리 크로스백", List.of(recent, older))).contains(recent);
+	}
+
+	@Test
 	void cleanNameTrimsSpacesAndLength() {
 		assertThat(ProductNames.clean("  새   보틀\n500ml ")).contains("새 보틀 500ml");
 		assertThat(ProductNames.clean(" - ")).isEmpty();

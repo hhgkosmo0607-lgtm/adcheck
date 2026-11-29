@@ -398,7 +398,7 @@ class StoreFlowTest extends ApiTest {
 		// 가격표 한 장에 이미 있는 제품, 새 제품, 브랜드 전체의 말이 섞여 있다
 		String sheet = """
 				온기로 텀블러 | 보온 12시간
-				새 보틀 500ml | 19,000원
+				새 보틀 500ml | 가격 19,000원
 				새 보틀 500ml | 무게 210g
 				전 제품 3만원 이상 무료 배송
 				""";
@@ -430,6 +430,8 @@ class StoreFlowTest extends ApiTest {
 		String bottle = null;
 		for (JsonNode p : list) if (p.path("name").asString().equals("새 보틀 500ml")) bottle = p.path("id").asString();
 		assertThat(bottle).isNotNull();
+		// 새 제품의 가격 칸은 문서의 가격 사실로 채운다
+		for (JsonNode p : list) if (p.path("id").asString().equals(bottle)) assertThat(p.path("price").asString()).isEqualTo("19,000원");
 		JsonNode facts = json(getAs(u, "/api/products/{id}", bottle)).path("facts");
 		assertThat(facts.size()).isEqualTo(2);
 		assertThat(facts.path(0).path("status").asString()).isEqualTo("PENDING");

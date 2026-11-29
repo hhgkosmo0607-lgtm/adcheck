@@ -86,6 +86,23 @@ export function storeCounts(summary: { factCount?: number | null; photoCount?: n
   return { confirmed: groups.confirmed.length, pending: groups.pending.length, photos };
 }
 
+/**
+ * 이름이 같은 제품 (띄어쓰기·대소문자·기호 무시, 서버의 ProductNames와 같은 비교).
+ * 자료를 한꺼번에 넣으면 그 이름의 사실은 목록 앞쪽(최근에 고친) 제품에만 들어가므로 화면에서 알린다.
+ */
+export function duplicateNames(names: readonly string[]): string[] {
+  const key = (name: string) => name.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+  const seen = new Map<string, string>();
+  const out = new Set<string>();
+  for (const name of names) {
+    const k = key(name);
+    if (!k) continue;
+    if (seen.has(k)) out.add(seen.get(k)!);
+    else seen.set(k, name);
+  }
+  return [...out];
+}
+
 const KIND_LABEL: Record<SourceKind, string> = { MANUAL: "직접 입력", PAGE: "판매 페이지", PHOTO: "사진", DOCUMENT: "문서" };
 export function sourceKindLabel(kind: SourceKind): string {
   return KIND_LABEL[kind];
