@@ -11,7 +11,7 @@
 | 판매 페이지 후보의 출처 저장 (2장) | 됨. 화면이 `source`를 보내야 채워진다 (아래) | `ProductController.FactInput.source` |
 | 값 비교·바꾸기·되돌리기 (2장) | 됨 | `catalog/domain/FactClashes`, `catalog/application/ReviseFacts`, `FactController` |
 | 이전 값이 글에 나오면 실패 (2장) | 됨 | `page/domain/PageRules` (`RETIRED_VALUE`) |
-| 문서에서 사실 뽑기 (3장) | 됨. 스캔 문서는 못 읽음 | `ManageDocuments`·`ReadDocument`·`DocumentJob`, `catalog/adapter/out/document`, `prompts/document/facts.md` |
+| 문서에서 사실 뽑기 (3장) | 됨. 사진·스캔 쪽은 AI가 글자를 읽는다 (2026-11-29) | `ManageDocuments`·`ReadDocument`·`DocumentJob`, `catalog/adapter/out/document`, `prompts/document/facts.md` |
 | 자료 한꺼번에 넣기 (2026-11-29 추가) | 됨. 실제 Claude로 3개 제품 가격표 엑셀 확인 | `POST·GET /api/brands/{brandId}/documents`, `V33__brand_documents.sql`, `ReadDocument.readForBrand`, `catalog/domain/ProductNames`, `prompts/document/sort.md`, 화면 `store-page.tsx`의 "자료 한꺼번에 넣기" |
 | 필수 고지와 고른 사실 (4장) | 됨 | `Brand.requiredNotices`, `PageOptions`, `PageAssembly.withNotices`, `PageRules` (`MISSING_NOTICE`) |
 | 받은 글 검수 (5장) | 됨 | `page/domain/TextReview`, `page/application/ReviewText`, `TextReviewController` |
@@ -55,7 +55,14 @@
 - 인용·숫자 검증과 "확정 대기"는 제품 문서와 같다. 새로 만든 제품의 가격 칸은 비어 있고, 가격은 확정 대기 사실로 들어간다.
 - 문서를 지우면 모든 제품에서 그 문서의 사실이 지워지고, 새로 만든 제품은 남는다.
 - 제품 하나에 올린 문서의 지시문(`facts.md`)에도 "다른 제품의 줄은 빼라"를 더했다 (가격표를 제품 하나에 올려도 섞이지 않게).
-- 남은 것: 사진·스캔 문서에서 사실 뽑기, 이름이 같은 제품이 둘 이상일 때는 먼저 나온 제품에 넣는다.
+- 새 제품, 또는 가격 칸이 빈 제품은 그 제품의 가격 사실 인용에 적힌 원 단위 금액 하나로 가격 칸을 채운다 (금액이 둘 이상이면 비워 둔다).
+- 이름이 같은 제품이 여럿이면 최근에 고친 제품에 넣고, 저장소 화면이 같은 이름의 제품이 있다고 알린다.
+
+### 사진·스캔 문서 읽기 (2026-11-29)
+
+- 사진 파일(JPG·PNG·WEBP)과, 글자가 5자 미만인 PDF 쪽(스캔, 문서 하나에 최대 10쪽)은 이미지로 읽는다. AI(`prompts/document/transcribe.md`, 사진이 붙은 `FACTS`라 이미지를 받는 제공자로 간다)가 보이는 글자를 그대로 옮겨 적고, 그 글이 보통 쪽처럼 사실 뽑기와 인용 대조를 거친다.
+- 이렇게 뽑은 사실의 근거 칸은 "올린 이미지에서 읽음 (3쪽)"이다. 옮겨 적기가 틀렸을 수 있으므로 셀러가 원본을 보고 확정한다.
+- 제품 문서와 브랜드에 한꺼번에 올린 문서 모두 같다.
 
 ### 실제 AI를 붙인 뒤 확인할 것
 

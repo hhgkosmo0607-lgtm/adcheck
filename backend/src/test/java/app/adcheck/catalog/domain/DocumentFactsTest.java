@@ -1,6 +1,6 @@
 package app.adcheck.catalog.domain;
 
-import static assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
 import java.util.List;

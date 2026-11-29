@@ -7,7 +7,8 @@ const doc = (over: Partial<StoreDocument>): StoreDocument => ({ id: "d", name: "
 test("받는 형식과 30MB 한도를 올리기 전에 본다", () => {
   expect(documentProblem("제안서.PDF", 1000)).toBeNull();
   expect(documentProblem("메모.md", DOC_MAX_BYTES)).toBeNull();
-  expect(documentProblem("사진.png", 1000)).toContain("올릴 수 없는 형식");
+  expect(documentProblem("라벨.PNG", 1000)).toBeNull();
+  expect(documentProblem("음성.mp3", 1000)).toContain("올릴 수 없는 형식");
   expect(documentProblem("확장자없음", 1000)).toContain("올릴 수 없는 형식");
   expect(documentProblem("큰문서.pptx", DOC_MAX_BYTES + 1)).toContain("30MB");
   expect(documentProblem("빈.txt", 0)).toContain("빈 파일");

@@ -2,15 +2,15 @@ import type { DocumentStatus, StoreDocument } from "./store-types";
 
 // 자료(문서) 올리기: 받는 형식·한도·진행 상태 라벨. 근거: docs/store-flow.md 3장.
 
-export const DOC_EXTENSIONS = ["pdf", "docx", "pptx", "xlsx", "txt", "md"];
+export const DOC_EXTENSIONS = ["pdf", "docx", "pptx", "xlsx", "txt", "md", "jpg", "jpeg", "png", "webp"];
 export const DOC_ACCEPT = DOC_EXTENSIONS.map(e => `.${e}`).join(",");
 export const DOC_MAX_BYTES = 30 * 1024 * 1024;
-export const DOC_HINT = "PDF, DOCX, PPTX, XLSX, TXT, MD 파일. 한 파일 30MB까지";
+export const DOC_HINT = "PDF, DOCX, PPTX, XLSX, TXT, MD 파일과 라벨·포장 사진(JPG, PNG). 한 파일 30MB까지";
 
 /** 올리기 전에 형식·크기를 본다. 올릴 수 있으면 null, 아니면 이유 */
 export function documentProblem(name: string, size: number): string | null {
   const ext = /\.([^.]+)$/.exec(name)?.[1].toLowerCase() ?? "";
-  if (!DOC_EXTENSIONS.includes(ext)) return `‘${name}’은(는) 올릴 수 없는 형식이에요. PDF, DOCX, PPTX, XLSX, TXT, MD 파일을 골라 주세요`;
+  if (!DOC_EXTENSIONS.includes(ext)) return `‘${name}’은(는) 올릴 수 없는 형식이에요. PDF, DOCX, PPTX, XLSX, TXT, MD 파일이나 사진(JPG, PNG, WEBP)을 골라 주세요`;
   if (size > DOC_MAX_BYTES) return `‘${name}’이(가) 30MB를 넘어요. 파일을 나눠 올려 주세요`;
   if (size === 0) return `‘${name}’은(는) 빈 파일이에요`;
   return null;

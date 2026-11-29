@@ -391,6 +391,24 @@ class StoreFlowTest extends ApiTest {
 	}
 
 	@Test
+	void photoOfALabelIsReadByAiAndItsFactsSayTheyCameFromAnImage() throws Exception {
+		User u = newUser();
+		String product = createProduct(u, "라벨");
+		call(u, multipart("/api/products/{id}/documents", product)
+				.file(new MockMultipartFile("file", "뒷면 라벨.png", "image/png", Samples.photo(Color.WHITE, Color.BLACK))))
+				.andExpect(status().isAccepted());
+		drain();
+		JsonNode done = json(getAs(u, "/api/products/{id}/documents", product)).path(0);
+		assertThat(done.path("status").asString()).as(done.path("error").asString()).isEqualTo("DONE");
+		assertThat(done.path("factCount").asInt()).isEqualTo(2);
+		// 가짜 AI가 옮겨 적은 글에서 뽑은 사실은 인용 대조를 거치고, 근거 칸에 이미지에서 읽었다고 적힌다
+		JsonNode weight = fact(u, product, "fact_01");
+		assertThat(weight.path("content").asString()).isEqualTo("제품 무게는 250g입니다.");
+		assertThat(weight.path("status").asString()).isEqualTo("PENDING");
+		assertThat(weight.path("evidence").asString()).isEqualTo("올린 이미지에서 읽음 (사진)");
+	}
+
+	@Test
 	void brandDocumentIsSortedIntoExistingAndNewProducts() throws Exception {
 		User u = newUser();
 		String brand = createBrand(u, "온기로");

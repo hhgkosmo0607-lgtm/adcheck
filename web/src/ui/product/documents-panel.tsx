@@ -17,7 +17,7 @@ export interface DocumentsTexts {
 
 const PRODUCT_TEXTS: DocumentsTexts = {
   drop: "문서를 여기에 끌어다 놓으세요",
-  empty: "아직 올린 문서가 없어요. 제품 소개서, 시험 성적서, 상세페이지 원고처럼 사실이 적힌 문서를 올려 주세요.",
+  empty: "아직 올린 문서가 없어요. 제품 소개서, 시험 성적서, 상세페이지 원고, 라벨·포장 사진처럼 사실이 적힌 자료를 올려 주세요. 사진과 스캔한 쪽은 AI가 글자를 읽어요.",
   detail: docDetail,
   deleteMessage: docDeleteMessage,
 };

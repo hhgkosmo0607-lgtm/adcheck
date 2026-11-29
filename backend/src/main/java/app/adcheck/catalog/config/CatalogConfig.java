@@ -37,6 +37,6 @@ public class CatalogConfig {
 	@Bean ManageProductFacts manageProductFacts(ProductStore products, FactFinder facts) { return new ManageProductFacts(products, facts); }
 	@Bean ReviseFacts reviseFacts(ProductStore products, UnitOfWork work) { return new ReviseFacts(products, work); }
 	@Bean ManageDocuments manageDocuments(BrandStore brands, ProductStore products, DocumentStore documents, DocumentFiles files, JobScheduler scheduler, UnitOfWork work, IdGenerator ids) { return new ManageDocuments(brands, products, documents, files, scheduler, work, ids); }
-	@Bean ReadDocument readDocument(DocumentStore documents, BrandStore brands, ProductStore products, DocumentFiles files, DocumentReader reader, DocumentFactAi ai, AiUsageStore usage) { return new ReadDocument(documents, brands, products, files, reader, ai, usage); }
+	@Bean ReadDocument readDocument(DocumentStore documents, BrandStore brands, ProductStore products, DocumentFiles files, DocumentReader reader, DocumentFactAi ai, ImageTextAi images, AiUsageStore usage) { return new ReadDocument(documents, brands, products, files, reader, ai, images, usage); }
 	@Bean ManageProductPhotos manageProductPhotos(ProductStore products, BrandStore brands, PhotoFiles files, PhotoImporter importer, ImageInspector images) { return new ManageProductPhotos(products, brands, files, importer, images); }
 }

@@ -46,10 +46,32 @@ class OfficeDocumentReaderTest {
 	}
 
 	@Test
-	void pdfIsReadPageByPageAndEmptyPagesAreCounted() throws Exception {
+	void pdfIsReadPageByPageAndPagesWithoutTextBecomeImages() throws Exception {
 		var text = reader.read("spec.pdf", pdf("Warm for 12 hours", "", "Price 29,000 KRW"));
 		assertThat(text.pages()).containsExactly(new Page("1쪽", "Warm for 12 hours"), new Page("3쪽", "Price 29,000 KRW"));
+		// 글이 없는 쪽은 스캔으로 보고 그림으로 넘긴다 (글자 읽기는 AI)
+		assertThat(text.scans()).singleElement().satisfies(scan -> {
+			assertThat(scan.locator()).isEqualTo("2쪽");
+			assertThat(scan.contentType()).isEqualTo("image/png");
+			assertThat(javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(scan.image())).getWidth()).isGreaterThan(1000);
+		});
 		assertThat(text.totalPages()).isEqualTo(3);
+	}
+
+	@Test
+	void scannedPdfAndPhotoFilesAreReturnedAsImages() throws Exception {
+		var scanned = reader.read("스캔.pdf", pdf("", ""));
+		assertThat(scanned.pages()).isEmpty();
+		assertThat(scanned.scans()).extracting(DocumentReader.Scan::locator).containsExactly("1쪽", "2쪽");
+		byte[] photo = { 1, 2, 3 };
+		var label = reader.read("라벨.JPG", photo);
+		assertThat(label.pages()).isEmpty();
+		assertThat(label.scans()).singleElement().satisfies(scan -> {
+			assertThat(scan.locator()).isEqualTo("사진");
+			assertThat(scan.image()).isEqualTo(photo);
+			assertThat(scan.contentType()).isEqualTo("image/jpeg");
+		});
+		assertThat(label.totalPages()).isEqualTo(1);
 	}
 
 	@Test
@@ -126,8 +148,6 @@ class OfficeDocumentReaderTest {
 				.isInstanceOf(DocumentReader.Unreadable.class).hasMessage(OfficeDocumentReader.BROKEN);
 		assertThatThrownBy(() -> reader.read("깨짐.docx", new byte[] { 1, 2, 3 })).hasMessage(OfficeDocumentReader.BROKEN);
 		assertThatThrownBy(() -> reader.read("다른것.docx", zip(Map.of("other.xml", "<a/>")))).hasMessage(OfficeDocumentReader.BROKEN);
-		// 글이 하나도 없는 문서 (스캔본)
-		assertThatThrownBy(() -> reader.read("스캔.pdf", pdf("", ""))).hasMessage(OfficeDocumentReader.NO_TEXT);
 		assertThatThrownBy(() -> reader.read("빈.txt", "  \n ".getBytes(StandardCharsets.UTF_8))).hasMessage(OfficeDocumentReader.NO_TEXT);
 		assertThatThrownBy(() -> reader.read("사진.hwp", new byte[] { 1 })).hasMessage(OfficeDocumentReader.UNSUPPORTED);
 	}

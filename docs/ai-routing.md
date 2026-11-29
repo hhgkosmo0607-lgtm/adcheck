@@ -85,6 +85,7 @@ API 키 대신 Claude 구독 명령줄(`backend-claude-cli-account2`, `claude-op
 | 흐름 | 단계 | 누가 | AI라면 어느 제공자 (2장) |
 |---|---|---|---|
 | 자료 → 사실 | 판매 페이지·문서 읽기 (글, 사진 목록) | 코드 | |
+| | 사진·스캔 쪽의 글자 옮겨 적기 | AI (`FACTS`, 이미지 붙음) | OpenAI |
 | | 사실 후보 뽑기 (브랜드에 한꺼번에 올린 자료는 사실마다 제품 이름도 붙임) | AI (`FACTS`·`MATERIALS`) | 사진 있으면 OpenAI, 글만 있으면 자체 GPU |
 | | AI가 붙인 제품 이름을 기존 제품과 맞추기, 없으면 새 제품 만들기 | 코드 (`ProductNames`·`ReadDocument`) | |
 | | 인용이 원문에 있는지, 숫자가 인용에 있는지, 질병·최상급 표현 거르기 | 코드 (`FactSuggester`·`ReadDocument`) | |

@@ -19,6 +19,9 @@ final class DemoDocumentAi {
 
 	private static final String MARK = "# 문서 작업: FACTS";
 	private static final String SORT_MARK = "# 문서 작업: SORT";
+	private static final String TRANSCRIBE_MARK = "# 문서 작업: TRANSCRIBE";
+	/** 이미지 읽기(TRANSCRIBE)의 가짜 답: 그림을 보지 않고 늘 같은 글을 낸다 */
+	static final String TRANSCRIBED = "이미지에서 읽은 라벨\n제품 무게는 250g입니다.\n소재 | 면 100%";
 	private static final String KNOWN_TITLE = "## 이미 있는 제품\n";
 	private static final String PAGES_TITLE = "## 쪽 목록 (JSON)\n";
 	private static final int PER_PAGE = 3;
@@ -28,11 +31,12 @@ final class DemoDocumentAi {
 	}
 
 	static boolean handles(LlmCall call) {
-		return call.user() != null && (call.user().startsWith(MARK) || call.user().startsWith(SORT_MARK));
+		return call.user() != null && (call.user().startsWith(MARK) || call.user().startsWith(SORT_MARK) || call.user().startsWith(TRANSCRIBE_MARK));
 	}
 
 	static String answer(String prompt, JsonMapper mapper) {
 		if (prompt.startsWith(SORT_MARK)) return sort(prompt, mapper);
+		if (prompt.startsWith(TRANSCRIBE_MARK)) return mapper.writeValueAsString(Map.of("text", TRANSCRIBED));
 		var facts = new ArrayList<Map<String, Object>>();
 		JsonNode pages = mapper.readTree(prompt.substring(prompt.indexOf(PAGES_TITLE) + PAGES_TITLE.length()));
 		for (JsonNode page : pages) {

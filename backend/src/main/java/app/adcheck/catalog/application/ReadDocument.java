@@ -15,6 +15,7 @@ import app.adcheck.catalog.application.port.DocumentFiles;
 import app.adcheck.catalog.application.port.DocumentReader;
 import app.adcheck.catalog.application.port.BrandStore;
 import app.adcheck.catalog.application.port.DocumentStore;
+import app.adcheck.catalog.application.port.ImageTextAi;
 import app.adcheck.catalog.application.port.ProductStore;
 import app.adcheck.catalog.domain.Brand;
 import app.adcheck.catalog.domain.BrandFact;
@@ -47,16 +48,18 @@ public class ReadDocument {
 	private final DocumentFiles files;
 	private final DocumentReader reader;
 	private final DocumentFactAi ai;
+	private final ImageTextAi images;
 	private final AiUsageStore usage;
 	private final DocumentFacts rules = new DocumentFacts(new KoreanNumbers());
 
 	public ReadDocument(DocumentStore documents, BrandStore brands, ProductStore products, DocumentFiles files, DocumentReader reader,
-			DocumentFactAi ai, AiUsageStore usage) {
+			DocumentFactAi ai, ImageTextAi images, AiUsageStore usage) {
 		this.documents = documents;
 		this.brands = brands;
 		this.products = products;
 		this.files = files;
 		this.reader = reader;
+		this.images = images;
 		this.ai = ai;
 		this.usage = usage;
 	}
@@ -85,12 +88,13 @@ public class ReadDocument {
 		var text = reader.read(document.name(), files.read(document.storagePath()));
 
 		stage(user, document, ProductDocument.Stage.EXTRACT, progress);
-		var chunks = DocumentFacts.chunks(text.pages());
-		var pageText = DocumentFacts.byLocator(text.pages());
+		var usages = new ArrayList<LlmUsage>();
+		var read = pages(user, document, text, product.id(), usages);
+		var chunks = DocumentFacts.chunks(read.pages());
+		var pageText = DocumentFacts.byLocator(read.pages());
 		var seen = new HashSet<String>();
 		products.facts(user, product.id()).forEach(f -> seen.add(DocumentFacts.squash(f.content())));
 		var kept = new ArrayList<DocumentFacts.Kept>();
-		var usages = new ArrayList<LlmUsage>();
 		int rejected = 0;
 		int pagesSent = 0;
 		for (var chunk : chunks.subList(0, Math.min(chunks.size(), DocumentFacts.MAX_CHUNKS))) {
@@ -117,7 +121,7 @@ public class ReadDocument {
 		// 저장하는 사이 문서가 지워졌으면 넣지 않는다
 		if (documents.find(user, documentId).isEmpty()) return null;
 		for (var fact : kept) {
-			products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact),
+			products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
 					BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
 		}
 		int unread = text.totalPages() - pagesSent;
@@ -134,16 +138,17 @@ public class ReadDocument {
 		var text = reader.read(document.name(), files.read(document.storagePath()));
 
 		stage(user, document, ProductDocument.Stage.EXTRACT, progress);
+		var usages = new ArrayList<LlmUsage>();
 		List<Product> existing = products.list(user, brand.id());
 		List<String> names = existing.stream().map(Product::name).toList();
-		var chunks = DocumentFacts.chunks(text.pages());
-		var pageText = DocumentFacts.byLocator(text.pages());
+		var read = pages(user, document, text, null, usages);
+		var chunks = DocumentFacts.chunks(read.pages());
+		var pageText = DocumentFacts.byLocator(read.pages());
 		// 제품 열쇠(기존 제품은 id, 새 제품은 이름 열쇠) → 이미 있는 내용 / 남긴 사실
 		var seen = new HashMap<String, Set<String>>();
 		var kept = new LinkedHashMap<String, List<DocumentFacts.Kept>>();
 		var target = new HashMap<String, Product>();
 		var newNames = new LinkedHashMap<String, String>();
-		var usages = new ArrayList<LlmUsage>();
 		int rejected = 0;
 		int pagesSent = 0;
 		for (var chunk : chunks.subList(0, Math.min(chunks.size(), DocumentFacts.MAX_CHUNKS))) {
@@ -198,7 +203,7 @@ public class ReadDocument {
 				if (price.isPresent()) products.update(user, product.id(), product.name(), price.get(), product.salesUrl(), null);
 			}
 			for (var fact : entry.getValue()) {
-				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact),
+				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
 						BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
 				added++;
 			}
@@ -232,9 +237,43 @@ public class ReadDocument {
 		documents.find(user, documentId).ifPresent(document -> documents.save(user, document.failed(reason)));
 	}
 
-	/** 근거 칸에는 어디서 확인했는지만 적는다. 인용은 출처(source.quote)에 따로 둔다 (근거 글의 숫자가 검수의 허용 숫자를 넓히지 않게) */
-	private static String evidence(DocumentFacts.Kept fact) {
-		return "올린 문서에서 확인 (" + fact.locator() + ")";
+	/**
+	 * 근거 칸에는 어디서 확인했는지만 적는다. 인용은 출처(source.quote)에 따로 둔다 (근거 글의 숫자가 검수의 허용 숫자를 넓히지 않게).
+	 * 이미지에서 AI가 읽은 쪽이면 그렇다고 적는다 (읽기가 틀렸을 수 있으니 확정 전에 원본을 보게).
+	 */
+	private static String evidence(DocumentFacts.Kept fact, Set<String> fromImages) {
+		return fromImages.contains(fact.locator()) ? "올린 이미지에서 읽음 (" + fact.locator() + ")" : "올린 문서에서 확인 (" + fact.locator() + ")";
+	}
+
+	/** @param fromImages 이미지에서 AI가 읽은 쪽의 위치 */
+	private record Pages(List<DocumentFacts.Page> pages, Set<String> fromImages) {
+	}
+
+	/**
+	 * 글이 있는 쪽에, 이미지로 된 쪽을 AI가 읽은 글을 더한다.
+	 * 아직 읽은 글이 하나도 없을 때의 실패는 던져서 대기열이 다시 시도하게 하고, 그 뒤의 일시 실패는 읽은 데까지만 쓴다.
+	 */
+	private Pages pages(UserId user, ProductDocument document, DocumentReader.Text text, UUID productId, List<LlmUsage> usages) {
+		var pages = new ArrayList<>(text.pages());
+		var fromImages = new HashSet<String>();
+		for (var scan : text.scans()) {
+			ImageTextAi.Read read;
+			try {
+				read = images.read(document.name(), scan.locator(), scan.image(), scan.contentType());
+			} catch (RuntimeException e) {
+				if (pages.isEmpty() || !(e instanceof RetryableFailure)) {
+					usage.record(user, null, null, productId, usages, Outcome.FAILED);
+					throw e;
+				}
+				break;
+			}
+			usages.add(read.usage());
+			if (read.text() != null && !read.text().isBlank()) {
+				pages.add(new DocumentFacts.Page(scan.locator(), read.text().strip()));
+				fromImages.add(scan.locator());
+			}
+		}
+		return new Pages(pages, fromImages);
 	}
 
 	private void stage(UserId user, ProductDocument document, ProductDocument.Stage stage, Consumer<ProductDocument.Stage> progress) {

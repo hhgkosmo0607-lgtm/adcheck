@@ -81,8 +81,8 @@ function StoreProducts({ shopId }: { shopId: string }) {
 }
 
 const INBOX_TEXTS: DocumentsTexts = {
-  drop: "제품 소개서, 카탈로그, 가격표 엑셀을 한꺼번에 끌어다 놓으세요",
-  empty: "여러 제품이 섞인 자료도 괜찮아요. 읽으면서 사실을 제품별로 나누고, 없는 제품은 새로 만들어요. 나눈 사실은 제품마다 ‘확정 대기’로 들어가요.",
+  drop: "제품 소개서, 카탈로그, 가격표 엑셀, 라벨 사진을 한꺼번에 끌어다 놓으세요",
+  empty: "여러 제품이 섞인 자료도 괜찮아요. 읽으면서 사실을 제품별로 나누고, 없는 제품은 새로 만들어요. 사진과 스캔한 쪽은 AI가 글자를 읽어요. 나눈 사실은 제품마다 ‘확정 대기’로 들어가요.",
   detail: brandDocDetail,
   deleteMessage: brandDocDeleteMessage,
 };

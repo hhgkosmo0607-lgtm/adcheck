@@ -21,7 +21,9 @@ public record ProductDocument(UUID id, UUID brandId, UUID productId, String name
 		JobStatus status, Stage stage, int factCount, int productCount, int unreadPages, String error, Instant createdAt) {
 
 	/** 받는 형식 */
-	public static final Set<String> EXTENSIONS = Set.of("pdf", "docx", "pptx", "xlsx", "txt", "md");
+	public static final Set<String> EXTENSIONS = Set.of("pdf", "docx", "pptx", "xlsx", "txt", "md", "jpg", "jpeg", "png", "webp");
+	/** 사진 파일: 글자를 AI가 읽는다 */
+	public static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
 	public static final long MAX_BYTES = 30L * 1024 * 1024;
 	static final int MAX_NAME = 120;
 
@@ -54,7 +56,7 @@ public record ProductDocument(UUID id, UUID brandId, UUID productId, String name
 	/** 올릴 수 있는 파일인지 본다. 형식·크기가 맞지 않으면 400 */
 	public static String requireAcceptable(String fileName, long size) {
 		String name = cleanName(fileName);
-		if (!EXTENSIONS.contains(extension(name))) throw new BadRequestException("PDF, DOCX, PPTX, XLSX, TXT, MD 파일만 올릴 수 있어요");
+		if (!EXTENSIONS.contains(extension(name))) throw new BadRequestException("PDF, DOCX, PPTX, XLSX, TXT, MD 파일이나 사진(JPG, PNG, WEBP)만 올릴 수 있어요");
 		if (size <= 0) throw new BadRequestException("빈 파일이에요. 내용이 있는 파일을 올려 주세요");
 		if (size > MAX_BYTES) throw new BadRequestException("문서가 너무 커요. 30MB까지 올릴 수 있어요");
 		return name;
