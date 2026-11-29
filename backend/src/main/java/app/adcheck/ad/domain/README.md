@@ -87,3 +87,5 @@
 웹·앱의 새 광고 화면 기본 선택은 룩북형(앱 장르는 서비스 소개형·주제 글은 정보형)이며 명시한 틀을 서버에 보낸다. 이 화면 기본값과 `Genre.templateFor`의 틀 생략 요청 기본값을 구분한다.
 
 `CopyResult.knowledge()`는 카드 번호·칸 이름·문장 순서를 보존한 일반 지식 목록이다. 응답과 편집 확인 승계가 함께 쓴다. `Content.totalCostUsd()`는 알려진 호출 비용을 더하고 사용량이 없는 옛 결과는 null로 유지한다. `Content.hasPublishableCardCount()`는 저장된 카드가 2장 이상·`TemplateType.MAX_CARDS` 이하인지 판단한다. 테스트: `ContentRulesTest.java`.
+
+`Genre.stored`는 제품에 저장된 장르 이름(products.genre)을 읽는다 (없거나 모르면 기본 장르). `Genre.productLine`은 장르마다 제품 업종(`shared.domain.ProductLine`: 의류·화장품·일반)을 정한다. 상세페이지 구성 추천의 유일한 기준이며 catalog가 글 모듈과 제품 상세 응답(`detailCategory`)에 담는다. 시험: `GenreLineTest`.

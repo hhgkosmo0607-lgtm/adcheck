@@ -124,7 +124,7 @@ public record BriefAssembly(UUID productId, String text, Goal goal, TemplateType
 		b.productId = product.id();
 		b.goal = this.goal();
 		// 장르: 고른 값 → 제품에 기억된 값 → 생활용품·잡화. 장르를 골랐는데 틀을 안 골랐으면 그 장르의 기본 틀
-		Genre genre = this.genre() != null ? this.genre() : parseGenre(product.genre());
+		Genre genre = this.genre() != null ? this.genre() : Genre.stored(product.genre());
 		if (!genre.available()) throw new BadRequestException(genre.label() + ": " + genre.notReady());
 		b.genre = genre;
 		b.cardCount = this.cardCount();
@@ -212,13 +212,5 @@ public record BriefAssembly(UUID productId, String text, Goal goal, TemplateType
 				ctx.photoCount(),
 				ctx.sceneCount())
 				.ifPresent(message -> { throw new BadRequestException(message); });
-	}
-
-	private static Genre parseGenre(String name) {
-		try {
-			return name == null ? Genre.DEFAULT : Genre.valueOf(name);
-		} catch (IllegalArgumentException e) {
-			return Genre.DEFAULT;
-		}
 	}
 }

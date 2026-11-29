@@ -2,7 +2,7 @@ package app.adcheck.page.application.port;
 
 import java.util.List;
 
-import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.PageDraft;
@@ -17,13 +17,13 @@ import app.adcheck.shared.domain.ai.LlmUsage;
  */
 public interface PageWriterAi {
 
-	Written write(PageKind kind, AdContext context, PageOptions options);
+	Written write(PageKind kind, ProductSheet context, PageOptions options);
 
 	/** 규칙 검수에 걸린 블록만 다시 쓴다 */
-	Repaired repair(AdContext context, PageDraft draft, List<Finding> failed);
+	Repaired repair(ProductSheet context, PageDraft draft, List<Finding> failed);
 
 	/** 숫자 없이 뜻이 사실과 다른 문장을 찾는다 */
-	Reviewed review(AdContext context, PageDraft draft);
+	Reviewed review(ProductSheet context, PageDraft draft);
 
 	record Written(PageDraft draft, List<LlmUsage> usages) {
 		public Written {

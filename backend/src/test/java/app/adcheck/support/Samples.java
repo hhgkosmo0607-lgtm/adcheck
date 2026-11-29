@@ -27,6 +27,8 @@ import app.adcheck.ad.domain.context.AdBrand;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdFact;
 import app.adcheck.ad.domain.context.AdProduct;
+import app.adcheck.catalog.application.CatalogForPages;
+import app.adcheck.catalog.application.api.ProductSheet;
 
 /** 테스트용 가상 브랜드와 정상 카피. */
 public final class Samples {
@@ -53,6 +55,11 @@ public final class Samples {
 				new AdFact(UUID.randomUUID(), "fact_02", "무게 280g", "실측"),
 				new AdFact(UUID.randomUUID(), "fact_03", "식기세척기 사용 가능", "제품 설명서"),
 				new AdFact(UUID.randomUUID(), "fact_04", "가방 속에서 새지 않는 이중 잠금", null));
+	}
+
+	/** 글 모듈(page)이 읽는 같은 견본 재료 */
+	public static ProductSheet sheet() {
+		return CatalogForPages.sheet(ctx());
 	}
 
 	public static AdContext ctx() {

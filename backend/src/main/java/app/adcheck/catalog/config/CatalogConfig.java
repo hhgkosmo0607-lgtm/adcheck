@@ -12,6 +12,7 @@ import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.ad.application.port.CatalogReader;
 import app.adcheck.catalog.application.*;
 import app.adcheck.catalog.application.api.BrandDirectory;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.catalog.application.port.*;
 
 /** 카탈로그 유스케이스와 바깥 연결을 조립한다. */
@@ -21,6 +22,7 @@ public class CatalogConfig {
 	@Bean BrandService brandService(BrandStore brands, ProductStore products) { return new BrandService(brands, products); }
 	@Bean CatalogForAds catalogForAds(BrandService service, ProductStore products, BrandStore brands, AdMaterialFinder materials, PhotoAnalysis analysis) { return new CatalogForAds(service, products, brands, materials, analysis); }
     @Bean AdMaterialFinder adMaterialFinder(PhotoReader photos, SalesPageReader pages, FactSuggesterAi ai, AiUsageStore usage) { return new AdMaterialFinder(photos, pages, ai, usage); }
+	@Bean ProductSheets productSheets(CatalogForAds catalog) { return new CatalogForPages(catalog); }
 	@Bean BrandDirectory brandDirectory(BrandStore brands) { return (user, id) -> brands.find(user, id).isPresent(); }
 	@Bean(destroyMethod = "close") PhotoAnalysis photoAnalysis(PhotoAnalysisStore pending, BrandStore brands, PhotoFiles files, PhotoKindFinder kinds,
 			@Value("${adcheck.photo-analysis.concurrency:2}") int concurrency) {

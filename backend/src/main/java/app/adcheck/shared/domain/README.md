@@ -11,6 +11,8 @@
 | `RetryableFailure.java` | `temporary()`로 재시도 여부, `failureMessage()`로 최종 사용자 문구 전달 |
 | [`ai/`](ai) | 공통 AI 단계·호출별 사용량 |
 | [`number/`](number) | 숫자 읽기(`NumberReader`·`KoreanNumbers`). page의 글 검수와 catalog의 사실 값 비교가 함께 쓴다 |
+| [`wording/`](wording) | 질병·치료 표현 목록(`MedicalWords`). 인스타 검수(ad)·글 검수(page)·사실 후보 거르기(catalog)가 함께 쓴다 |
+| `ProductLine.java` | 제품 업종(일반·의류·화장품). 장르→업종은 ad의 `Genre`, 업종→상세페이지 구성은 page의 `PageCategory`가 안다. 상수 이름은 상세페이지 구성 이름과 같다 |
 | [`error/`](error) | 프레임워크 없는 공통 업무 오류 |
 
 스프링·JDBC·JSON과 업무 모듈·platform에 의존하지 않는다. 실패의 상세 종류는 구현 쪽에서 판단한다.

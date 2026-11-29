@@ -1118,6 +1118,8 @@ export interface components {
             photos?: components["schemas"]["PhotoView"][];
             /** Format: int32 */
             photoLimit?: number;
+            /** @enum {string} */
+            detailCategory?: "GENERAL" | "CLOTHING" | "COSMETICS";
         };
         ProductSpecs: {
             lines?: components["schemas"]["SpecLine"][];

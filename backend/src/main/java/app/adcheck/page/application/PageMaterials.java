@@ -5,10 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
-import app.adcheck.ad.domain.check.ComplianceRules;
-import app.adcheck.ad.domain.context.AdContext;
-import app.adcheck.ad.domain.context.AdPhoto;
-import app.adcheck.ad.domain.context.RetiredFact;
+import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.catalog.application.api.ProductSheet.RetiredFact;
 import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Grounds;
 import app.adcheck.page.domain.PageAssembly;
@@ -18,15 +16,16 @@ import app.adcheck.page.domain.PageOptions;
 import app.adcheck.page.domain.PageReport;
 import app.adcheck.page.domain.PageRules;
 import app.adcheck.page.domain.RetiredValue;
+import app.adcheck.shared.domain.wording.MedicalWords;
 
 /**
- * 광고 재료(AdContext)를 글 검수에 쓰는 값으로 바꾼다. 제작과 고치기가 같은 근거로 검수하게 한 곳에 둔다.
+ * 제품 재료(catalog의 ProductSheet)를 글 검수에 쓰는 값으로 바꾼다. 제작과 고치기가 같은 근거로 검수하게 한 곳에 둔다.
  *
  * @param context 고른 사실만 남긴 재료. AI에는 이것을 준다
  */
-public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Product product) {
+public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.Product product) {
 
-	public static PageMaterials of(AdContext ctx, PageOptions options) {
+	public static PageMaterials of(ProductSheet ctx, PageOptions options) {
 		return of(ctx, options, List.of());
 	}
 
@@ -34,13 +33,13 @@ public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Pro
 	 * @param ctx     제품의 재료 (사실은 확정된 것만 들어 있다)
 	 * @param retired 새 값으로 바뀐 이전 값. 글에 남아 있으면 검수에서 걸린다
 	 */
-	public static PageMaterials of(AdContext ctx, PageOptions options, List<RetiredFact> retired) {
+	public static PageMaterials of(ProductSheet ctx, PageOptions options, List<RetiredFact> retired) {
 		// 사실을 골랐으면 고른 것만 AI에 주고, 검수도 고른 사실로 한다. 고르지 않았으면 확정 전부
 		// 고른 사실이 새 값으로 바뀌었으면 그 새 값도 고른 것으로 친다
 		var picked = new HashSet<>(options.factCodes());
 		retired.stream().filter(r -> r.current() != null && picked.contains(r.old().code())).forEach(r -> picked.add(r.current().code()));
 		var chosen = picked.isEmpty() ? ctx.facts() : ctx.facts().stream().filter(f -> picked.contains(f.code())).toList();
-		var narrowed = new AdContext(ctx.brand(), ctx.product(), chosen, ctx.assets(), ctx.products(), ctx.materials());
+		var narrowed = new ProductSheet(ctx.brand(), ctx.product(), chosen, ctx.photos());
 		var p = ctx.product();
 		var texts = new ArrayList<String>();
 		texts.add(p.name());
@@ -63,17 +62,16 @@ public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Pro
 	}
 
 	public List<UUID> photoIds() {
-		return context.photos().stream().map(AdPhoto::id).toList();
+		return context.photos().stream().map(ProductSheet.Photo::id).toList();
 	}
 
 	/** 규칙 검수: 브랜드 금지 표현과 질병·치료 표현 목록을 함께 넘긴다 */
 	public PageReport check(PageDraft draft, String locale) {
 		return new PageRules(PageLanguage.of(locale)).check(draft, grounds, context.brand().forbiddenTerms(),
-				ComplianceRules::medicalTerms);
+				MedicalWords::in);
 	}
 
 	public String color() {
-		var design = context.brand().design();
-		return design == null ? null : design.primaryColor();
+		return context.brand().color();
 	}
 }

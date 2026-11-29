@@ -11,6 +11,7 @@ import app.adcheck.ad.domain.Genre;
 import app.adcheck.ad.domain.SlotCopy;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdFact;
+import app.adcheck.shared.domain.wording.MedicalWords;
 
 /**
  * 법규 검수의 규칙 기반 부분 (공통 기준 + 화장품 장르면 화장품법 표시·광고 기준).
@@ -28,8 +29,7 @@ public final class ComplianceRules {
 
 	/** 질병·치료 표현 중 문장에 든 것 (장점 후보 거르기용) */
 	public static List<String> medicalTerms(String text) {
-		String lower = text.toLowerCase(Locale.ROOT);
-		return MedicalTerms.MEDICAL.stream().filter(lower::contains).toList();
+		return MedicalWords.in(text);
 	}
 
 	/** 근거가 있어야 쓸 수 있는 최상급·효능 표현 중 문장에 든 것 */

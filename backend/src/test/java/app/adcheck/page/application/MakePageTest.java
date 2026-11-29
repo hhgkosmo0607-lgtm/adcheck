@@ -17,8 +17,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import app.adcheck.ad.application.port.CatalogReader;
-import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.application.port.PagePainter;
 import app.adcheck.page.application.port.PageStore;
@@ -72,17 +72,17 @@ class MakePageTest {
 		RuntimeException writeFailure;
 		final List<List<Finding>> repairCalls = new ArrayList<>();
 
-		public Written write(PageKind kind, AdContext context, PageOptions options) {
+		public Written write(PageKind kind, ProductSheet context, PageOptions options) {
 			if (writeFailure != null) throw writeFailure;
 			return new Written(written, List.of(USAGE));
 		}
 
-		public Repaired repair(AdContext context, PageDraft draft, List<Finding> failed) {
+		public Repaired repair(ProductSheet context, PageDraft draft, List<Finding> failed) {
 			repairCalls.add(failed);
 			return new Repaired(fixes, List.of(USAGE));
 		}
 
-		public Reviewed review(AdContext context, PageDraft draft) {
+		public Reviewed review(ProductSheet context, PageDraft draft) {
 			if (reviewFailure != null) throw reviewFailure;
 			return new Reviewed(remarks, List.of(USAGE));
 		}
@@ -124,8 +124,8 @@ class MakePageTest {
 
 	@BeforeEach
 	void setUp() {
-		CatalogReader catalog = mock(CatalogReader.class);
-		when(catalog.context(any(), any())).thenReturn(Samples.ctx());
+		ProductSheets catalog = mock(ProductSheets.class);
+		when(catalog.sheet(any(), any())).thenReturn(Samples.sheet());
 		PageFiles files = new PageFiles() {
 			public List<String> replace(UserId user, UUID pageId, List<byte[]> jpegs) {
 				return java.util.stream.IntStream.range(0, jpegs.size()).mapToObj(i -> PageFiles.folder(user, pageId) + i + ".jpg").toList();

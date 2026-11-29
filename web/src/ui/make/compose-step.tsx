@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { adHref, CATEGORIES, categoryFromGenre, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Composition, type PageOutput } from "@/domain/make/make";
+import { adHref, CATEGORIES, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
 import type { StoreFact } from "@/domain/product/store-types";
 import { noticesOf } from "@/domain/shop/shop";
@@ -40,17 +40,17 @@ export function ComposeStep({ productId }: { productId: string }) {
       </Empty>
     );
   }
-  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} genre={detail.product?.genre} />;
+  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} category={detail.detailCategory} />;
 }
 
-function Compose({ productId, name, price, facts, pending, notices, genre }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[]; genre?: string | null }) {
+function Compose({ productId, name, price, facts, pending, notices, category }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[]; category?: Category }) {
   const repositories = useRepositories();
   const router = useRouter();
   const codes = facts.map(f => f.code);
   // 저장소·브랜드 설정을 다녀오거나 요청이 실패해 돌아와도 적던 내용이 남게, 이 탭에 기억해 둔다
   const keepKey = `compose.${productId}`;
   const { browser } = repositories;
-  const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices, categoryFromGenre(genre)) ?? startComposition(codes, notices, categoryFromGenre(genre)));
+  const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices, category) ?? startComposition(codes, notices, category));
   const kept = keepComposition(c, codes, notices);
   useEffect(() => {
     browser.keep(keepKey, kept);

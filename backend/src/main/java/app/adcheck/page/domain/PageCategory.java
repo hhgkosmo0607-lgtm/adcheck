@@ -1,33 +1,38 @@
 package app.adcheck.page.domain;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
+
+import app.adcheck.shared.domain.ProductLine;
 
 /**
  * 상세페이지의 업종별 구성. 업종마다 쓰는 구역과 그 순서가 다르다. 블로그 글은 업종과 관계없이 같은 구성이다.
- * 업종은 AI가 고르지 않는다: 셀러가 고르거나, 고르지 않으면 제품의 마지막 광고 장르로 코드가 정한다 ({@link #fromGenre}).
+ * 업종은 AI가 고르지 않는다: 셀러가 고르거나, 고르지 않으면 제품의 업종({@link ProductLine}, 마지막 광고 장르로 정해진다)으로 코드가 정한다 ({@link #of}).
  *
+ * @param line    이 구성을 쓰는 제품 업종. 상수 이름과 같다 (화면이 서버의 추천 값을 그대로 쓴다)
  * @param layout  상세페이지에 놓이는 구역과 순서
  * @param notices 이 업종의 상세페이지에 코드가 늘 붙이는 고지 (구매 안내 구역). AI가 쓰지 않는다
  */
 public enum PageCategory {
-	GENERAL("일반", List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.SPECS, SectionKind.HOWTO, SectionKind.PURCHASE),
+	GENERAL("일반", ProductLine.GENERAL, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.SPECS, SectionKind.HOWTO, SectionKind.PURCHASE),
 			List.of()),
-	CLOTHING("의류", List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.FIT, SectionKind.SIZE, SectionKind.SPECS,
+	CLOTHING("의류", ProductLine.CLOTHING, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.FIT, SectionKind.SIZE, SectionKind.SPECS,
 			SectionKind.CARE, SectionKind.PURCHASE), List.of()),
 	/** 고지는 화장품법 시행규칙 별표 3의 공통 사용상 주의사항 */
-	COSMETICS("화장품", List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.INGREDIENTS, SectionKind.HOWTO,
+	COSMETICS("화장품", ProductLine.COSMETICS, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.INGREDIENTS, SectionKind.HOWTO,
 			SectionKind.INGREDIENT_LIST, SectionKind.SPECS, SectionKind.PURCHASE), List.of(
 					"화장품 사용 시 또는 사용 후 직사광선에 의하여 사용부위가 붉은 반점, 부어오름 또는 가려움증 등의 이상 증상이나 부작용이 있는 경우 전문의 등과 상담할 것",
 					"상처가 있는 부위 등에는 사용을 자제할 것",
 					"어린이의 손이 닿지 않는 곳에 보관하고, 직사광선을 피해서 보관할 것"));
 
 	private final String label;
+	private final ProductLine line;
 	private final List<SectionKind> layout;
 	private final List<String> notices;
 
-	PageCategory(String label, List<SectionKind> layout, List<String> notices) {
+	PageCategory(String label, ProductLine line, List<SectionKind> layout, List<String> notices) {
 		this.label = label;
+		this.line = line;
 		this.layout = layout;
 		this.notices = notices;
 	}
@@ -45,17 +50,9 @@ public enum PageCategory {
 		return category == null ? GENERAL : category;
 	}
 
-	/**
-	 * 제품의 마지막 광고 장르(products.genre)로 업종을 정한다. 의류·패션은 의류, 화장품은 화장품, 그 밖과 없음은 일반.
-	 * 장르 이름은 ad 모듈의 Genre 상수 이름이다 (page 도메인은 ad 도메인을 모르므로 글자로 비교한다).
-	 */
-	public static PageCategory fromGenre(String genre) {
-		if (genre == null) return GENERAL;
-		return switch (genre.strip().toUpperCase(Locale.ROOT)) {
-			case "FASHION" -> CLOTHING;
-			case "BEAUTY" -> COSMETICS;
-			default -> GENERAL;
-		};
+	/** 제품 업종의 구성. 업종을 모르면 일반 */
+	public static PageCategory of(ProductLine line) {
+		return Arrays.stream(values()).filter(c -> c.line == line).findFirst().orElse(GENERAL);
 	}
 
 	/** 이 종류의 글에 이 구역이 들어갈 수 있는지. 상세페이지는 업종 구성에 있는 구역만 */

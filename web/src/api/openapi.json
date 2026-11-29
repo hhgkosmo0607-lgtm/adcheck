@@ -2702,6 +2702,10 @@
           "photoLimit" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "detailCategory" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
           }
         }
       },

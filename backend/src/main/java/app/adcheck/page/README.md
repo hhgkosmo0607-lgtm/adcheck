@@ -14,12 +14,14 @@
 
 ## 제작 흐름 (`JobKind.PAGE`)
 
-재료 읽기(`CatalogReader.context`) → 쓰기(AI) → 구역 정리 → 사실 잠금 → 규칙 검수 → 걸린 블록만 한 번 다시 쓰기(AI) → 그래도 걸리면 빼기 → AI 의미 검수(CHECK만) → 상세페이지면 그려서 저장 → 완료.
+재료 읽기(`ProductSheets.sheet`) → 쓰기(AI) → 구역 정리 → 사실 잠금 → 규칙 검수 → 걸린 블록만 한 번 다시 쓰기(AI) → 그래도 걸리면 빼기 → AI 의미 검수(CHECK만) → 상세페이지면 그려서 저장 → 완료.
 
 ## 규칙
 
-- page는 `ad`의 공개 부분(`ad.application.port.CatalogReader`, `ad.domain.context`, `ad.domain.check.ComplianceRules`)과 `shared`만 쓴다. 다른 모듈은 page를 모른다 (`ArchitectureTest` A4).
-- `page.domain`은 자바 표준과 `shared`만 쓴다. 광고의 사실(`AdFact`)은 application에서 `Fact`로 바꿔 넘긴다.
+- page는 `catalog`의 공개 조회(`catalog.application.api.ProductSheets`·`ProductSheet`)와 `shared`만 쓴다. 인스타 광고(`ad`)는 전혀 모르고, 다른 모듈은 page를 모른다 (`ArchitectureTest` A4 `a4_pageKnowsOnlyCatalogApiAndShared`).
+- 질병·치료 표현 목록은 `shared.domain.wording.MedicalWords`(인스타 검수·사실 후보 거르기와 같은 목록), 브랜드 금지 표현은 `ProductSheet.Brand.forbiddenTerms`로 받는다.
+- 상세페이지 업종은 셀러가 고르지 않으면 `PageCategory.of(제품 업종)`. 장르 → 업종(`shared.domain.ProductLine`)은 ad의 `Genre`가 정하고, catalog가 `ProductSheet.Product.line`과 제품 상세 응답의 `detailCategory`에 담는다. page·web은 장르 이름을 보지 않는다.
+- `page.domain`은 자바 표준과 `shared`만 쓴다. 제품 사실(`ProductSheet.Fact`)은 application에서 `Fact`로 바꿔 넘긴다.
 - 언어는 한국어만 만든다. 숫자 읽기·낱말 목록은 `NumberReader`·`Lexicon` 뒤에 있어 `PageLanguage.of(locale)`에서 갈아 끼운다.
 - 5장의 API 경로와 JSON 칸 이름은 화면과의 약속이라 바꾸지 않는다.
 - AI 이미지 생성은 하지 않는다. 사진은 제품에 올린 사진만 쓴다.
@@ -37,6 +39,6 @@
 - 검수 규칙 `RETIRED_VALUE`(이전 값이 글에 있음, 지금 값을 `suggest`로)와 `MISSING_NOTICE`(요청한 고지가 글에 없음)가 더해졌다.
 - 받은 글 검수(`POST /api/products/{id}/text-reviews`): `domain/TextReview`가 글을 문장으로 나눠 같은 규칙을 대고, `application/ReviewText`가 AI 의미 검수를 CHECK로 붙인다. 저장하지 않는다.
 - 숫자 읽기(`NumberReader`·`KoreanNumbers`)는 catalog와 함께 쓰려고 `shared/domain/number`로 옮겼다.
-- 이전 값은 `ad.application.port.CatalogReader.retiredFacts`로 읽는다 (page는 catalog를 모른다).
+- 이전 값은 `catalog.application.api.ProductSheets.retiredFacts`로 읽는다 (catalog 안쪽은 모른다).
 
 테스트: `page/domain/PageRulesTest`·`TextReviewTest`·`PageAssemblyTest`, `flow/StoreFlowTest`.

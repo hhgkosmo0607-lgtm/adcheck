@@ -9,7 +9,7 @@
 | [adapter](adapter) | 웹·DB·파일·판매 페이지·AI·사진 읽기 |
 | [config](config) | CatalogConfig 빈 조립 |
 
-광고는 catalog를 모른다. CatalogForAds가 광고의 CatalogReader·CatalogWriter를 구현하며 재료를 AdContext·AdBrand·AdProduct·AdFact·AdPhoto로 바꾼다. 인스타 연결은 application/api/BrandDirectory로 사용자 소유 브랜드인지 확인한다.
+광고는 catalog를 모른다. CatalogForAds가 광고의 CatalogReader·CatalogWriter를 구현하며 재료를 AdContext·AdBrand·AdProduct·AdFact·AdPhoto로 바꾼다. 인스타 연결은 application/api/BrandDirectory로 사용자 소유 브랜드인지 확인한다. 글 모듈(page)은 application/api/ProductSheets로 제품 재료를 읽는다 (CatalogForPages가 광고와 같은 조회를 ProductSheet로 바꿔 담는다).
 
 테스트: `cd backend && ./gradlew test --offline`. API 흐름은 `flow/RequestToPreviewFlowTest`·`SubjectFlowTest`·`platform/common/UserIsolationTest`, 구조는 `architecture/ArchitectureTest`·`ModuleCycleTest`.
 

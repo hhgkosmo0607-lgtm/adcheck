@@ -21,10 +21,6 @@ export const CATEGORIES: { kind: Category; label: string; hint: string }[] = [
   { kind: "CLOTHING", label: "의류", hint: "특징 · 핏·소재 · 사이즈 표 · 세탁·관리" },
   { kind: "COSMETICS", label: "화장품", hint: "특징 · 핵심 성분 · 사용법 · 전성분 · 사용 시 주의사항(자동)" },
 ];
-/** 제품의 마지막 광고 장르로 처음 고를 구성을 정한다 (서버와 같은 기준) */
-export function categoryFromGenre(genre: string | null | undefined): Category {
-  return genre === "FASHION" ? "CLOTHING" : genre === "BEAUTY" ? "COSMETICS" : "GENERAL";
-}
 /** 상세페이지를 골랐는지 (구성 고르기를 보인다) */
 export function wantsDetail(outputs: readonly Output[]): boolean {
   return outputs.includes("DETAIL");
@@ -43,7 +39,7 @@ export interface Composition {
   category: Category;
 }
 
-/** 처음 상태: 사실·고지는 모두 체크, 결과물은 고르지 않음, 구성은 제품 장르로 */
+/** 처음 상태: 사실·고지는 모두 체크, 결과물은 고르지 않음, 구성은 서버가 추천한 것(제품 상세의 detailCategory)으로 */
 export function startComposition(factCodes: readonly string[], notices: readonly string[], category: Category = "GENERAL"): Composition {
   return { outputs: [], factCodes: [...factCodes], notices: [...notices], mustInclude: "", includePrice: true, tone: "", category };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { adHref, categoryFromGenre, wantsDetail, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+import { adHref, wantsDetail, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
 
 const codes = ["fact_01", "fact_02", "fact_03"];
 const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
@@ -86,11 +86,9 @@ test("읽을 수 없는 기억은 버린다", () => {
   expect(restoreComposition(JSON.stringify({ c: { outputs: ["없는종류", 3], factCodes: "x" } }), codes, [])).toMatchObject({ outputs: [], factCodes: codes, mustInclude: "", includePrice: true });
 });
 
-test("상세페이지 구성: 제품 장르로 처음 값을 정하고, 상세페이지 요청에만 싣는다", () => {
-  expect(categoryFromGenre("FASHION")).toBe("CLOTHING");
-  expect(categoryFromGenre("BEAUTY")).toBe("COSMETICS");
-  expect(categoryFromGenre("GOODS")).toBe("GENERAL");
-  expect(categoryFromGenre(null)).toBe("GENERAL");
+test("상세페이지 구성: 서버가 추천한 값으로 시작하고(없으면 일반), 상세페이지 요청에만 싣는다", () => {
+  expect(startComposition(codes, []).category).toBe("GENERAL");
+  expect(startComposition(codes, [], undefined).category).toBe("GENERAL");
   const beauty = startComposition(codes, [], "COSMETICS");
   const requests = pageRequests({ ...beauty, outputs: ["BLOG", "DETAIL"] }, codes);
   expect(requests[0]).not.toHaveProperty("category");

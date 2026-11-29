@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import app.adcheck.ad.application.port.CatalogReader;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.domain.Page;
@@ -29,13 +29,13 @@ public class PageRequests {
 	private static final String SCOPE = "pages";
 
 	private final PageStore store;
-	private final CatalogReader catalog;
+	private final ProductSheets catalog;
 	private final JobScheduler scheduler;
 	private final UnitOfWork work;
 	private final IdGenerator ids;
 	private final DeletedFiles files;
 
-	public PageRequests(PageStore store, CatalogReader catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
+	public PageRequests(PageStore store, ProductSheets catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
 			DeletedFiles files) {
 		this.store = store;
 		this.catalog = catalog;
@@ -49,7 +49,7 @@ public class PageRequests {
 	public UUID create(UserId user, UUID productId, PageKind kind, PageOptions options) {
 		if (kind == null) throw new BadRequestException("블로그 글과 상세페이지 중 무엇을 만들지 골라주세요");
 		// 남의 제품·없는 제품이면 여기서 404
-		var ctx = catalog.context(user, productId);
+		var ctx = catalog.sheet(user, productId);
 		if (ctx.facts().isEmpty()) throw new BadRequestException("제품의 장점을 하나 이상 등록한 뒤 만들어주세요");
 		// 글에는 확정된 사실만 들어간다. 확정 대기·이전 값·없는 번호를 골랐으면 거절한다
 		var unknown = options.factCodes().stream().filter(code -> ctx.fact(code).isEmpty()).toList();
@@ -58,9 +58,9 @@ public class PageRequests {
 			throw new BadRequestException("필수 고지는 " + PageOptions.MAX_NOTICES + "개까지 넣을 수 있어요");
 		if (options.notices().stream().anyMatch(n -> n.length() > PageOptions.MAX_NOTICE_LENGTH))
 			throw new BadRequestException("필수 고지 한 줄은 " + PageOptions.MAX_NOTICE_LENGTH + "자까지 적을 수 있어요");
-		// 상세페이지의 업종 구성: 셀러가 고르지 않았으면 제품의 마지막 광고 장르로 정한다. 업종 고지도 이때 필수 고지에 더한다
+		// 상세페이지의 업종 구성: 셀러가 고르지 않았으면 제품 업종(마지막 광고 장르로 정해진다)으로 정한다. 업종 고지도 이때 필수 고지에 더한다
 		PageOptions settled = kind.rendered()
-				? options.withCategory(options.category() != null ? options.category() : PageCategory.fromGenre(ctx.product().genre()))
+				? options.withCategory(options.category() != null ? options.category() : PageCategory.of(ctx.product().line()))
 				: options.withoutCategory();
 		Page page = Page.requested(ids.next(), ctx.brand().id(), productId, kind, settled);
 		return work.locked(user, SCOPE, () -> {

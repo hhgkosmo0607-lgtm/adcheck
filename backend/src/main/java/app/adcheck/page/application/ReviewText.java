@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import app.adcheck.ad.application.port.CatalogReader;
-import app.adcheck.ad.domain.check.ComplianceRules;
+import app.adcheck.catalog.application.api.ProductSheets;
+import app.adcheck.shared.domain.wording.MedicalWords;
 import app.adcheck.page.application.port.PageWriterAi;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.Page;
@@ -28,11 +28,11 @@ import app.adcheck.shared.domain.error.BadRequestException;
  */
 public class ReviewText {
 
-	private final CatalogReader catalog;
+	private final ProductSheets catalog;
 	private final PageWriterAi ai;
 	private final AiUsageStore usage;
 
-	public ReviewText(CatalogReader catalog, PageWriterAi ai, AiUsageStore usage) {
+	public ReviewText(ProductSheets catalog, PageWriterAi ai, AiUsageStore usage) {
 		this.catalog = catalog;
 		this.ai = ai;
 		this.usage = usage;
@@ -46,12 +46,12 @@ public class ReviewText {
 		if (text.codePointCount(0, text.length()) > TextReview.MAX_CHARS)
 			throw new BadRequestException("한 번에 " + TextReview.MAX_CHARS + "자까지 검수할 수 있어요. 글을 나눠서 넣어주세요");
 		// 남의 제품·없는 제품이면 여기서 404
-		var ctx = catalog.context(user, productId);
+		var ctx = catalog.sheet(user, productId);
 		if (ctx.facts().isEmpty()) throw new BadRequestException("제품의 확정된 사실을 하나 이상 등록한 뒤 검수해주세요");
 		var materials = PageMaterials.of(ctx, new PageOptions(true, null, null), catalog.retiredFacts(user, productId));
 		PageDraft draft = TextReview.draft(ctx.product().name(), text);
 		var findings = new ArrayList<>(new TextReview(PageLanguage.of(Page.KOREAN)).check(draft, sponsored, materials.grounds(),
-				ctx.brand().forbiddenTerms(), ComplianceRules::medicalTerms));
+				ctx.brand().forbiddenTerms(), MedicalWords::in));
 		findings.addAll(meaning(user, productId, materials, draft));
 		return TextReview.result(draft, findings);
 	}

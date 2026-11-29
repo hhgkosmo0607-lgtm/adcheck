@@ -46,7 +46,7 @@
 
 - `ad/domain/check/StyleRulesTest`: 실제 광고의 상투어·권유·끝맺음 반복과 경계값. `CopyEngineTest`: 말투 한 번 고치기·실패 시 원문 유지·다시 쓰기는 막지 않음. `flow/RequestToPreviewFlowTest`: 경고 확인 후 저장. `support/Samples`·`DemoLlmClient`의 정상 예시는 상투어 없이 유지한다.
 
-광고 값·규칙 테스트는 본 코드와 같은 `ad/domain/` 아래에 둔다. 엔진 테스트(`CopyEngineTest`·`LiveEngineTest`)는 `ad/application/write/`에 둔다. 테스트 전용 `architecture/`·`flow/`·`dev/`·`support/`는 그대로 둔다. `flow/SubjectFlowTest`는 CatalogReader로 광고 재료를 읽어 제품별 사실 검사를 확인한다. `support/Samples`는 광고용 AdBrand·AdProduct·AdFact·AdContext를 만든다.
+광고 값·규칙 테스트는 본 코드와 같은 `ad/domain/` 아래에 둔다. 엔진 테스트(`CopyEngineTest`·`LiveEngineTest`)는 `ad/application/write/`에 둔다. 테스트 전용 `architecture/`·`flow/`·`dev/`·`support/`는 그대로 둔다. `flow/SubjectFlowTest`는 CatalogReader로 광고 재료를 읽어 제품별 사실 검사를 확인한다. `support/Samples`는 광고용 AdBrand·AdProduct·AdFact·AdContext를 만들고, `sheet()`는 같은 견본을 글 모듈용 `ProductSheet`로 바꾼다.
 
 - `platform/ai/ChatLlmClientTest`·`LlmJsonTest`: AI 공급자 요청·예비 모델 전환과 JSON 읽기. `ChatLlmClientTest`는 내부의 가짜 모델 배정으로 실제 AI 테스트 없이 돈다.
 

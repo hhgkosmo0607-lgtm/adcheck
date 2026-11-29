@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import app.adcheck.ad.application.port.CatalogReader;
-import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.application.port.PageWriterAi;
 import app.adcheck.page.domain.Dropped;
@@ -33,12 +33,12 @@ import app.adcheck.shared.domain.ai.UsageCarrying;
 public class MakePage {
 
 	private final PageStore store;
-	private final CatalogReader catalog;
+	private final ProductSheets catalog;
 	private final PageWriterAi ai;
 	private final PageImages images;
 	private final AiUsageStore usage;
 
-	public MakePage(PageStore store, CatalogReader catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
+	public MakePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
 		this.store = store;
 		this.catalog = catalog;
 		this.ai = ai;
@@ -70,7 +70,7 @@ public class MakePage {
 	}
 
 	private Page build(UserId user, Page page, List<LlmUsage> usages, Consumer<PageStage> progress) {
-		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(),
+		var materials = PageMaterials.of(catalog.sheet(user, page.productId()), page.options(),
 				catalog.retiredFacts(user, page.productId()));
 		var ctx = materials.context();
 		String fallbackTitle = ctx.product().name();
@@ -128,7 +128,7 @@ public class MakePage {
 	}
 
 	/** AI 의미 검수. 글에 실제로 있는 문장을 인용한 지적만 CHECK로 남긴다. 검수를 못 해도 글은 완성한다 */
-	private List<Finding> meaning(AdContext ctx, PageDraft draft, List<LlmUsage> usages) {
+	private List<Finding> meaning(ProductSheet ctx, PageDraft draft, List<LlmUsage> usages) {
 		if (draft.sections().isEmpty()) return List.of();
 		try {
 			var reviewed = ai.review(ctx, draft);

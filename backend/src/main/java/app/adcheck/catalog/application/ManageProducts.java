@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import app.adcheck.ad.domain.Genre;
 import app.adcheck.catalog.application.port.BrandStore;
 import app.adcheck.catalog.application.port.PhotoFiles;
 import app.adcheck.catalog.application.port.ProductStore;
@@ -11,6 +12,7 @@ import app.adcheck.catalog.domain.Asset;
 import app.adcheck.catalog.domain.BrandFact;
 import app.adcheck.catalog.domain.Product;
 import app.adcheck.catalog.domain.ProductPhotos;
+import app.adcheck.shared.domain.ProductLine;
 import app.adcheck.shared.domain.ProductSpecs;
 import app.adcheck.shared.domain.PhotoFocus;
 import app.adcheck.shared.domain.UserId;
@@ -73,6 +75,10 @@ public class ManageProducts {
 	 * @param photoLimit 제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다)
 	 */
 	public record ProductDetail(Product product, List<BrandFact> facts, List<PhotoView> photos, int photoLimit) {
+		/** 상세페이지 구성을 처음 고를 업종: 제품의 마지막 광고 장르로 정한다 (장르→업종은 Genre 한 곳에서) */
+		public ProductLine detailCategory() {
+			return Genre.stored(product.genre()).productLine();
+		}
 	}
 
 	public List<ProductSummary> list(UserId user, UUID brandId) {

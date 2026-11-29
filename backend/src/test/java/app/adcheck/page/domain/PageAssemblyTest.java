@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import app.adcheck.shared.domain.ProductLine;
 import app.adcheck.shared.domain.ProductSpecs;
 
 /** 구역 정리(순서·코드가 채우는 구역·사진 붙이기)와 내보내기. */
@@ -96,10 +97,12 @@ class PageAssemblyTest {
 
 	@Test
 	void categoryComesFromGenreAndAddsItsNotices() {
-		assertThat(PageCategory.fromGenre("FASHION")).isEqualTo(PageCategory.CLOTHING);
-		assertThat(PageCategory.fromGenre("beauty")).isEqualTo(PageCategory.COSMETICS);
-		assertThat(PageCategory.fromGenre("GOODS")).isEqualTo(PageCategory.GENERAL);
-		assertThat(PageCategory.fromGenre(null)).isEqualTo(PageCategory.GENERAL);
+		assertThat(PageCategory.of(ProductLine.CLOTHING)).isEqualTo(PageCategory.CLOTHING);
+		assertThat(PageCategory.of(ProductLine.COSMETICS)).isEqualTo(PageCategory.COSMETICS);
+		assertThat(PageCategory.of(ProductLine.GENERAL)).isEqualTo(PageCategory.GENERAL);
+		assertThat(PageCategory.of(null)).isEqualTo(PageCategory.GENERAL);
+		// 화면은 서버가 보낸 업종 추천을 그대로 구성 이름으로 쓴다
+		for (ProductLine line : ProductLine.values()) assertThat(PageCategory.of(line).name()).isEqualTo(line.name());
 		var options = new PageOptions(true, null, null, null, List.of("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것"));
 		var cosmetics = options.withCategory(PageCategory.COSMETICS);
 		// 셀러 고지가 앞에, 업종 고지가 뒤에. 같은 문장은 한 번만

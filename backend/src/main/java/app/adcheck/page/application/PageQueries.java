@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
-import app.adcheck.ad.application.port.CatalogReader;
-import app.adcheck.ad.domain.context.AdPhoto;
+import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Page;
@@ -23,9 +23,9 @@ import app.adcheck.shared.domain.error.NotFoundException;
 public class PageQueries {
 
 	private final PageStore store;
-	private final CatalogReader catalog;
+	private final ProductSheets catalog;
 
-	public PageQueries(PageStore store, CatalogReader catalog) {
+	public PageQueries(PageStore store, ProductSheets catalog) {
 		this.store = store;
 		this.catalog = catalog;
 	}
@@ -52,15 +52,15 @@ public class PageQueries {
 
 	/** 방금 고친 글처럼 이미 읽은 글에 재료를 붙인다 */
 	public Detail detail(UserId user, Page page) {
-		var ctx = catalog.context(user, page.productId());
+		var ctx = catalog.sheet(user, page.productId());
 		var paths = new LinkedHashMap<UUID, String>();
-		for (AdPhoto photo : ctx.photos()) paths.put(photo.id(), photo.storagePath());
+		for (ProductSheet.Photo photo : ctx.photos()) paths.put(photo.id(), photo.storagePath());
 		return new Detail(page, ctx.facts().stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList(), paths);
 	}
 
 	/** 제품의 글 목록, 최신순. 남의 제품이면 404 */
 	public List<Page> list(UserId user, UUID productId) {
-		catalog.findProduct(user, productId).orElseThrow(() -> new NotFoundException("제품"));
+		if (!catalog.exists(user, productId)) throw new NotFoundException("제품");
 		return store.list(user, productId);
 	}
 
@@ -77,14 +77,14 @@ public class PageQueries {
 		if (!page.exportable()) throw new ConflictException(page.done()
 				? "검수에서 걸린 곳을 고친 뒤 내보낼 수 있어요" : "다 만들어진 글만 내보낼 수 있어요");
 		// 만든 뒤에 사실·가격·금지 표현이 바뀌었을 수 있다. 저장해 둔 검수 결과를 믿지 않고 지금 사실로 다시 본다
-		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(), catalog.retiredFacts(user, page.productId()));
+		var materials = PageMaterials.of(catalog.sheet(user, page.productId()), page.options(), catalog.retiredFacts(user, page.productId()));
 		PageReport fresh = materials.check(page.draft(), page.locale()).plus(page.report().checks());
 		if (!fresh.passed()) {
 			store.save(user, page.edited(page.draft(), fresh, page.images()));
 			throw new ConflictException("제품 사실이 바뀌어 다시 검수했더니 걸린 곳이 있어요. 고친 뒤 내보낼 수 있어요");
 		}
-		var design = catalog.findBrand(user, page.brandId()).map(b -> b.design()).orElse(null);
-		String content = chosen.write(page.kind(), page.draft(), design == null ? null : design.primaryColor(), section -> {
+		String color = catalog.brandColor(user, page.brandId()).orElse(null);
+		String content = chosen.write(page.kind(), page.draft(), color, section -> {
 			String path = section.photoId() == null ? null : detail.photoPaths().get(section.photoId());
 			return path == null ? null : photoUrl.apply(path);
 		});

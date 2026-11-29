@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import app.adcheck.ad.application.port.CatalogReader;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.Page;
@@ -25,10 +25,10 @@ public class EditPage {
 	static final int MAX_TEXT = 2000;
 
 	private final PageStore store;
-	private final CatalogReader catalog;
+	private final ProductSheets catalog;
 	private final PageImages images;
 
-	public EditPage(PageStore store, CatalogReader catalog, PageImages images) {
+	public EditPage(PageStore store, ProductSheets catalog, PageImages images) {
 		this.store = store;
 		this.catalog = catalog;
 		this.images = images;
@@ -83,7 +83,7 @@ public class EditPage {
 		Page page = editable(user, id);
 		if (!page.kind().rendered()) throw new BadRequestException("블로그 글에는 사진을 붙이지 않아요");
 		var section = page.draft().section(sectionIndex).orElseThrow(() -> new BadRequestException("사진을 바꿀 구역을 찾을 수 없어요"));
-		if (photoId != null && catalog.context(user, page.productId()).photos().stream().noneMatch(p -> p.id().equals(photoId)))
+		if (photoId != null && catalog.sheet(user, page.productId()).photos().stream().noneMatch(p -> p.id().equals(photoId)))
 			throw new BadRequestException("이 제품의 사진이 아니에요");
 		return save(user, page, page.draft().withSection(sectionIndex, section.withPhoto(photoId)));
 	}
@@ -96,7 +96,7 @@ public class EditPage {
 
 	/** 바뀐 초안으로 규칙 검수를 다시 하고 (상세페이지는 다시 그려) 저장한다 */
 	private Page save(UserId user, Page page, PageDraft draft) {
-		var materials = PageMaterials.of(catalog.context(user, page.productId()), page.options(),
+		var materials = PageMaterials.of(catalog.sheet(user, page.productId()), page.options(),
 				catalog.retiredFacts(user, page.productId()));
 		PageReport report = materials.check(draft, page.locale());
 		// AI 의미 검수의 표시는 인용한 문장이 글에 그대로 남아 있을 때만 이어 간다 (자리는 다시 찾는다)

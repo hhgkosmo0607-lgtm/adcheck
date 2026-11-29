@@ -20,10 +20,10 @@ class PagePromptsSchemaTest {
 	@Test
 	@SuppressWarnings("unchecked")
 	void writeRepairAndReviewCallsCarryTheirSchema() {
-		var write = prompts.write(PageKind.BLOG, Samples.ctx(), new PageOptions(true, null, null));
+		var write = prompts.write(PageKind.BLOG, Samples.sheet(), new PageOptions(true, null, null));
 		var draft = new PageDraft("제목", List.of());
-		var repair = prompts.repair(Samples.ctx(), draft, List.of());
-		var review = prompts.review(Samples.ctx(), draft);
+		var repair = prompts.repair(Samples.sheet(), draft, List.of());
+		var review = prompts.review(Samples.sheet(), draft);
 
 		assertThat(write.stage()).isEqualTo(Stage.COPY);
 		assertThat(write.json()).isTrue();
@@ -32,7 +32,7 @@ class PagePromptsSchemaTest {
 		assertThat(top.keySet()).containsExactly("plan", "title", "sections");
 		assertThat(write.schema().schema().get("additionalProperties")).isEqualTo(false);
 		assertThat((List<String>) write.schema().schema().get("required")).containsExactly("plan", "title", "sections");
-		assertThat(prompts.write(PageKind.DETAIL, Samples.ctx(), new PageOptions(true, null, null)).schema()).isEqualTo(write.schema());
+		assertThat(prompts.write(PageKind.DETAIL, Samples.sheet(), new PageOptions(true, null, null)).schema()).isEqualTo(write.schema());
 
 		assertThat(repair.schema().name()).isEqualTo("page_repair");
 		assertThat(((Map<String, Object>) repair.schema().schema().get("properties")).keySet()).containsExactly("blocks");

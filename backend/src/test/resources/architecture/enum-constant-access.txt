@@ -148,3 +148,6 @@ shared.domain.JobStatus -> catalog.domain.ProductDocument # 문서의 사실 뽑
 shared.domain.ai.AiUsageEntry$Outcome -> catalog.application.ReadDocument # 사실 뽑기 성공·실패의 사용량 기록
 shared.domain.ai.AiUsageEntry$Outcome -> page.application.ReviewText # 받은 글 의미 검수의 사용량 기록
 shared.domain.ai.Stage -> catalog.adapter.out.ai.DocumentFactExtractor # 문서에서 사실 뽑기는 FACTS 모델
+# 제품 업종 (장르 → 업종 → 상세페이지 구성). 예전에는 page·web이 장르 이름을 글자로 비교했다
+shared.domain.ProductLine -> ad.domain.Genre # 장르마다 업종을 정하는 표 (생성자 값)
+shared.domain.ProductLine -> page.domain.PageCategory # 상세페이지 구성마다 쓰는 업종 (생성자 값)

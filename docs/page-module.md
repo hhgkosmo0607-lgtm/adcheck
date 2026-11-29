@@ -9,7 +9,7 @@
 ## 1. 모듈 위치와 의존
 
 - 패키지: `app.adcheck.page` (`domain`·`application`·`adapter`·`config`, 다른 모듈과 같은 계층)
-- `page`는 `ad`의 공개 부분(`ad.application.port.CatalogReader`, `ad.domain.context.*`, `ad.domain.check.ComplianceRules`의 글 검사 함수)과 `shared`만 쓴다. `page.domain`은 자기 모듈과 `shared`만 쓴다 (규칙 A1).
+- `page`는 `catalog`의 공개 조회(`catalog.application.api.ProductSheets`·`ProductSheet`)와 `shared`만 쓴다. 인스타 광고(`ad`)는 전혀 모른다. 질병·치료 표현 목록은 `shared.domain.wording.MedicalWords`, 제품 업종은 `shared.domain.ProductLine`. `page.domain`은 자기 모듈과 `shared`만 쓴다 (규칙 A1).
 - `ad`·`catalog`·`publishing`·`notification`·`account`는 `page`를 모른다.
 - 구조 규칙 테스트(`ArchitectureTest`·`ModuleCycleTest` 등)의 모듈 목록에 `page`를 더한다. 규칙을 느슨하게 만들지 않는다.
 
@@ -43,7 +43,7 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 
 ### 업종별 구성 (`PageCategory`, 2026-11-30)
 
-상세페이지만 업종에 따라 구역과 순서가 다르다. 업종은 AI가 정하지 않는다: 만들기 요청의 `category`(셀러가 고름), 비우면 제품의 마지막 광고 장르(`products.genre`: FASHION → 의류, BEAUTY → 화장품, 그 밖 → 일반). 정한 업종은 `options`(jsonb)에 저장해 다시 만들기·고치기에도 같다. 업종 없이 만든 예전 글은 일반이다. 새 마이그레이션은 없다.
+상세페이지만 업종에 따라 구역과 순서가 다르다. 업종은 AI가 정하지 않는다: 만들기 요청의 `category`(셀러가 고름), 비우면 제품의 업종(`ProductSheet.Product.line`). 업종은 마지막 광고 장르(`products.genre`)로 정하며 FASHION → 의류, BEAUTY → 화장품, 그 밖 → 일반이다. 이 기준은 서버의 `Genre`(장르마다 `ProductLine`) 한 곳에만 있고, 화면은 제품 상세의 `detailCategory`를 처음 구성으로 쓴다. 정한 업종은 `options`(jsonb)에 저장해 다시 만들기·고치기에도 같다. 업종 없이 만든 예전 글은 일반이다. 새 마이그레이션은 없다.
 
 | 업종 | 구역 순서 | 코드가 채우는 것 |
 |---|---|---|
@@ -76,7 +76,7 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 
 ## 3. 제작 흐름 (작업 대기열, `JobKind.PAGE`)
 
-1. 재료 읽기: `CatalogReader.context(user, productId)`
+1. 재료 읽기: `ProductSheets.sheet(user, productId)` (catalog 공개 조회)
 2. 쓰기: AI 한 번 호출. 계획(타깃, 핵심 메시지, 쓸 사실 번호)과 구역·블록을 JSON으로 받는다. 단계는 `Stage.COPY`
 3. 사실 잠금으로 맞지 않는 블록 빼기
 4. 규칙 검수. FAIL이 있으면 걸린 블록만 한 번 다시 쓰게 하고, 그래도 걸리면 그 블록을 뺀다

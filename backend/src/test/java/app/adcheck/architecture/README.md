@@ -24,6 +24,8 @@ ArchUnit은 main 클래스만 읽고 테스트 클래스는 제외한다. `Objec
 
 자동 규칙의 rule·ruleLabel·ruleName 직접 문자열 비교와 자동 규칙 이름을 쓴 문자열 switch도 막는다. 예전 JSON 이름을 enum으로 읽는 경계 변환과 AI 법규 이름 목록은 유지한다.
 
-`ArchitectureTest.java`는 `page` 모듈도 본다: `page.domain`은 자기 모듈과 shared만(A1), page는 catalog·publishing·notification·account를 모르고 ad는 공개 api·port·domain만 쓰며(A4), ad·catalog·publishing·notification·account·shared·platform 어느 것도 page를 모른다. `enum-constant-access.txt`에는 page의 enum 상수를 고르는 자리(Block·PageRules·PageAssembly·Finding·Page·MakePage·PageRequests·PageJob·PagePrompts)를 이유와 함께 더했다.
+`ArchitectureTest.java`는 `page` 모듈도 본다: `page.domain`은 자기 모듈과 shared만(A1), page는 ad·publishing·notification·account를 전혀 모르고 catalog는 공개 조회 `catalog.application.api`만 쓰며(A4 `a4_pageKnowsOnlyCatalogApiAndShared`), ad·catalog·publishing·notification·account·shared·platform 어느 것도 page를 모른다. 세 결과물이 같이 쓰는 질병·치료 표현 목록은 `shared.domain.wording`, 제품 업종은 `shared.domain.ProductLine`에 있다. `enum-constant-access.txt`에는 page의 enum 상수를 고르는 자리(Block·PageRules·PageAssembly·Finding·Page·MakePage·PageRequests·PageJob·PagePrompts)를 이유와 함께 더했다.
 
 `enum-constant-access.txt`에 내 저장소 흐름의 자리 9줄을 이유와 함께 더했다: 문서 작업의 종류·상태·단계·사용량(`DocumentJob`·`ManageDocuments`·`ProductDocument`·`ReadDocument`·`DocumentFactExtractor`), 받은 글 검수(`TextReview`의 규칙·본문 구역, `ReviewText`의 사용량). 사실의 상태(`BrandFact.Status`)는 `BrandFact`의 메서드로만 바꿔 줄을 더하지 않았다. 규칙은 느슨하게 하지 않았다.
+
+`enum-constant-access.txt`에 제품 업종 2줄을 더했다: `ProductLine -> Genre`(장르마다 업종), `ProductLine -> PageCategory`(구성마다 업종). 예전에는 page·web이 장르 이름을 글자로 비교했다. 둘 다 enum 생성자 값이라 분기가 퍼지지 않는다.

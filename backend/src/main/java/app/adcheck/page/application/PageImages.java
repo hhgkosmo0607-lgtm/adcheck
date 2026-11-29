@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
-import app.adcheck.ad.domain.context.AdPhoto;
+import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.application.port.PagePainter;
 import app.adcheck.page.domain.PageDraft;
@@ -26,7 +26,7 @@ public class PageImages {
 	public List<String> draw(UserId user, UUID pageId, PageKind kind, PageDraft draft, PageMaterials materials) {
 		if (!kind.rendered()) return List.of();
 		var photos = new HashMap<UUID, PagePainter.Photo>();
-		for (AdPhoto photo : materials.context().photos()) {
+		for (ProductSheet.Photo photo : materials.context().photos()) {
 			boolean used = draft.sections().stream().anyMatch(s -> photo.id().equals(s.photoId()));
 			if (used) photos.put(photo.id(), new PagePainter.Photo(files.photo(photo.storagePath()), photo.contentType()));
 		}

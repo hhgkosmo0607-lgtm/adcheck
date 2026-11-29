@@ -68,12 +68,19 @@ class ArchitectureTest {
 					"app.adcheck.notification..", "app.adcheck.account..", "app.adcheck.page..")
 			.as("A4 ad는 다른 업무 모듈을 모른다");
 
-	/** page는 ad의 공개 부분과 shared만 쓴다 (ad 안쪽은 a4_onlyPublicPartsAcrossModules가 막는다) */
+	/**
+	 * page(블로그 글·상세페이지)는 인스타 광고(ad)를 전혀 모른다. 제품 재료는 catalog의 공개 조회 api로만 읽고,
+	 * 질병·치료 표현 같은 공통 낱말은 shared에서 쓴다.
+	 */
 	@ArchTest
-	static final ArchRule a4_pageDependsOnlyOnAd = noClasses().that().resideInAPackage("app.adcheck.page..")
-			.should().dependOnClassesThat().resideInAnyPackage("app.adcheck.catalog..", "app.adcheck.publishing..",
+	static final ArchRule a4_pageKnowsOnlyCatalogApiAndShared = noClasses().that().resideInAPackage("app.adcheck.page..")
+			.should().dependOnClassesThat().resideInAnyPackage("app.adcheck.ad..", "app.adcheck.publishing..",
 					"app.adcheck.notification..", "app.adcheck.account..")
-			.as("A4 page는 ad·shared만 안다");
+			.orShould().dependOnClassesThat(com.tngtech.archunit.base.DescribedPredicate.describe(
+					"catalog의 공개 조회 api 밖",
+					(com.tngtech.archunit.core.domain.JavaClass c) -> c.getPackageName().startsWith("app.adcheck.catalog")
+							&& !c.getPackageName().startsWith("app.adcheck.catalog.application.api")))
+			.as("A4 page는 catalog.application.api·shared만 안다 (ad를 모른다)");
 
 	@ArchTest
 	static final ArchRule a4_noModuleKnowsPage = noClasses().that().resideOutsideOfPackage("app.adcheck.page..")

@@ -3,7 +3,7 @@ package app.adcheck.page.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import app.adcheck.ad.application.port.CatalogReader;
+import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.adapter.out.render.DetailRenderer;
 import app.adcheck.page.application.EditPage;
 import app.adcheck.page.application.MakePage;
@@ -36,28 +36,28 @@ public class PageConfig {
 	}
 
 	@Bean
-	PageRequests pageRequests(PageStore store, CatalogReader catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
+	PageRequests pageRequests(PageStore store, ProductSheets catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
 			DeletedFiles files) {
 		return new PageRequests(store, catalog, scheduler, work, ids, files);
 	}
 
 	@Bean
-	MakePage makePage(PageStore store, CatalogReader catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
+	MakePage makePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
 		return new MakePage(store, catalog, ai, images, usage);
 	}
 
 	@Bean
-	EditPage editPage(PageStore store, CatalogReader catalog, PageImages images) {
+	EditPage editPage(PageStore store, ProductSheets catalog, PageImages images) {
 		return new EditPage(store, catalog, images);
 	}
 
 	@Bean
-	ReviewText reviewText(CatalogReader catalog, PageWriterAi ai, AiUsageStore usage) {
+	ReviewText reviewText(ProductSheets catalog, PageWriterAi ai, AiUsageStore usage) {
 		return new ReviewText(catalog, ai, usage);
 	}
 
 	@Bean
-	PageQueries pageQueries(PageStore store, CatalogReader catalog) {
+	PageQueries pageQueries(PageStore store, ProductSheets catalog) {
 		return new PageQueries(store, catalog);
 	}
 }

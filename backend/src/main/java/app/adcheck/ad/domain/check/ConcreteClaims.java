@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import app.adcheck.shared.domain.wording.MedicalWords;
+
 /** 감상과 구별해 근거를 확인해야 하는 수치·효능·기능 표현. */
 public final class ConcreteClaims {
 	private ConcreteClaims() {}
@@ -15,7 +17,7 @@ public final class ConcreteClaims {
 		if (text == null || text.isBlank()) return false;
 		String lower = text.toLowerCase(Locale.ROOT);
 		return NUMBER.matcher(lower).find() || contains(lower, Superlatives.SUPERLATIVES)
-				|| contains(lower, EfficacyClaims.EFFICACY) || contains(lower, MedicalTerms.MEDICAL)
+				|| contains(lower, EfficacyClaims.EFFICACY) || contains(lower, MedicalWords.WORDS)
 				|| contains(lower, FUNCTIONS);
 	}
 

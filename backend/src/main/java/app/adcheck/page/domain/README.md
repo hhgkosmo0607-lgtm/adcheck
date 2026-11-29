@@ -12,7 +12,7 @@
 | `SectionKind.java` | 블로그 INTRO·BODY·CLOSING, 상세 HERO·FEATURE·SPECS·HOWTO·PURCHASE, 업종 구역 FIT·SIZE·CARE(의류)·INGREDIENTS·INGREDIENT_LIST(화장품). 블로그는 적힌 순서가 글의 순서 (상세는 `PageCategory`). `filledByCode`(SPECS·PURCHASE는 코드가 채움), `takesPhoto`, AI가 쓴 이름 읽기(`read`) |
 | `BlockType.java` | TEXT·BULLET·SPEC_ROW("이름\|값")·NOTICE. AI는 표 줄을 만들 수 없다(`read`가 문단으로 바꿈) |
 | `PageOptions.java` | 만들 때 고른 것: 가격 넣기·꼭 넣을 내용·말투 메모·업종(`category`, 상세만) |
-| `PageCategory.java` | 상세페이지 업종별 구성(일반·의류·화장품): 쓰는 구역과 순서, 업종 고지(화장품 공통 사용 시 주의사항), 제품 장르로 정하기(`fromGenre`) |
+| `PageCategory.java` | 상세페이지 업종별 구성(일반·의류·화장품): 쓰는 구역과 순서, 업종 고지(화장품 공통 사용 시 주의사항), 제품 업종으로 정하기(`of(ProductLine)`, 구성마다 업종을 생성자 값으로 갖는다) |
 | `PageStage.java` | 진행 단계 WRITE·LOCK·REVIEW·RENDER와 화면에 보일 글 |
 | `Fact.java · Grounds.java` | 대조할 근거: 사실 목록과 제품 정보 글(이름·가격·상세 정보·사용자가 꼭 넣으라고 적은 내용) |
 | `Finding.java · Rule.java · Severity.java · PageReport.java` | 검수 결과. FAIL이 하나도 없어야 통과. 제목은 구역 순번 -1, 구역 제목은 블록 순번 -1 |
@@ -27,7 +27,7 @@
 | `PageLanguage.java` | 언어에 맞는 숫자 읽기·낱말 목록 묶음. 지금은 한국어만 |
 | `FactLock.java` | 사실 잠금. 블록을 빼는 사유 4가지: ① 없는 사실 번호 ② 근거 사실·제품 정보에 없는 숫자 ③ 근거 사실에 없는 최상급 ④ 주장(숫자·효능·최상급)이 있는데 근거 번호 없음. 틀린 구역 제목은 비우고 틀린 제목은 제품 이름으로 바꾼다. `dropFailed`는 검수에 걸린 곳을 뺀다 |
 | `PageRules.java` | 규칙 검수 NUMBER·UNKNOWN_FACT·LEFTOVER·SUPERLATIVE·MEDICAL·FORBIDDEN·EMPTY. NUMBER는 근거 사실의 답이 하나면 `suggest`에 넣는다. `meaning`은 AI 의미 검수의 지적을 글의 자리와 잇고, 글에 없는 문장을 인용한 지적은 버린다 |
-| `TermFinder.java` | 다른 곳의 낱말 목록(질병·치료 표현)을 빌리는 자리. application이 `ComplianceRules::medicalTerms`를 넘긴다 |
+| `TermFinder.java` | 다른 곳의 낱말 목록(질병·치료 표현)을 빌리는 자리. application이 `shared.domain.wording.MedicalWords::in`을 넘긴다 |
 | `PageAssembly.java` | 구역을 종류 순서로 놓고, 상세 정보·구매 안내 구역을 제품 정보로 만들고, 사진을 대표 → 특징 순서로 붙인다 |
 | `PageExport.java` | 마크다운, 블로그용 단순 HTML(h2·p·ul·li·strong), 상세페이지용 인라인 스타일 HTML |
 

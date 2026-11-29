@@ -6,7 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.page.application.port.PageWriterAi;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.BlockType;
@@ -59,7 +59,7 @@ public class PageWriter implements PageWriterAi {
 	}
 
 	@Override
-	public Written write(PageKind kind, AdContext context, PageOptions options) {
+	public Written write(PageKind kind, ProductSheet context, PageOptions options) {
 		var res = llm.completeRecorded(prompts.write(kind, context, options));
 		WriteDto dto = LlmJson.parse(mapper, res.text(), WriteDto.class);
 		var sections = new ArrayList<Section>();
@@ -73,7 +73,7 @@ public class PageWriter implements PageWriterAi {
 	}
 
 	@Override
-	public Repaired repair(AdContext context, PageDraft draft, List<Finding> failed) {
+	public Repaired repair(ProductSheet context, PageDraft draft, List<Finding> failed) {
 		var res = llm.completeRecorded(prompts.repair(context, draft, failed));
 		RepairDto dto = LlmJson.parse(mapper, res.text(), RepairDto.class);
 		var fixes = new ArrayList<Fix>();
@@ -87,7 +87,7 @@ public class PageWriter implements PageWriterAi {
 	}
 
 	@Override
-	public Reviewed review(AdContext context, PageDraft draft) {
+	public Reviewed review(ProductSheet context, PageDraft draft) {
 		var res = llm.completeRecorded(prompts.review(context, draft));
 		ReviewDto dto = LlmJson.parse(mapper, res.text(), ReviewDto.class);
 		return new Reviewed(orEmpty(dto.findings()).stream().filter(r -> r != null).map(r -> new Remark(r.sentence(), r.problem())).toList(),

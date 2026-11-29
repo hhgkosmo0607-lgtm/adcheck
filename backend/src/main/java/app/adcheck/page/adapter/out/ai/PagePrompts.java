@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.PageDraft;
@@ -51,7 +51,7 @@ public class PagePrompts {
 
 	private final Map<String, String> cache = new ConcurrentHashMap<>();
 
-	public LlmCall write(PageKind kind, AdContext ctx, PageOptions options) {
+	public LlmCall write(PageKind kind, ProductSheet ctx, PageOptions options) {
 		var u = new StringBuilder(MARK).append("WRITE_").append(kind.name()).append("\n\n");
 		materials(u, ctx, options, !kind.rendered());
 		section(u, "만들 것", kind.label());
@@ -62,7 +62,7 @@ public class PagePrompts {
 		return new LlmCall(Stage.COPY, system(kind.rendered() ? "detail" : "blog"), u.toString(), true, 0.6).withSchema(WRITE_SHAPE);
 	}
 
-	public LlmCall repair(AdContext ctx, PageDraft draft, List<Finding> failed) {
+	public LlmCall repair(ProductSheet ctx, PageDraft draft, List<Finding> failed) {
 		var u = new StringBuilder(MARK).append("REPAIR\n\n");
 		materials(u, ctx, null, false);
 		section(u, "글 전체", outline(draft));
@@ -75,21 +75,21 @@ public class PagePrompts {
 		return new LlmCall(Stage.COPY, system("repair"), u.toString(), true, 0.3).withSchema(REPAIR_SHAPE);
 	}
 
-	public LlmCall review(AdContext ctx, PageDraft draft) {
+	public LlmCall review(ProductSheet ctx, PageDraft draft) {
 		var u = new StringBuilder(MARK).append("REVIEW\n\n");
 		section(u, "사실 목록", facts(ctx));
 		section(u, "글", outline(draft));
 		return new LlmCall(Stage.REVIEW, system("review"), u.toString(), true, 0.0).withSchema(REVIEW_SHAPE);
 	}
 
-	private static void materials(StringBuilder u, AdContext ctx, PageOptions options, boolean priceAllowed) {
+	private static void materials(StringBuilder u, ProductSheet ctx, PageOptions options, boolean priceAllowed) {
 		var brand = ctx.brand();
 		var product = ctx.product();
 		var lines = new StringBuilder("브랜드명: ").append(brand.name()).append("\n제품명: ").append(product.name());
 		String price = product.displayPrice();
 		if (options != null) lines.append("\n가격: ").append(price == null || price.isBlank() ? "없음"
 				: price + (priceAllowed && options.includePrice() ? " (글에 꼭 한 번, 적힌 그대로 쓴다)" : " (글에 넣지 않는다)"));
-		if (ctx.target() != null && !ctx.target().isBlank()) lines.append("\n타깃: ").append(ctx.target());
+		if (product.target() != null && !product.target().isBlank()) lines.append("\n타깃: ").append(product.target());
 		var tone = brand.tone();
 		if (tone != null) lines.append("\n말투: ").append(tone.honorific() ? "존댓말(해요체)" : "반말").append(tone.emoji() ? ", 이모지 조금" : ", 이모지 없이")
 				.append(tone.personality() == null || tone.personality().isBlank() ? "" : ", " + tone.personality());
@@ -105,7 +105,7 @@ public class PagePrompts {
 	}
 
 	/** 사실 한 줄: "- fact_01: 내용 (근거: …)" 또는 "(근거 없음)" */
-	private static String facts(AdContext ctx) {
+	private static String facts(ProductSheet ctx) {
 		return String.join("\n", ctx.facts().stream().map(f -> "- " + f.code() + ": " + oneLine(f.content())
 				+ (f.hasEvidence() ? " (근거: " + oneLine(f.evidence()) + ")" : " (근거 없음)")).toList());
 	}

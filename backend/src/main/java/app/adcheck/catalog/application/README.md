@@ -10,6 +10,7 @@
 | ManageProductPhotos.java | 사진 업로드·종류·가져오기·순서·삭제. PhotoRules로 로고·소유 사진 확인 |
 | BrandService.java | 브랜드와 제품별 원래 장점·사진을 Materials·SubjectMaterials로 묶기 |
 | CatalogForAds.java | 광고의 CatalogReader·CatalogWriter 구현, 광고 값 변환·선택 값 기억, 광고를 만든 브랜드의 최근 사용 시각(`touchBrand`) |
+| CatalogForPages.java | 글 모듈의 공개 조회 `api/ProductSheets` 구현. 광고와 같은 조회(확정 사실·사진 순서·로고 빼기·타깃·가격 표시)를 `ProductSheet`로 바꿔 담고, 장르를 업종(`Genre.stored(...).productLine()`)으로 바꾼다 |
 | PhotoImporter.java | 판매 페이지 사진 후보 확인·중복 제거·선택한 사진 저장(종류·피사체 위치는 PhotoKindFinder). 크기 읽기는 ImageInspector 포트에 맡김 |
 | PhotoKindFinder.java | 올린 사진의 종류·피사체 위치 정하기: AI(PhotoKindAi)가 붙이고, 실패·이상한 답이면 올리기는 성공시키고 `ProductPhotos.defaultKind`. PHOTO_KIND 사용량을 제품에 기록 |
 | PhotoFocusFiller.java | 광고의 `PhotoFocusFinder` 구현. 같은 PhotoAnalysis 실행기를 기다린 뒤 저장된 위치를 읽음. 완료·실패·사용자 지정 사진은 다시 분석하지 않음. 테스트 `PhotoFocusFillerTest` |

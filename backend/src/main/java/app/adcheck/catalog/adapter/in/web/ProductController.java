@@ -31,6 +31,7 @@ import app.adcheck.catalog.application.PhotoImporter;
 import app.adcheck.catalog.domain.Asset;
 import app.adcheck.catalog.domain.BrandFact;
 import app.adcheck.catalog.domain.Product;
+import app.adcheck.shared.domain.ProductLine;
 import app.adcheck.shared.domain.ProductSpecs;
 import app.adcheck.shared.domain.PhotoFocus;
 import app.adcheck.shared.domain.UserId;
@@ -113,8 +114,11 @@ public class ProductController {
 			String thumbnailUrl, String genre) {
 	}
 
-	/** @param photoLimit 제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다) */
-	public record ProductDetail(Product product, List<BrandFact> facts, List<PhotoView> photos, int photoLimit) {
+	/**
+	 * @param photoLimit     제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다)
+	 * @param detailCategory 상세페이지 구성 추천 (GENERAL·CLOTHING·COSMETICS). 만들기 화면이 처음 고를 구성으로 쓴다
+	 */
+	public record ProductDetail(Product product, List<BrandFact> facts, List<PhotoView> photos, int photoLimit, ProductLine detailCategory) {
 	}
 
 	@GetMapping("/api/brands/{brandId}/products")
@@ -223,7 +227,8 @@ public class ProductController {
 				result.analysisStatus());
 	}
 	private static ProductDetail view(ManageProducts.ProductDetail result) {
-		return new ProductDetail(result.product(), result.facts(), result.photos().stream().map(ProductController::view).toList(), result.photoLimit());
+		return new ProductDetail(result.product(), result.facts(), result.photos().stream().map(ProductController::view).toList(), result.photoLimit(),
+				result.detailCategory());
 	}
 	private static ProductSummary view(ManageProducts.ProductSummary result) {
 		return new ProductSummary(result.id(), result.name(), result.price(), result.salesUrl(), result.photoCount(), result.factCount(), result.thumbnailUrl(), result.genre());

@@ -45,7 +45,7 @@
 - **AI에 받는 후보의 칸**은 문장·인용·위치 셋이다. 원본의 사실 종류(`kind`)·대상 낱말(`subject_words`)은 옮기지 않았다.
 - **문서 삭제**는 그 문서에서 온 사실을 확정한 것까지 지운다. 그 사실이 다른 사실을 이전 값으로 만들었다면 그 이전 값은 남는다 (되돌리기로 살린다).
 - **기존 사실의 출처**는 설계대로 기본값(`MANUAL`)이다. 예전에 판매 페이지에서 저장한 사실을 `PAGE`로 바꾸는 채우기는 하지 않았다.
-- **숫자 읽기**(`NumberReader`·`KoreanNumbers`)를 `page.domain`에서 `shared/domain/number`로 옮겼다 (catalog가 page를 볼 수 없어서). 이전 값은 `ad.application.port.CatalogReader.retiredFacts`(새 기본 메서드)로 page에 넘긴다.
+- **숫자 읽기**(`NumberReader`·`KoreanNumbers`)를 `page.domain`에서 `shared/domain/number`로 옮겼다 (catalog가 page를 볼 수 없어서). 이전 값은 `catalog.application.api.ProductSheets.retiredFacts`로 page에 넘긴다 (2026-11-30부터 page는 ad를 모른다).
 - **더한 의존성**: `org.apache.pdfbox:pdfbox:3.0.5` 하나. DOCX·PPTX·XLSX는 zip 안의 XML을 직접 읽는다.
 
 ### 자료 한꺼번에 넣기 (2026-11-29)
