@@ -13,6 +13,7 @@ import app.adcheck.ad.domain.check.ComplianceRules;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.catalog.application.port.FactSuggesterAi;
 import app.adcheck.catalog.application.port.PhotoReader.Photo;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmException;
 import app.adcheck.platform.ai.LlmImage;
@@ -52,8 +53,7 @@ public class FactSuggester implements FactSuggesterAi {
 				.map(p -> new LlmImage(p.bytes(), p.contentType())).toList();
 		var usages = new ArrayList<LlmUsage>();
 		try {
-			var res = llm.complete(prompts.facts(ctx, pageText, images));
-			usages.add(res.usage());
+			var res = AiUsages.call(llm, prompts.facts(ctx, pageText, images), usages);
 			Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
 			return new Suggested(filter(dto.facts() == null ? List.of() : dto.facts(), ctx, pageText), List.copyOf(usages));
 		} catch (LlmException e) {

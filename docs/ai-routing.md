@@ -17,7 +17,7 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 | 입력 조건 (사진 → 이미지 되는 제공자) | 됨 | `LlmRouter` |
 | 호출 규격 (JSON 스키마) | 됨. 스키마를 넘기는 곳은 page 모듈의 쓰기·고치기·검수 | `LlmCall.schema`·`LlmSchema`, `PagePrompts` |
 | 비용 계산 | 됨. 기본 단가는 Claude만 | `ModelPrices` |
-| 사용량 기록 | 됨 | `ai_usage.provider`·`cache_read_tokens`, `LlmUsage`, `GET /api/me/ai-usage` |
+| 사용량 기록 | 됨. 실패한 시도도 남김 (아래 "실패한 시도의 사용량") | `ai_usage.provider`·`cache_read_tokens`, `LlmUsage`, `GET /api/me/ai-usage` |
 | 지출 한도 (제공자별 월 한도) | 됨 | `ProviderBudget`·`ProviderSpend` |
 | 사용자별 하루 제작 건수 한도 | **안 함** (이번 범위 밖. 기존 `adcheck.limits.daily-generations`는 그대로) | |
 | 서버 쪽 거절 fallback (`fallbacks`) | **안 함** (아래) | |
@@ -29,6 +29,12 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 - **사진이 있는 `DESIGN`은 Claude로 간다.** `DESIGN`의 1순위는 자체 GPU인데, 카드 디자인 호출에는 사진이 붙을 수 있고 자체 GPU의 이미지 지원은 미확인(기본 꺼짐)이다. 그때는 예비인 Claude(기본 모델)가 받는다. 자체 GPU가 이미지를 받으면 `GPU_LLM_IMAGES=true`로 켠다.
 - **예비로 넘기는 실패 종류.** 한도·장애·거절·잘못된 응답에 더해 인증 실패(401·403)·잔액 부족(402)도 예비로 넘긴다 (제공자마다 키가 달라서). 한도·인증·잔액은 15분, 장애는 2분 그 제공자를 뒤로 미룬다. 거절·잘못된 응답은 미루지 않는다.
 - **거절은 새 실패 종류 `REFUSED`.** 작업 재시도 대상이 아니다 (같은 모델에 다시 물어도 같다). 예비 제공자로만 넘긴다.
+- **실패한 시도의 사용량.** 답을 못 받아도 요금이 나갈 수 있으므로 (거절·잘림) 실패한 시도마다 `ai_usage`에 한 줄 남긴다: 모델 `failed:<모델>`(라우터를 거치지 않았으면 `failed`), 토큰 0, 비용은 청구 금액(모르면 비움), `provider`는 비움.
+  - `LlmRouter`가 시도마다 줄을 만든다. 예비가 답하면 `LlmResult.failed`에, 끝내 실패하면 `LlmException.usages`에 담는다. 아무 곳도 부르지 않은 실패(부를 제공자 없음)는 줄이 없다.
+  - 호출부는 `AiUsages.call`(사용량을 목록으로 모으는 곳) 또는 `LlmClient.completeRecorded`(결과의 `usages()`, 실패면 예외가 줄을 지님)를 쓴다. 업무 계층은 `UsageCarrying.of(예외)`로 실패 줄을 꺼내 실패 기록에 더한다. 대상: 인스타 기획·문구·검수·고치기(`PromptCopyAi`)·디자인·사진 고르기·요청 해석, 장점·상세·후기 찾기, 사진 종류, 문서 사실 뽑기·나누기·글자 옮기기, 블로그·상세 쓰기·다시 쓰기·의미 검수, 받은 글 검수.
+  - **두 번 세지 않기.** 실패한 시도의 청구 금액은 라우터가 그 자리에서 `ProviderBudget.unrecorded`로 월 한도에 센다. 줄의 `provider`를 비워 두므로 `ProviderSpend`(provider가 있는 줄만 더함)에는 다시 들지 않는다. 서버를 다시 띄우면 `unrecorded`는 0부터라 그 비용은 한도 합에서 빠진다 (예전과 같음). 원가는 `ai_usage.cost_usd` 전체 합으로 본다.
+  - 사진 고르기는 `PhotoPickerAi.pick(..., usages)`로 줄을 모은다. 저장된 사진 계획의 `PhotoPlan.usage`는 예전 JSON과 맞추려 그대로 두었고 기록에는 쓰지 않는다.
+  - 아직 남는 빈틈: `ChatLlmClient`(routed가 아닐 때의 한 제공자 경로)의 모델 후보 사이 예비 전환. 예비 모델이 답하면 앞선 실패는 줄이 없고, 끝내 실패하면 한 줄(`failed`)만 남는다. 사용자 OpenRouter 키 호출이 실패해 서비스 AI로 넘어간 경우도 그 실패는 줄이 없다. 이 경로들은 청구 금액(`billed`)을 채우지 않는다.
 - **모델 칸.** `model_config.model`은 not null이라 등급 `GVC` 줄은 빈 글자(`''`)로 "그 제공자의 기본 모델"을 뜻한다.
 - **지출 80%의 대상 단계**는 `Stage.bulk()`: `DESIGN`·`FACTS`·`MATERIALS`·`SPECS`·`REVIEWS`·`BRIEF`. 달은 UTC 기준이고 합은 1분 동안 기억한다. 비용을 모르는 호출(단가 없는 OpenAI 모델)은 합에 들어가지 않으므로, **OpenAI 한도를 쓰려면 `LLM_PRICES`에 단가를 넣어야 한다.**
 - **Claude 비용의 캐시 쓰기**는 입력 단가의 1.25배(5분 캐시)로 셈한다. `claude-haiku-5-5`는 캐시 읽기 단가를 받지 않아 입력 단가로 셈한다 (낮게 잡지 않는다).
@@ -87,7 +93,8 @@ API 키 대신 Claude 구독 명령줄(`backend-claude-cli-account2`, `claude-op
 - 처음 어림(이전 기록 5건, 1건 상한 $0.12)보다 비싸다. 문구 지시문이 길고(약 1만 2천 자) 기획·문구 출력이 길어서다.
 - 월 1,000건(블로그 400·상세 300·인스타 300) 기준 Claude 몫은 약 $82다 (인스타 $57, 블로그 $17, 상세 $8).
 - 디자인 고치기 호출이 기록에 없는 까닭 (2026-11-29 확인): 성공한 호출은 고치기까지 모두 기록된다. 빠지는 것은 **실패한 호출**이다. `CardDesigner.ask`가 `LlmException`을 잡으면 경고 로그만 남기고 null을 돌려주어 사용량 줄이 생기지 않는다. 이 건은 고치기 호출이 20:28:50에 시작해 3초 안에 끝났고(제작 기록 저장 20:28:53, 정상 답은 25초쯤) 오류로 끝난 것으로 보인다. 실패 까닭은 로그를 보지 못해 모른다. 코드대로라면 이 결과물은 AI 디자인이 아니라 기본 틀로 그려졌다 (DB의 `contents.design`이 null인지는 확인하지 못함).
-- 고침 (2026-11-29): 실패한 디자인 호출도 `ai_usage`에 한 줄 남긴다 (모델 `failed`, 토큰 0, `LlmException`에 청구 금액이 있으면 그 값). 실제 키에서는 답이 잘리거나 거절돼도 돈이 나가므로 기록이 있어야 한다. 어느 제공자에서 실패했는지 모르므로 `provider`는 비워 두고, 지출 한도는 지금처럼 라우터가 따로 센다 (두 번 세지 않게).
+- 고침 (2026-11-29): 실패한 디자인 호출도 `ai_usage`에 한 줄 남긴다 (모델 `failed`, 토큰 0, `LlmException`에 청구 금액이 있으면 그 값). 실제 키에서는 답이 잘리거나 거절돼도 돈이 나가므로 기록이 있어야 한다. `provider`는 비워 두고, 지출 한도는 지금처럼 라우터가 따로 센다 (두 번 세지 않게).
+- 이어서 (2026-11-29): 같은 빈틈을 모든 AI 호출부와 라우터의 예비 전환에서 막았다. 2장 "설계와 달라진 점"의 "실패한 시도의 사용량".
 
 ### 실제 키를 받은 뒤 확인할 것
 

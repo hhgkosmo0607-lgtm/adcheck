@@ -19,6 +19,7 @@ import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.ai.LlmUsage;
+import app.adcheck.shared.domain.ai.UsageCarrying;
 import app.adcheck.shared.domain.error.BadRequestException;
 
 /**
@@ -60,12 +61,15 @@ public class ReviewText {
 		var usages = new ArrayList<LlmUsage>();
 		try {
 			var reviewed = ai.review(materials.context(), draft);
-			usages.add(reviewed.usage());
+			usages.addAll(reviewed.usages());
 			usage.record(user, null, null, productId, usages, Outcome.SUCCEEDED);
 			var out = new ArrayList<Finding>();
 			for (var remark : reviewed.remarks()) PageRules.meaning(draft, remark.sentence(), remark.problem()).ifPresent(out::add);
 			return out;
 		} catch (RuntimeException e) {
+			// 검수 호출이 실패해도 요금이 나갔을 수 있으므로 실패한 시도를 남긴다
+			var failed = UsageCarrying.of(e);
+			if (!failed.isEmpty()) usage.record(user, null, null, productId, failed, Outcome.FAILED);
 			if (!(e instanceof RetryableFailure)) throw e;
 			return List.of(PageRules.reviewSkipped());
 		}

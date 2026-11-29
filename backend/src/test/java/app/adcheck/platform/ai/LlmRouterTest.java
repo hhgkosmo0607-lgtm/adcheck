@@ -37,6 +37,8 @@ class LlmRouterTest {
 		boolean configured = true;
 		boolean images;
 		LlmException.Kind fails;
+		/** 실패해도 나간 요금 (거절·잘림) */
+		BigDecimal billed;
 		final List<String> calls;
 
 		Fake(Provider name, boolean images, List<String> calls) {
@@ -53,7 +55,7 @@ class LlmRouterTest {
 		@Override
 		public LlmResult complete(LlmCall call, String model) {
 			calls.add(name + ":" + model);
-			if (fails != null) throw new LlmException(fails, "시험용 실패");
+			if (fails != null) throw new LlmException(fails, "시험용 실패", billed);
 			return new LlmResult("{}", new LlmUsage(call.stage(), model, 1, 1, 0, BigDecimal.ZERO, 1, name.name(), null));
 		}
 	}
@@ -330,4 +332,75 @@ class LlmRouterTest {
 		assertThat(router().complete(text(Stage.COPY)).text()).isEqualTo("사용자 키 답");
 		assertThat(calls).isEmpty();
 	}
+
+	@Test
+	void failedFirstAttemptTravelsWithTheFallbackAnswer() {
+		claude.fails = LlmException.Kind.REFUSED;
+		claude.billed = new BigDecimal("0.03");
+		var result = router().complete(text(Stage.COPY));
+		assertThat(result.failed()).singleElement().satisfies(u -> {
+			assertThat(u.stage()).isEqualTo(Stage.COPY);
+			assertThat(u.model()).isEqualTo("failed:anthropic-default");
+			assertThat(u.promptTokens()).isZero();
+			assertThat(u.completionTokens()).isZero();
+			assertThat(u.costUsd()).isEqualByComparingTo("0.03");
+			// 지출 합(ProviderSpend)은 provider가 있는 줄만 더한다. 이 비용은 라우터가 따로 세므로 비워 둔다
+			assertThat(u.provider()).isNull();
+		});
+		assertThat(result.usages()).extracting(LlmUsage::model).containsExactly("failed:anthropic-default", "openai-default");
+	}
+
+	@Test
+	void successOnTheFirstTryCarriesNoFailedRows() {
+		var result = router().complete(text(Stage.COPY));
+		assertThat(result.failed()).isEmpty();
+		assertThat(result.usages()).containsExactly(result.usage());
+	}
+
+	@Test
+	void whenEveryAttemptFailsTheExceptionCarriesARowPerAttempt() {
+		gpu.fails = LlmException.Kind.UNAVAILABLE;
+		claude.fails = LlmException.Kind.REFUSED;
+		claude.billed = new BigDecimal("0.02");
+		var router = router();
+		assertThatThrownBy(() -> router.completeRecorded(text(Stage.FACTS))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).satisfiesExactly(
+						u -> {
+							assertThat(u.model()).isEqualTo("failed:gpu-default");
+							assertThat(u.costUsd()).isNull();
+						},
+						u -> {
+							assertThat(u.model()).isEqualTo("failed:claude-haiku-5-5");
+							assertThat(u.costUsd()).isEqualByComparingTo("0.02");
+							assertThat(u.provider()).isNull();
+						}));
+	}
+
+	@Test
+	void whenNothingWasCalledThereIsNoUsageRow() {
+		openAi.configured = false;
+		gpu.configured = false;
+		assertThatThrownBy(() -> router().completeRecorded(text(Stage.BRIEF))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).isEmpty());
+	}
+
+	@Test
+	void failedAttemptCostIsCountedOnceTowardTheBudget() {
+		var routing = new LlmRoutingProperties(null, Map.of("anthropic", new BigDecimal("1.00")), null);
+		var router = router(routing, Map.of());
+		claude.fails = LlmException.Kind.REFUSED;
+		claude.billed = new BigDecimal("0.60");
+		var result = router.complete(text(Stage.COPY));
+		// 호출부가 줄을 기록한 것처럼 ProviderSpend의 규칙(provider가 있는 줄만)으로 지출 합을 만든다
+		for (LlmUsage u : result.usages()) {
+			if (u.provider() != null && u.costUsd() != null) spent.merge(u.provider(), u.costUsd(), BigDecimal::add);
+		}
+		clock.now = clock.now.plus(Duration.ofMinutes(2));
+		claude.fails = null;
+		calls.clear();
+		// 두 번 셌다면 $1.20으로 한도를 넘어 Claude를 건너뛴다. 한 번만 세면 $0.60이라 그대로 Claude가 1순위
+		router.complete(text(Stage.COPY));
+		assertThat(calls).containsExactly("ANTHROPIC:anthropic-default");
+	}
+
 }

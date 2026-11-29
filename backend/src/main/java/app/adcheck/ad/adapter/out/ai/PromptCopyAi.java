@@ -19,6 +19,7 @@ import app.adcheck.ad.domain.check.Problem;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.write.CoverCandidate;
 import app.adcheck.ad.domain.write.Plan;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmCall;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmException;
@@ -202,8 +203,8 @@ public class PromptCopyAi implements CopyAi {
 
 	private LlmResult call(LlmCall c, List<LlmUsage> usages) {
 		LlmResult r;
-		try { r = llm.complete(c); } catch (LlmException e) { throw new AiFailure(e); }
-		usages.add(r.usage());
+		// 실패한 시도도 usages에 남는다 (reply가 AiFailure에 붙인다)
+		try { r = AiUsages.call(llm, c, usages); } catch (LlmException e) { throw new AiFailure(e); }
 		return r;
 	}
 }

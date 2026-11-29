@@ -1,5 +1,6 @@
 package app.adcheck.ad.application.photo;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,6 +15,7 @@ import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.photo.PhotoPlan;
 import app.adcheck.ad.domain.photo.PhotoRules;
 import app.adcheck.shared.domain.PhotoUse;
+import app.adcheck.shared.domain.ai.LlmUsage;
 /** 사진 고르기 흐름. 표지는 맨 앞 사진, 나머지 카드는 AI가 고르고, AI 실패 시 종류 규칙으로 계속한다. */
 public class PhotoPlanner {
 	public static final int MAX_PHOTOS = 15;
@@ -28,28 +30,33 @@ public class PhotoPlanner {
 	}
 
 	public PhotoPlan plan(CopyResult copy, List<Photo> photos, PhotoUse use, CreativeChoice choice) {
+		return plan(copy, photos, use, choice, new ArrayList<>());
+	}
+
+	/** @param usages AI 사진 고르기의 사용량 줄을 더할 곳. 고르기가 실패해 종류대로 넣어도 실패한 시도의 줄이 남는다 */
+	public PhotoPlan plan(CopyResult copy, List<Photo> photos, PhotoUse use, CreativeChoice choice, List<LlmUsage> usages) {
 		if (!copy.template().aiPicksPhotos()) return PhotoRules.inOrder(copy, assets(photos));
-		PhotoPlan plan = plan(copy, photos, choice);
+		PhotoPlan plan = plan(copy, photos, choice, usages);
 		// 혼합형은 한 사진을 한 번만 쓰므로 남은 사진을 더 채우지 않는다
 		return use == PhotoUse.ALL && !copy.template().requiresRolePhotos() ? PhotoRules.useAll(plan, copy, assets(photos), choice) : plan;
 	}
 
 	public PhotoPlan plan(CopyResult copy, List<Photo> photos) {
-		return plan(copy, photos, (CreativeChoice) null);
+		return plan(copy, photos, (CreativeChoice) null, new ArrayList<>());
 	}
 
 	/** AI가 고르고, 표지는 맨 앞 사진으로 고정한 뒤 틀의 규칙(혼합형: 한 번만·장면 카드는 장면 사진)으로 고친다 */
-	private PhotoPlan plan(CopyResult copy, List<Photo> photos, CreativeChoice choice) {
+	private PhotoPlan plan(CopyResult copy, List<Photo> photos, CreativeChoice choice, List<LlmUsage> usages) {
 		if (!copy.template().aiPicksPhotos()) return PhotoRules.inOrder(copy, assets(photos));
 		if (photos.isEmpty()) return PhotoPlan.none();
 		var all = assets(photos);
-		return PhotoRules.fitMixed(PhotoRules.withCover(pick(copy, photos, choice), copy, all, choice), copy, all);
+		return PhotoRules.fitMixed(PhotoRules.withCover(pick(copy, photos, choice, usages), copy, all, choice), copy, all);
 	}
 
-	private PhotoPlan pick(CopyResult copy, List<Photo> photos, CreativeChoice choice) {
+	private PhotoPlan pick(CopyResult copy, List<Photo> photos, CreativeChoice choice, List<LlmUsage> usages) {
 		List<Photo> sent = photos.subList(0, Math.min(MAX_PHOTOS, photos.size()));
 		try {
-			PhotoPlan plan = ai.pick(copy, sent, choice);
+			PhotoPlan plan = ai.pick(copy, sent, choice, usages);
 			if (plan != null) {
 				if (copy.subject() == null) return plan;
 				if (copy.subject().grouped()) return PhotoRules.balance(plan, copy, assets(photos), choice);

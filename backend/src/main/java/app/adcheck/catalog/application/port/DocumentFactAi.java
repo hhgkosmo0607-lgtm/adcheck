@@ -5,7 +5,10 @@ import java.util.List;
 import app.adcheck.catalog.domain.DocumentFacts;
 import app.adcheck.shared.domain.ai.LlmUsage;
 
-/** 문서의 쪽 묶음에서 사실 후보(문장·인용·위치)를 뽑는 AI. 후보를 믿을지는 DocumentFacts가 정한다. */
+/**
+ * 문서의 쪽 묶음에서 사실 후보(문장·인용·위치)를 뽑는 AI. 후보를 믿을지는 DocumentFacts가 정한다.
+ * usages는 이 호출의 사용량 줄 전부(예비로 넘기기 전에 실패한 시도 포함). 실패 예외는 UsageCarrying으로 실패한 시도의 줄을 지닌다.
+ */
 public interface DocumentFactAi {
 
 	/** 제품 하나에 올린 문서: 그 제품에 대한 사실만 뽑는다 */
@@ -18,9 +21,10 @@ public interface DocumentFactAi {
 	 */
 	Sorted sort(String brandName, List<String> products, String fileName, List<DocumentFacts.Page> pages);
 
-	record Extracted(List<DocumentFacts.Proposal> proposals, LlmUsage usage) {
+	record Extracted(List<DocumentFacts.Proposal> proposals, List<LlmUsage> usages) {
 		public Extracted {
 			proposals = List.copyOf(proposals);
+			usages = List.copyOf(usages);
 		}
 	}
 
@@ -28,9 +32,10 @@ public interface DocumentFactAi {
 	record Placed(String product, DocumentFacts.Proposal proposal) {
 	}
 
-	record Sorted(List<Placed> proposals, LlmUsage usage) {
+	record Sorted(List<Placed> proposals, List<LlmUsage> usages) {
 		public Sorted {
 			proposals = List.copyOf(proposals);
+			usages = List.copyOf(usages);
 		}
 	}
 }

@@ -1,5 +1,7 @@
 package app.adcheck.catalog.application.port;
 
+import java.util.List;
+
 import app.adcheck.shared.domain.ai.LlmUsage;
 
 /**
@@ -10,7 +12,13 @@ public interface ImageTextAi {
 
 	Read read(String fileName, String locator, byte[] image, String contentType);
 
-	/** @param text 이미지에서 읽은 글. 글자가 없으면 빈 글 */
-	record Read(String text, LlmUsage usage) {
+	/**
+	 * @param text   이미지에서 읽은 글. 글자가 없으면 빈 글
+	 * @param usages 이 호출의 사용량 줄 전부 (예비로 넘기기 전에 실패한 시도 포함). 실패 예외는 UsageCarrying으로 줄을 지닌다
+	 */
+	record Read(String text, List<LlmUsage> usages) {
+		public Read {
+			usages = List.copyOf(usages);
+		}
 	}
 }

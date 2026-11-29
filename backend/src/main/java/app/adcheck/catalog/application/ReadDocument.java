@@ -28,6 +28,7 @@ import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.ai.LlmUsage;
+import app.adcheck.shared.domain.ai.UsageCarrying;
 import app.adcheck.shared.domain.number.KoreanNumbers;
 
 /**
@@ -102,6 +103,7 @@ public class ReadDocument {
 			try {
 				extracted = ai.extract(product.name(), document.name(), chunk);
 			} catch (RuntimeException e) {
+				usages.addAll(UsageCarrying.of(e)); // 실패한 시도도 남긴다 (요금이 나갔을 수 있다)
 				// 첫 묶음부터 실패하면 작업 대기열이 다시 시도한다. 뒤 묶음의 실패는 앞에서 받은 것까지만 쓰고 끝낸다
 				if (pagesSent == 0 || !(e instanceof RetryableFailure)) {
 					usage.record(user, null, null, product.id(), usages, Outcome.FAILED);
@@ -109,7 +111,7 @@ public class ReadDocument {
 				}
 				break;
 			}
-			usages.add(extracted.usage());
+			usages.addAll(extracted.usages());
 			pagesSent += chunk.size();
 			for (var proposal : extracted.proposals()) {
 				var judged = rules.judge(proposal, pageText, seen);
@@ -156,13 +158,14 @@ public class ReadDocument {
 			try {
 				sorted = ai.sort(brand.name(), names, document.name(), chunk);
 			} catch (RuntimeException e) {
+				usages.addAll(UsageCarrying.of(e)); // 실패한 시도도 남긴다 (요금이 나갔을 수 있다)
 				if (pagesSent == 0 || !(e instanceof RetryableFailure)) {
 					usage.record(user, null, null, null, usages, Outcome.FAILED);
 					throw e;
 				}
 				break;
 			}
-			usages.add(sorted.usage());
+			usages.addAll(sorted.usages());
 			pagesSent += chunk.size();
 			for (var placed : sorted.proposals()) {
 				String key = place(placed.product(), existing, target, newNames);
@@ -261,13 +264,14 @@ public class ReadDocument {
 			try {
 				read = images.read(document.name(), scan.locator(), scan.image(), scan.contentType());
 			} catch (RuntimeException e) {
+				usages.addAll(UsageCarrying.of(e)); // 실패한 시도도 남긴다 (요금이 나갔을 수 있다)
 				if (pages.isEmpty() || !(e instanceof RetryableFailure)) {
 					usage.record(user, null, null, productId, usages, Outcome.FAILED);
 					throw e;
 				}
 				break;
 			}
-			usages.add(read.usage());
+			usages.addAll(read.usages());
 			if (read.text() != null && !read.text().isBlank()) {
 				pages.add(new DocumentFacts.Page(scan.locator(), read.text().strip()));
 				fromImages.add(scan.locator());

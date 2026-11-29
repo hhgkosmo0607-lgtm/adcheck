@@ -24,6 +24,7 @@ import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.ai.LlmUsage;
+import app.adcheck.shared.domain.ai.UsageCarrying;
 
 /**
  * 글 한 편 만들기: 쓰기 → 사실 잠금 → 규칙 검수 → 걸린 블록 한 번 다시 쓰기 → 필수 고지 붙이기 → AI 의미 검수 → (상세페이지) 그리기 → 저장.
@@ -56,6 +57,8 @@ public class MakePage {
 			usage.record(user, null, null, page.productId(), usages, Outcome.SUCCEEDED);
 			return done;
 		} catch (RuntimeException e) {
+			// 쓰기·다시 쓰기 호출이 실패했으면 그 시도의 줄도 남긴다 (요금이 나갔을 수 있다)
+			usages.addAll(UsageCarrying.of(e));
 			usage.record(user, null, null, page.productId(), usages, Outcome.FAILED);
 			throw e;
 		}
@@ -76,7 +79,7 @@ public class MakePage {
 
 		stage(user, page, PageStage.WRITE, progress);
 		var written = ai.write(page.kind(), ctx, page.options());
-		usages.add(written.usage());
+		usages.addAll(written.usages());
 
 		stage(user, page, PageStage.LOCK, progress);
 		PageDraft draft = PageAssembly.arrange(page.kind(), written.draft(), materials.product(), page.options().includePrice(),
@@ -87,7 +90,7 @@ public class MakePage {
 		if (!onBlocks.isEmpty()) {
 			// 걸린 블록만 한 번 다시 쓰게 한다. 다시 쓴 글도 사실 잠금을 거친다
 			var repaired = ai.repair(ctx, draft, onBlocks);
-			usages.add(repaired.usage());
+			usages.addAll(repaired.usages());
 			for (var fix : repaired.fixes()) {
 				boolean wasFailing = onBlocks.stream().anyMatch(f -> f.sectionIndex() == fix.sectionIndex() && f.blockIndex() == fix.blockIndex());
 				if (wasFailing && draft.block(fix.sectionIndex(), fix.blockIndex()).isPresent())
@@ -129,12 +132,13 @@ public class MakePage {
 		if (draft.sections().isEmpty()) return List.of();
 		try {
 			var reviewed = ai.review(ctx, draft);
-			usages.add(reviewed.usage());
+			usages.addAll(reviewed.usages());
 			var out = new ArrayList<Finding>();
 			for (var remark : reviewed.remarks()) PageRules.meaning(draft, remark.sentence(), remark.problem()).ifPresent(out::add);
 			return out;
 		} catch (RuntimeException e) {
-			if (!(e instanceof RetryableFailure)) throw e;
+			if (!(e instanceof RetryableFailure)) throw e; // 사용량 줄은 make가 실패로 남긴다
+			usages.addAll(UsageCarrying.of(e));
 			return List.of(PageRules.reviewSkipped());
 		}
 	}

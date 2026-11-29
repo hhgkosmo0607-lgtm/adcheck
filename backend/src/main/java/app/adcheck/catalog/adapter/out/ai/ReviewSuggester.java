@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 import app.adcheck.catalog.application.port.ReviewSuggesterAi;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmJson;
 import app.adcheck.shared.domain.ai.LlmUsage;
@@ -22,8 +23,7 @@ public class ReviewSuggester implements ReviewSuggesterAi {
     public Suggested suggest(String page) {
         var usages = new ArrayList<LlmUsage>();
         try {
-            var reply = llm.complete(prompts.reviews(page));
-            usages.add(reply.usage());
+            var reply = AiUsages.call(llm, prompts.reviews(page), usages);
             var dto = LlmJson.parse(mapper, reply.text(), Dto.class);
             return new Suggested(dto.quotes() == null ? List.of() : dto.quotes(), List.copyOf(usages));
         } catch (RuntimeException e) { throw new Failed(e, usages); }

@@ -10,7 +10,11 @@ import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.PageOptions;
 import app.adcheck.shared.domain.ai.LlmUsage;
 
-/** 글을 쓰고, 걸린 블록을 다시 쓰고, 뜻이 사실과 같은지 보는 AI. */
+/**
+ * 글을 쓰고, 걸린 블록을 다시 쓰고, 뜻이 사실과 같은지 보는 AI.
+ * 결과의 usages는 이 호출의 사용량 줄 전부다 (예비로 넘기기 전에 실패한 시도 포함).
+ * 실패하면 던지는 예외가 UsageCarrying으로 실패한 시도의 줄을 지닌다.
+ */
 public interface PageWriterAi {
 
 	Written write(PageKind kind, AdContext context, PageOptions options);
@@ -21,16 +25,20 @@ public interface PageWriterAi {
 	/** 숫자 없이 뜻이 사실과 다른 문장을 찾는다 */
 	Reviewed review(AdContext context, PageDraft draft);
 
-	record Written(PageDraft draft, LlmUsage usage) {
+	record Written(PageDraft draft, List<LlmUsage> usages) {
+		public Written {
+			usages = List.copyOf(usages);
+		}
 	}
 
 	/** 다시 쓴 블록 하나 */
 	record Fix(int sectionIndex, int blockIndex, Block block) {
 	}
 
-	record Repaired(List<Fix> fixes, LlmUsage usage) {
+	record Repaired(List<Fix> fixes, List<LlmUsage> usages) {
 		public Repaired {
 			fixes = List.copyOf(fixes);
+			usages = List.copyOf(usages);
 		}
 	}
 
@@ -38,9 +46,10 @@ public interface PageWriterAi {
 	record Remark(String sentence, String problem) {
 	}
 
-	record Reviewed(List<Remark> remarks, LlmUsage usage) {
+	record Reviewed(List<Remark> remarks, List<LlmUsage> usages) {
 		public Reviewed {
 			remarks = List.copyOf(remarks);
+			usages = List.copyOf(usages);
 		}
 	}
 }

@@ -43,6 +43,7 @@ import app.adcheck.shared.domain.ai.AiUsageEntry;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
+import app.adcheck.shared.domain.ai.UsageCarrying;
 import app.adcheck.support.Samples;
 
 /** 제작 흐름을 가짜 포트로 본다: 잠금 → 걸린 블록 한 번 다시 쓰기 → 그래도 걸리면 빼기 → 의미 검수 → 그리기. */
@@ -68,18 +69,22 @@ class MakePageTest {
 		List<Fix> fixes = List.of();
 		List<Remark> remarks = List.of();
 		RuntimeException reviewFailure;
+		RuntimeException writeFailure;
 		final List<List<Finding>> repairCalls = new ArrayList<>();
 
-		public Written write(PageKind kind, AdContext context, PageOptions options) { return new Written(written, USAGE); }
+		public Written write(PageKind kind, AdContext context, PageOptions options) {
+			if (writeFailure != null) throw writeFailure;
+			return new Written(written, List.of(USAGE));
+		}
 
 		public Repaired repair(AdContext context, PageDraft draft, List<Finding> failed) {
 			repairCalls.add(failed);
-			return new Repaired(fixes, USAGE);
+			return new Repaired(fixes, List.of(USAGE));
 		}
 
 		public Reviewed review(AdContext context, PageDraft draft) {
 			if (reviewFailure != null) throw reviewFailure;
-			return new Reviewed(remarks, USAGE);
+			return new Reviewed(remarks, List.of(USAGE));
 		}
 	}
 
@@ -87,6 +92,15 @@ class MakePageTest {
 		public boolean temporary() { return true; }
 		public String failureMessage() { return "AI가 붐빕니다"; }
 	}
+
+	/** 실패한 시도의 사용량 줄을 지닌 실패 (LlmException처럼) */
+	static class BilledFailure extends Busy implements UsageCarrying {
+		final List<LlmUsage> rows;
+		BilledFailure(List<LlmUsage> rows) { this.rows = rows; }
+		public List<LlmUsage> usages() { return rows; }
+	}
+
+	static final LlmUsage FAILED_ROW = new LlmUsage(Stage.COPY, "failed:first", 0, 0, new BigDecimal("0.02"), 1);
 
 	/** 기록한 사용량 묶음 */
 	static class Usages implements AiUsageStore {
@@ -228,5 +242,20 @@ class MakePageTest {
 		assertThat(store.pages.get(second.id()).error()).isEqualTo("제작 중 오류가 났습니다");
 		// 그 사이 지워진 글은 조용히 넘어간다
 		assertThat(make.make(USER, UUID.randomUUID(), stages::add)).isNull();
+	}
+	@Test
+	void failedAttemptsAreRecordedWhenWritingFailsAndWhenReviewIsSkipped() {
+		ai.writeFailure = new BilledFailure(List.of(FAILED_ROW, FAILED_ROW));
+		assertThatThrownBy(() -> make.make(USER, request(PageKind.BLOG).id(), stages::add)).isInstanceOf(BilledFailure.class);
+		assertThat(usages.outcomes).containsExactly(Outcome.FAILED);
+		assertThat(usages.calls).containsExactly(2);
+
+		ai.writeFailure = null;
+		ai.written = new PageDraft("온기로 텀블러", List.of(body(text("출근길에 챙겨 보세요."))));
+		ai.reviewFailure = new BilledFailure(List.of(FAILED_ROW));
+		make.make(USER, request(PageKind.BLOG).id(), stages::add);
+		// 쓰기 한 줄 + 건너뛴 검수의 실패한 시도 한 줄
+		assertThat(usages.outcomes).containsExactly(Outcome.FAILED, Outcome.SUCCEEDED);
+		assertThat(usages.calls).containsExactly(2, 2);
 	}
 }

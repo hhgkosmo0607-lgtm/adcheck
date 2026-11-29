@@ -9,9 +9,9 @@
 | `PromptCopyAi.java` | CopyAi 구현. AI 호출·JSON 해석, 전체 응답에서 요청한 카드 선택·문자열 카드 번호 해석, 깨진 기획을 빈 값으로, 깨진 표지 후보만 제외. 값·사용량은 AiReply로, 실패 사용량은 AiFailure로 전달 |
 | `BriefNormalizer.java` | BriefReaderAi 구현. 요청 문장 → 브리프 항목, 실패 시 빈 값으로 되묻기 |
 | `PromptPhotoPicker.java` | PhotoPickerAi 구현. 사진 자리가 없는 카드(`CardSpec.textOnly`)에는 고른 사진을 넣지 않는다. 사진을 줄여 AI에 보내고 선택 답 해석·없는 사진·중복·제외·제품 소유 검사. 표지를 맨 앞 사진으로 정하는 구성이면 표지 칸을 "정해짐"으로 알리고, 혼합형이면 한 사진 한 번·생활 장면 카드는 사용 장면 사진만이라고 안내한다 |
-| `CardDesigner.java` | DesignerAi 구현. 카드 HTML·CSS 만들기·고치기, 사진과 채울 자리 전달, 읽기 실패 시 null. 호출이 실패해도 사용량 한 줄(토큰 0, 청구 금액)을 남긴다 |
+| `CardDesigner.java` | DesignerAi 구현. 카드 HTML·CSS 만들기·고치기, 사진과 채울 자리 전달, 읽기 실패 시 null. 호출이 실패해도 실패한 시도의 사용량 줄(토큰 0, 청구 금액)을 남긴다 |
 
-AI 호출·JSON 해석은 여기서만 한다. 지시문은 바꾸지 않는다. CopyEngineTest·PhotoPlannerTest·CardDesignerTest로 기존 응답·흐름을 확인한다. 브리프 연결은 RequestToPreviewFlowTest로 확인한다.
+AI 호출·JSON 해석은 여기서만 한다. 호출은 `AiUsages.call`로 해서 실패한 시도(예비로 넘기기 전 포함)의 사용량 줄도 모은다. 지시문은 바꾸지 않는다. CopyEngineTest·PhotoPlannerTest·CardDesignerTest로 기존 응답·흐름을 확인한다. 브리프 연결은 RequestToPreviewFlowTest로 확인한다.
 
 `PromptAssemblerTest`는 한 제품·여러 제품·주제·화장품의 모든 단계 호출을 `src/test/resources/prompts-golden/`의 분리 전 기준 파일과 비교한다. system·user의 공백과 줄바꿈, 단계·JSON 여부·온도·이미지까지 확인한다. 기준 파일은 분리 후 고치지 않는다.
 

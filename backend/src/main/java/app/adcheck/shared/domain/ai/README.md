@@ -7,6 +7,7 @@
 | `AiCaller.java` | AI 호출자의 ScopedValue. HTTP·작업·사진 스레드의 좁은 범위에 사용자만 넣고 키는 넣지 않음 |
 | `Stage.java` | BRIEF·PLAN·COPY·REVIEW·PHOTO·PHOTO_KIND·FACTS·REVIEWS·SPECS·DESIGN 호출 단계와 MATERIALS 기록 단계 |
 | `LlmUsage.java` | 호출별 단계·모델·입력 토큰·출력 토큰·달러 비용·걸린 시간 |
+| `UsageCarrying.java` | 사용량 줄을 지닌 실패 (AI 호출 실패). `UsageCarrying.of(예외)`로 원인까지 찾아 꺼내 실패 기록에 더한다 |
 
 ## 규칙·테스트
 

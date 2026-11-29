@@ -1,13 +1,19 @@
 package app.adcheck.platform.ai;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
+import app.adcheck.shared.domain.ai.UsageCarrying;
 
-/** AI 호출 실패. kind로 처리 방법을 나눈다 (사용자 키의 인증·잔액 문제는 서비스 기본 AI로 전환). */
-public class LlmException extends RuntimeException implements RetryableFailure {
+/**
+ * AI 호출 실패. kind로 처리 방법을 나눈다 (사용자 키의 인증·잔액 문제는 서비스 기본 AI로 전환).
+ * 실패한 시도의 사용량 줄(usages)을 지닌다: 라우터가 시도마다 채우고, 라우터를 거치지 않은 실패는
+ * {@link LlmClient#completeRecorded}가 한 줄로 채운다. 받은 쪽은 실패를 기록할 때 이 줄들을 남긴다.
+ */
+public class LlmException extends RuntimeException implements RetryableFailure, UsageCarrying {
 
 	public enum Kind {
 		AUTH, INSUFFICIENT_CREDIT, RATE_LIMIT, UNAVAILABLE, BAD_RESPONSE,
@@ -17,6 +23,8 @@ public class LlmException extends RuntimeException implements RetryableFailure {
 
 	private final Kind kind;
 	private final BigDecimal billed;
+	/** 실패한 시도들의 사용량 줄. null이면 아직 모름 (completeRecorded가 한 줄로 채운다) */
+	private volatile List<LlmUsage> usages;
 
 	public LlmException(Kind kind, String message) {
 		this(kind, message, null);
@@ -41,11 +49,35 @@ public class LlmException extends RuntimeException implements RetryableFailure {
 
 	/**
 	 * 실패한 호출의 사용량 줄: 토큰 0, 비용은 청구 금액(없으면 null).
-	 * 어느 제공자에서 실패했는지 모르므로 provider는 null이다. 그래서 지출 한도 합(provider별)에는 들지 않고,
-	 * 그 비용은 라우터가 따로 센다 (두 번 세지 않는다).
+	 * provider는 늘 null이다. 그래서 지출 한도 합(ProviderSpend, provider별)에는 들지 않고,
+	 * 그 비용은 라우터가 따로 센다 (ProviderBudget.unrecorded, 두 번 세지 않는다).
 	 */
 	public LlmUsage usage(Stage stage, long durationMs) {
-		return new LlmUsage(stage, FAILED_MODEL, 0, 0, billed, durationMs);
+		return usage(stage, null, durationMs);
+	}
+
+	/** @param model 실패한 모델 (라우터가 안다). 모델 칸에 "failed:모델"로 남는다. 모르면 null */
+	public LlmUsage usage(Stage stage, String model, long durationMs) {
+		return new LlmUsage(stage, model == null ? FAILED_MODEL : FAILED_MODEL + ":" + model, 0, 0, billed, durationMs);
+	}
+
+	/** 실패한 시도들의 사용량 줄 (시도 순서). 시도하지 않았거나 아직 모르면 빈 목록 */
+	@Override
+	public List<LlmUsage> usages() {
+		var u = usages;
+		return u == null ? List.of() : u;
+	}
+
+	/** 라우터가 이 호출에서 실패한 시도들을 적는다 (부를 곳이 없어 시도하지 않았으면 빈 목록) */
+	public LlmException withUsages(List<LlmUsage> attempts) {
+		this.usages = List.copyOf(attempts);
+		return this;
+	}
+
+	/** 사용량 줄이 아직 없으면 이 호출 한 번의 줄로 채운다 */
+	LlmException recorded(Stage stage, long durationMs) {
+		if (usages == null) usages = List.of(usage(stage, durationMs));
+		return this;
 	}
 
 	@Override

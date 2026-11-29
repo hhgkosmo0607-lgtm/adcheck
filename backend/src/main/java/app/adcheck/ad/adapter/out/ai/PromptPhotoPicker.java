@@ -23,12 +23,14 @@ import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.look.CreativeChoice;
 import app.adcheck.ad.domain.photo.PhotoPlan;
 import app.adcheck.ad.domain.photo.PhotoRules;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmCall;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmImage;
 import app.adcheck.platform.ai.LlmJson;
 import app.adcheck.platform.ai.LlmResult;
 import app.adcheck.platform.image.ImageShrink;
+import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
 
 /** 사진 지시문·이미지 전송과 답 해석. */
@@ -59,7 +61,13 @@ public class PromptPhotoPicker implements PhotoPickerAi {
 
 	@Override
 	public PhotoPlan pick(CopyResult copy, List<Photo> photos, CreativeChoice choice) {
-		return parse(llm.complete(call(copy, photos, choice)), copy, photos, choice);
+		return pick(copy, photos, choice, new ArrayList<>());
+	}
+
+	/** 답을 읽지 못해도(null·오류) 호출의 사용량 줄은 usages에 남는다. 실패한 시도도 함께 */
+	@Override
+	public PhotoPlan pick(CopyResult copy, List<Photo> photos, CreativeChoice choice, List<LlmUsage> usages) {
+		return parse(AiUsages.call(llm, call(copy, photos, choice), usages), copy, photos, choice);
 	}
 	private LlmCall call(CopyResult copy, List<Photo> photos, CreativeChoice choice) {
 		var u = new StringBuilder();

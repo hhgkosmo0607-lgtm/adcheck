@@ -93,6 +93,17 @@ class CardDesignerTest {
 	}
 
 	@Test
+	void failedFirstAttemptBeforeTheFallbackAnswerIsRecordedToo() {
+		LlmClient fallback = call -> new app.adcheck.platform.ai.LlmResult("답이 JSON이 아님",
+				new LlmUsage(call.stage(), "backup", 10, 5, new BigDecimal("0.001"), 7),
+				List.of(new LlmUsage(call.stage(), "failed:first", 0, 0, new BigDecimal("0.02"), 3)));
+		List<LlmUsage> usages = new ArrayList<>();
+		assertThat(new CardDesigner(fallback, new PromptAssembler(), mapper)
+				.design(Samples.brief(TemplateType.PRODUCT_INTRO), Samples.ctx(), input(), usages)).isNull();
+		assertThat(usages).extracting(LlmUsage::model).containsExactly("failed:first", "backup");
+	}
+
+	@Test
 	void unparseableAnswerIsRecordedOnce() {
 		var llm = new ScriptedLlmClient().on(Stage.DESIGN, "답이 JSON이 아님");
 		List<LlmUsage> usages = new ArrayList<>();

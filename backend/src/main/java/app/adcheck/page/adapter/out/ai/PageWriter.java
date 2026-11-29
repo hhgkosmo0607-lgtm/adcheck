@@ -21,6 +21,7 @@ import app.adcheck.platform.ai.LlmJson;
 
 /**
  * PageWriterAi 구현. AI 답(JSON)을 글 값으로 옮기기만 한다.
+ * 호출이 실패하면 LlmException이 실패한 시도의 사용량 줄을 지닌 채 올라간다 (completeRecorded). 답을 읽지 못한 실패는 그 줄이 없다.
  * 답을 믿을지는 여기서 정하지 않는다: 사실 잠금과 규칙 검수가 application·domain에서 걸러 낸다.
  */
 @Component
@@ -59,7 +60,7 @@ public class PageWriter implements PageWriterAi {
 
 	@Override
 	public Written write(PageKind kind, AdContext context, PageOptions options) {
-		var res = llm.complete(prompts.write(kind, context, options));
+		var res = llm.completeRecorded(prompts.write(kind, context, options));
 		WriteDto dto = LlmJson.parse(mapper, res.text(), WriteDto.class);
 		var sections = new ArrayList<Section>();
 		for (SectionDto s : orEmpty(dto.sections())) {
@@ -68,12 +69,12 @@ public class PageWriter implements PageWriterAi {
 					.map(b -> new Block(BlockType.read(b.type()), b.text(), b.factIds())).toList();
 			sections.add(new Section(SectionKind.read(s.kind(), kind), s.heading(), null, blocks));
 		}
-		return new Written(new PageDraft(dto.title(), sections), res.usage());
+		return new Written(new PageDraft(dto.title(), sections), res.usages());
 	}
 
 	@Override
 	public Repaired repair(AdContext context, PageDraft draft, List<Finding> failed) {
-		var res = llm.complete(prompts.repair(context, draft, failed));
+		var res = llm.completeRecorded(prompts.repair(context, draft, failed));
 		RepairDto dto = LlmJson.parse(mapper, res.text(), RepairDto.class);
 		var fixes = new ArrayList<Fix>();
 		for (FixDto f : orEmpty(dto.blocks())) {
@@ -82,15 +83,15 @@ public class PageWriter implements PageWriterAi {
 			draft.block(f.sectionIndex(), f.blockIndex()).ifPresent(old -> fixes.add(new Fix(f.sectionIndex(), f.blockIndex(),
 					new Block(old.type(), f.text(), f.factIds()))));
 		}
-		return new Repaired(fixes, res.usage());
+		return new Repaired(fixes, res.usages());
 	}
 
 	@Override
 	public Reviewed review(AdContext context, PageDraft draft) {
-		var res = llm.complete(prompts.review(context, draft));
+		var res = llm.completeRecorded(prompts.review(context, draft));
 		ReviewDto dto = LlmJson.parse(mapper, res.text(), ReviewDto.class);
 		return new Reviewed(orEmpty(dto.findings()).stream().filter(r -> r != null).map(r -> new Remark(r.sentence(), r.problem())).toList(),
-				res.usage());
+				res.usages());
 	}
 
 	private static <T> List<T> orEmpty(List<T> list) {

@@ -150,6 +150,29 @@ class PhotoPlannerTest {
 	}
 
 
+	@Test
+	void failedPickStillLeavesItsUsageRowsWhenFallingBackToKinds() {
+		app.adcheck.platform.ai.LlmClient refusing = call -> {
+			throw new app.adcheck.platform.ai.LlmException(app.adcheck.platform.ai.LlmException.Kind.REFUSED, "거절",
+					new java.math.BigDecimal("0.01")).withUsages(List.of(
+							new app.adcheck.shared.domain.ai.LlmUsage(Stage.PHOTO, "failed:a", 0, 0, null, 5),
+							new app.adcheck.shared.domain.ai.LlmUsage(Stage.PHOTO, "failed:b", 0, 0, new java.math.BigDecimal("0.01"), 5)));
+		};
+		var usages = new java.util.ArrayList<app.adcheck.shared.domain.ai.LlmUsage>();
+		var plan = new PhotoPlanner(new app.adcheck.ad.adapter.out.ai.PromptPhotoPicker(refusing, new PromptAssembler(), mapper))
+				.plan(Samples.productIntro(), photos, app.adcheck.shared.domain.PhotoUse.AUTO, null, usages);
+		assertThat(plan.byAi()).isFalse();
+		assertThat(usages).extracting(app.adcheck.shared.domain.ai.LlmUsage::model).containsExactly("failed:a", "failed:b");
+	}
+
+	@Test
+	void unusableAnswerIsStillRecorded() {
+		var llm = new ScriptedLlmClient().on(Stage.PHOTO, "{}");
+		var usages = new java.util.ArrayList<app.adcheck.shared.domain.ai.LlmUsage>();
+		assertThat(planner(llm).plan(Samples.productIntro(), photos, app.adcheck.shared.domain.PhotoUse.AUTO, null, usages).byAi()).isFalse();
+		assertThat(usages).singleElement().extracting(app.adcheck.shared.domain.ai.LlmUsage::stage).isEqualTo(Stage.PHOTO);
+	}
+
 	private PhotoPlanner planner(ScriptedLlmClient llm) {
 		return new PhotoPlanner(new app.adcheck.ad.adapter.out.ai.PromptPhotoPicker(llm, new PromptAssembler(), mapper));
 	}

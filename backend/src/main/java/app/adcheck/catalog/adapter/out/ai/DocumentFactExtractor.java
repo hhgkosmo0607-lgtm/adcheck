@@ -69,20 +69,20 @@ public class DocumentFactExtractor implements DocumentFactAi, ImageTextAi {
 
 	@Override
 	public Extracted extract(String productName, String fileName, List<DocumentFacts.Page> pages) {
-		var res = llm.complete(call(productName, fileName, pages));
+		var res = llm.completeRecorded(call(productName, fileName, pages));
 		Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
 		var proposals = (dto.facts() == null ? List.<Item>of() : dto.facts()).stream().filter(Objects::nonNull)
 				.map(i -> new DocumentFacts.Proposal(i.statement(), i.quote(), i.locator())).toList();
-		return new Extracted(proposals, res.usage());
+		return new Extracted(proposals, res.usages());
 	}
 
 	@Override
 	public Sorted sort(String brandName, List<String> products, String fileName, List<DocumentFacts.Page> pages) {
-		var res = llm.complete(sortCall(brandName, products, fileName, pages));
+		var res = llm.completeRecorded(sortCall(brandName, products, fileName, pages));
 		Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
 		var placed = (dto.facts() == null ? List.<Item>of() : dto.facts()).stream().filter(Objects::nonNull)
 				.map(i -> new Placed(i.product(), new DocumentFacts.Proposal(i.statement(), i.quote(), i.locator()))).toList();
-		return new Sorted(placed, res.usage());
+		return new Sorted(placed, res.usages());
 	}
 
 	LlmCall sortCall(String brandName, List<String> products, String fileName, List<DocumentFacts.Page> pages) {
@@ -94,9 +94,9 @@ public class DocumentFactExtractor implements DocumentFactAi, ImageTextAi {
 
 	@Override
 	public Read read(String fileName, String locator, byte[] image, String contentType) {
-		var res = llm.complete(transcribeCall(fileName, locator, image, contentType));
+		var res = llm.completeRecorded(transcribeCall(fileName, locator, image, contentType));
 		TextDto dto = LlmJson.parse(mapper, res.text(), TextDto.class);
-		return new Read(dto.text() == null ? "" : dto.text(), res.usage());
+		return new Read(dto.text() == null ? "" : dto.text(), res.usages());
 	}
 
 	LlmCall transcribeCall(String fileName, String locator, byte[] image, String contentType) {

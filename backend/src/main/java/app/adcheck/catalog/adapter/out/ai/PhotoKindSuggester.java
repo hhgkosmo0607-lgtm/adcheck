@@ -13,6 +13,7 @@ import app.adcheck.shared.domain.PhotoFocus;
 
 import app.adcheck.catalog.application.port.PhotoKindAi;
 import app.adcheck.catalog.domain.Asset;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.image.ImageShrink;
 import app.adcheck.shared.domain.ai.LlmUsage;
@@ -34,8 +35,7 @@ public class PhotoKindSuggester implements PhotoKindAi {
 	public Judged judge(byte[] bytes, String contentType) {
 		var usages = new ArrayList<LlmUsage>();
 		try {
-			var reply = llm.complete(prompts.photoKind(ImageShrink.shrink(bytes, contentType)));
-			usages.add(reply.usage());
+			var reply = AiUsages.call(llm, prompts.photoKind(ImageShrink.shrink(bytes, contentType)), usages);
 			return parseReply(reply.text(), List.copyOf(usages));
 		} catch (RuntimeException e) {
 			throw new Failed(e, usages);

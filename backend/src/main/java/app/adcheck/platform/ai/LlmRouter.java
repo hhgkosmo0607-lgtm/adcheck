@@ -26,6 +26,7 @@ import app.adcheck.platform.config.GpuProperties;
 import app.adcheck.platform.config.LlmProperties;
 import app.adcheck.platform.config.LlmRoutingProperties;
 import app.adcheck.platform.config.OpenAiProperties;
+import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
 
 /**
@@ -39,6 +40,9 @@ import app.adcheck.shared.domain.ai.Stage;
  * <li>설정 안 된 제공자, 사진이 있는데 이미지를 못 받는 제공자는 부르지 않고 건너뛴다</li>
  * <li>부른 곳이 실패하면 다음 제공자로 한 번 넘긴다. 한도(15분)·장애(2분)에 걸린 제공자는 그동안 뒤로 미룬다</li>
  * </ol>
+ * 실패한 시도는 사용량 줄(토큰 0, 청구 금액, 모델 "failed:모델", provider 없음)로 남긴다: 예비가 답하면 LlmResult.failed에,
+ * 끝내 실패하면 LlmException.usages에 담는다. 그 청구 금액은 ProviderBudget.unrecorded가 지출 한도에 세므로,
+ * 줄의 provider를 비워 ProviderSpend 합에 다시 들지 않게 한다.
  */
 @Component
 @ConditionalOnProperty(name = "adcheck.llm.provider", havingValue = "routed")
@@ -110,27 +114,33 @@ public class LlmRouter implements LlmClient {
 			}
 		}
 		if (usable.isEmpty()) {
+			// 아무 곳도 부르지 않았으므로 사용량 줄도 없다
 			throw new LlmException(budgetStop ? LlmException.Kind.INSUFFICIENT_CREDIT : LlmException.Kind.AUTH,
-					"부를 수 있는 AI 제공자가 없습니다 (단계 " + call.stage() + ")");
+					"부를 수 있는 AI 제공자가 없습니다 (단계 " + call.stage() + ")").withUsages(List.of());
 		}
 		Instant now = clock.instant();
 		var ready = usable.stream().filter(t -> !restUntil.getOrDefault(t.provider(), now).isAfter(now)).toList();
 		var order = ready.isEmpty() ? usable : ready;
 		LlmException last = null;
+		var failed = new ArrayList<LlmUsage>();
 		for (Target target : order.subList(0, Math.min(MAX_ATTEMPTS, order.size()))) {
 			RoutedProvider provider = providers.get(target.provider());
 			String model = target.model() != null ? target.model() : provider.defaultModel();
+			long started = System.nanoTime();
 			try {
-				return provider.complete(call, model);
+				LlmResult result = provider.complete(call, model);
+				return failed.isEmpty() ? result : new LlmResult(result.text(), result.usage(), failed);
 			} catch (LlmException e) {
 				last = e;
+				// 실패한 시도도 사용량 줄로 남긴다. 줄의 provider는 비우고(지출 합에 들지 않음) 청구 금액은 여기서 한도에 센다
+				failed.add(e.usage(call.stage(), model, (System.nanoTime() - started) / 1_000_000));
 				budget.unrecorded(target.provider(), e.billed());
 				rest(target.provider(), e.kind());
 				log.warn("AI 경로 stage={} {} model={} 실패({}: {}), 다음 제공자로", call.stage(), target.provider().label(), model,
 						e.kind(), e.getMessage());
 			}
 		}
-		throw last;
+		throw last.withUsages(failed);
 	}
 
 	/** 이 호출에서 부를 순서 (같은 제공자는 한 번만) */

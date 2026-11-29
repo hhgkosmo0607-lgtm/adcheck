@@ -13,6 +13,7 @@ import app.adcheck.ad.domain.Goal;
 import app.adcheck.ad.domain.TemplateType;
 import app.adcheck.ad.domain.brief.BriefExtraction;
 import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmException;
 import app.adcheck.platform.ai.LlmJson;
@@ -42,8 +43,7 @@ public class BriefNormalizer implements BriefReaderAi {
 	public Read extract(String rawText, AdContext ctx) {
 		var usages = new ArrayList<LlmUsage>();
 		try {
-			var res = llm.complete(prompts.brief(rawText, ctx));
-			usages.add(res.usage());
+			var res = AiUsages.call(llm, prompts.brief(rawText, ctx), usages);
 			Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
 			return new Read(new BriefExtraction(
 					parseEnum(Goal.class, dto.goal()),

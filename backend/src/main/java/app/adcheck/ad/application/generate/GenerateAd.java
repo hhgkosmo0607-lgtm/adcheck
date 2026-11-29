@@ -103,8 +103,9 @@ public class GenerateAd {
 			// 사진 고르기: AI가 올린 사진을 보고 카드마다 어울리는 사진을 고른다
 			progress.accept(JobStage.PHOTO);
 			List<PhotoPlanner.Photo> photos = images.photos(ctx, brief.template().aiPicksPhotos());
-			PhotoPlan photoPlan = photoPlanner.plan(result.copy(), photos, brief.look().photoUseOrDefault(), brief.look().creativeChoice());
-			if (photoPlan.usage() != null) usages.add(photoPlan.usage());
+			// 사용량 줄은 고르기가 실패해 종류대로 넣은 경우에도 usages에 남는다
+			PhotoPlan photoPlan = photoPlanner.plan(result.copy(), photos, brief.look().photoUseOrDefault(), brief.look().creativeChoice(),
+					usages);
 			// 누끼는 제품 사진만 (앱·서비스 광고의 사진은 화면 캡처라 배경을 지우지 않는다)
 			CardImages.CardPhotos cardPhotos = images.forCards(user, photoPlan, ctx, brief.usesCutout());
 
