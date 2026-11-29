@@ -20,4 +20,5 @@ export const pageRepository: PageRepository = {
   retry: (params) => unwrap(loose.POST("/api/pages/{id}/retry", { params: { path: params } })),
   export: ({ id, format }) => unwrap(loose.GET("/api/pages/{id}/export", { params: { path: { id }, query: { format } } })),
   remove: (params) => unwrap(loose.DELETE("/api/pages/{id}", { params: { path: params } })),
+  categories: () => unwrap(loose.GET("/api/pages/categories")),
 };

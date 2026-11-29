@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { blockFindings, blockKey, blockLook, blockSeverity, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, ruleLabel, sectionLabel, severityLabel, showsImages, specRow } from "@/domain/page/page";
+import { showsImages } from "@/domain/page/page";
+import { blockKey, blockLook, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, sectionLabel, specRow } from "@/domain/page/sections";
+import { blockFindings, blockSeverity, ruleLabel, severityLabel } from "@/domain/page/review";
 import type { PageBlock, PageSection, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx, Textarea } from "@/ui/shared";
 import { useConfirm } from "@/ui/shared/confirm";
@@ -47,7 +49,7 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
           {(page.sections ?? []).map((section, s) => (
             <section key={s} id={blockKey(s, null)}
               className={cx("mt-7 scroll-mt-24 rounded-xl", highlight === blockKey(s, null) && "outline-2 outline-offset-8 outline-accent")}>
-              <SectionTools page={page} section={section} index={s} actions={actions} label={detail ? sectionLabel(section.kind) : null} />
+              <SectionTools page={page} section={section} index={s} actions={actions} label={detail ? sectionLabel(section) : null} />
               {section.heading && <h3 className="mb-3 text-lg font-bold">{section.heading}</h3>}
               {section.photoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- 저장소 주소라 이미지 최적화를 거치지 않는다

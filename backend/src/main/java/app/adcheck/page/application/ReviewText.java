@@ -48,7 +48,7 @@ public class ReviewText {
 		// 남의 제품·없는 제품이면 여기서 404
 		var ctx = catalog.sheet(user, productId);
 		if (ctx.facts().isEmpty()) throw new BadRequestException("제품의 확정된 사실을 하나 이상 등록한 뒤 검수해주세요");
-		var materials = PageMaterials.of(ctx, new PageOptions(true, null, null), catalog.retiredFacts(user, productId));
+		var materials = PageMaterials.of(ctx, PageOptions.defaults(), catalog.retiredFacts(user, productId));
 		PageDraft draft = TextReview.draft(ctx.product().name(), text);
 		var findings = new ArrayList<>(new TextReview(PageLanguage.of(Page.KOREAN)).check(draft, sponsored, materials.grounds(),
 				ctx.brand().forbiddenTerms(), MedicalWords::in));

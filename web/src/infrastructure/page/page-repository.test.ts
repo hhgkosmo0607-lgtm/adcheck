@@ -78,3 +78,10 @@ it("내보내기는 형식을 쿼리로 보내고, 검수 미통과 409는 ApiEr
   expect(error).toMatchObject({ status: 409, message: "검수를 통과하지 못했어요" });
   expect(where(sent(1))).toEqual(["GET", "/api/pages/page/export?format=html"]);
 });
+
+it("상세페이지 구성 선택지는 서버가 이름·설명과 함께 보낸다", async () => {
+  const options = [{ kind: "CLOTHING", label: "의류", hint: "특징 · 핏·소재" }];
+  fetchMock.mockResolvedValue(json(options));
+  await expect(pageRepository.categories()).resolves.toEqual(options);
+  expect(where(sent())).toEqual(["GET", "/api/pages/categories"]);
+});

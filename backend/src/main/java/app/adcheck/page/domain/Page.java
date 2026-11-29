@@ -20,7 +20,7 @@ public record Page(UUID id, UUID brandId, UUID productId, PageKind kind, String 
 
 	public Page {
 		locale = locale == null ? KOREAN : locale;
-		options = options == null ? new PageOptions(true, null, null) : options;
+		options = options == null ? PageOptions.defaults() : options;
 		draft = draft == null ? PageDraft.EMPTY : draft;
 		report = report == null ? PageReport.NONE : report;
 		dropped = dropped == null ? List.of() : List.copyOf(dropped);

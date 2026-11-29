@@ -1,4 +1,4 @@
-import type { BlockPatch, CreatePage, ExportFormat, PageExport, PageId, PageSummary, PageView } from "@/domain/page/types";
+import type { BlockPatch, CreatePage, ExportFormat, PageCategoryOption, PageExport, PageId, PageSummary, PageView } from "@/domain/page/types";
 
 /** 화면이 쓰는 블로그 글·상세페이지 동작. 서버 연결 방법은 구현에서 정한다. */
 export interface PageRepository {
@@ -17,4 +17,6 @@ export interface PageRepository {
   /** 검수를 통과하지 못했으면 409 ApiError */
   export(params: { id: string; format: ExportFormat }): Promise<PageExport>;
   remove(params: { id: string }): Promise<void>;
+  /** 상세페이지의 업종별 구성 선택지 (이름·설명은 서버가 정한다) */
+  categories(): Promise<PageCategoryOption[]>;
 }

@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  canChangePhotos, canRemoveSection, hasNotice, movedOrder,
-  blockFindings, canCreatePage, evidenceLabel, firstFixTarget, kindHint, NEEDS_FACTS, reportCounts,
-  applySuggestion, blockKey, blockSeverity, canExport, createBody, createLabel, editPatch, EXPORT_BLOCKED, exportChoices, factOf, fileBase,
-  findingTarget, fixLabel, formatWhen, imageFileName, isDone, isFailed, isWorking, kindLabel, plainText, reportSummary, roParticle, ruleLabel,
-  sectionLabel, severityLabel, showsImages, specRow, stageText, statusLabel, statusTone, suggestionPatch, summaryCheck, categoryLabel,
-} from "./page";
+import { canCreatePage, createBody, createLabel, formatWhen, isDone, isFailed, isWorking, kindHint, kindLabel, NEEDS_FACTS, showsImages, stageText, statusLabel, statusTone, summaryCheck } from "./page";
+import { blockKey, canChangePhotos, canRemoveSection, categoryLabel, evidenceLabel, factOf, hasNotice, movedOrder, sectionLabel, specRow } from "./sections";
+import { applySuggestion, blockFindings, blockSeverity, canExport, editPatch, findingTarget, firstFixTarget, fixLabel, reportCounts, reportSummary, roParticle, ruleLabel, severityLabel, suggestionPatch } from "./review";
+import { EXPORT_BLOCKED, exportChoices, fileBase, imageFileName, plainText } from "./export";
 import type { PageFinding, PageView } from "./types";
 
 const page: PageView = {
@@ -61,7 +58,10 @@ describe("종류·상태", () => {
 
 describe("구역·블록", () => {
   it("구역 이름과 표 줄 나누기", () => {
-    expect([sectionLabel("HERO"), sectionLabel("PURCHASE"), sectionLabel("ETC")]).toEqual(["첫 화면", "구매 안내", "ETC"]);
+    // 이름은 서버가 구역마다 보낸다. 없으면(예전 응답) 종류 이름 그대로
+    expect(sectionLabel({ kind: "HERO", label: "첫 화면" })).toBe("첫 화면");
+    expect(sectionLabel({ kind: "PURCHASE", label: null })).toBe("PURCHASE");
+    expect(sectionLabel({ kind: "FEATURE", label: "  " })).toBe("FEATURE");
     expect(specRow("소재|스테인리스 | 304")).toEqual({ name: "소재", value: "스테인리스 | 304" });
     expect(specRow("값만")).toEqual({ name: "", value: "값만" });
   });
@@ -230,11 +230,11 @@ describe("구역 편집", () => {
 });
 
 describe("업종별 구성", () => {
-  it("구성 이름과 업종 구역 이름", () => {
-  expect(categoryLabel("CLOTHING")).toBe("의류 구성");
-  expect(categoryLabel("COSMETICS")).toBe("화장품 구성");
-  expect(categoryLabel(null)).toBeNull();
-  expect(sectionLabel("SIZE")).toBe("사이즈");
-  expect(sectionLabel("INGREDIENT_LIST")).toBe("전성분");
+  it("구성 이름은 서버가 보낸 이름으로", () => {
+    expect(categoryLabel({ category: "CLOTHING", categoryLabel: "의류" })).toBe("의류 구성");
+    expect(categoryLabel({ category: "COSMETICS", categoryLabel: "화장품" })).toBe("화장품 구성");
+    // 서버가 이름을 보내지 않은 예전 응답은 종류 이름으로
+    expect(categoryLabel({ category: "GENERAL" })).toBe("GENERAL 구성");
+    expect(categoryLabel({ category: null, categoryLabel: null })).toBeNull();
   });
 });

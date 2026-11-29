@@ -1,7 +1,7 @@
 "use client";
 
 import { usePageExport } from "@/application/page/use-page-export";
-import { EXPORT_BLOCKED, exportChoices } from "@/domain/page/page";
+import { EXPORT_BLOCKED, exportChoices } from "@/domain/page/export";
 import type { PageView } from "@/domain/page/types";
 import { Button, ErrorText } from "@/ui/shared";
 

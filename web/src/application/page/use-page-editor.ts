@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { blockKey, editPatch, movedOrder, ORDER_KEY, suggestionPatch } from "@/domain/page/page";
+import { blockKey, movedOrder, ORDER_KEY } from "@/domain/page/sections";
+import { editPatch, suggestionPatch } from "@/domain/page/review";
 import type { BlockPatch, PageFinding, PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
 

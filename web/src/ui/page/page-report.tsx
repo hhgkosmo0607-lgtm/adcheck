@@ -1,6 +1,6 @@
 "use client";
 
-import { findingTarget, findingsOf, fixLabel, reportSummary, ruleLabel, severityLabel, suggestionPatch } from "@/domain/page/page";
+import { findingsOf, findingTarget, fixLabel, reportSummary, ruleLabel, severityLabel, suggestionPatch } from "@/domain/page/review";
 import type { PageFinding, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx } from "@/ui/shared";
 

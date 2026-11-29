@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -1197,6 +1213,7 @@ export interface components {
         PageSection: {
             /** @enum {string} */
             kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE" | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST";
+            label?: string;
             heading?: string;
             photoUrl?: string;
             /** Format: uuid */
@@ -1224,6 +1241,7 @@ export interface components {
             photos?: components["schemas"]["PagePhoto"][];
             /** @enum {string} */
             category?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            categoryLabel?: string;
         };
         SectionOrder: {
             order: number[];
@@ -1795,6 +1813,12 @@ export interface components {
         PageExported: {
             format?: string;
             content?: string;
+        };
+        PageCategoryView: {
+            /** @enum {string} */
+            kind?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            label?: string;
+            hint?: string;
         };
         Me: {
             /** Format: uuid */
@@ -3600,6 +3624,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageExported"];
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageCategoryView"][];
                 };
             };
         };

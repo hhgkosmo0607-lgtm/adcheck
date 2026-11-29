@@ -1,6 +1,7 @@
 package app.adcheck.page.adapter.in.web;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.adcheck.page.adapter.in.web.PageViews.PageBlock;
+import app.adcheck.page.adapter.in.web.PageViews.PageCategoryView;
 import app.adcheck.page.adapter.in.web.PageViews.PageCreated;
 import app.adcheck.page.adapter.in.web.PageViews.PageDropped;
 import app.adcheck.page.adapter.in.web.PageViews.PageExported;
@@ -99,6 +101,12 @@ public class PageController {
 		return new PageCreated(requests.create(user, productId, body.kind(), options));
 	}
 
+	/** 상세페이지의 업종별 구성 목록 (만들기 화면의 선택지). 이름·설명은 서버 한 곳에서 정한다 */
+	@GetMapping("/api/pages/categories")
+	List<PageCategoryView> categories() {
+		return Arrays.stream(PageCategory.values()).map(c -> new PageCategoryView(c, c.label(), c.hint())).toList();
+	}
+
 	@GetMapping("/api/products/{productId}/pages")
 	List<PageSummary> list(UserId user, @PathVariable UUID productId) {
 		return queries.list(user, productId).stream()
@@ -159,7 +167,7 @@ public class PageController {
 		Page page = detail.page();
 		var sections = page.draft().sections().stream().map(s -> {
 			String path = s.photoId() == null ? null : detail.photoPaths().get(s.photoId());
-			return new PageSection(s.kind(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
+			return new PageSection(s.kind(), s.kind().label(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
 					s.blocks().stream().map(b -> new PageBlock(b.type(), b.text(), b.factIds())).toList());
 		}).toList();
 		var findings = page.report().findings().stream().map(f -> new PageFinding(f.rule(), f.severity(), f.sectionIndex(),
@@ -172,6 +180,7 @@ public class PageController {
 				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error(),
 				page.kind().rendered() ? detail.photoPaths().entrySet().stream()
 						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList() : List.of(),
-				page.kind().rendered() ? page.options().layout() : null);
+				page.kind().rendered() ? page.options().layout() : null,
+				page.kind().rendered() ? page.options().layout().label() : null);
 	}
 }

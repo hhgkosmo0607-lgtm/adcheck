@@ -48,6 +48,8 @@ export interface PageBlock {
 
 export interface PageSection {
   kind: SectionKind;
+  /** 구역 종류의 화면 이름 ("첫 화면"). 서버가 정한다 */
+  label?: string | null;
   heading?: string | null;
   photoUrl?: string | null;
   /** 붙인 제품 사진 번호 (사진 바꾸기에서 지금 사진을 표시한다) */
@@ -106,6 +108,15 @@ export interface PageView {
   photos?: PagePhoto[] | null;
   /** 상세페이지의 업종별 구성. 블로그는 없다 */
   category?: PageCategory | null;
+  /** 업종별 구성의 화면 이름 ("의류"). 서버가 정한다. 블로그는 없다 */
+  categoryLabel?: string | null;
+}
+
+/** GET /api/pages/categories 의 한 줄: 만들기 화면의 상세페이지 구성 선택지. 이름·설명은 서버가 정한다 */
+export interface PageCategoryOption {
+  kind: PageCategory;
+  label: string;
+  hint?: string | null;
 }
 
 /** PATCH /api/pages/{id}/blocks 요청: 글 고치기 또는 지우기 */

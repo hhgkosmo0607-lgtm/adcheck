@@ -39,7 +39,7 @@ class PageQueriesTest {
 	private Page passedPage() {
 		var draft = new PageDraft("온기로 텀블러 이야기", List.of(new Section(SectionKind.BODY, "본문", null,
 				List.of(new Block(BlockType.TEXT, "아침에 담은 커피가 12시간 뒤에도 따뜻해요.", List.of("fact_01"))))));
-		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.BLOG, new PageOptions(true, null, null))
+		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.BLOG, PageOptions.defaults())
 				.finished(draft, PageReport.NONE, List.of(), List.of());
 		store.insert(USER, page);
 		return page;

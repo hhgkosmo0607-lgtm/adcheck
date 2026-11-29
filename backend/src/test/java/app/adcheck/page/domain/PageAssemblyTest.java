@@ -103,7 +103,7 @@ class PageAssemblyTest {
 		assertThat(PageCategory.of(null)).isEqualTo(PageCategory.GENERAL);
 		// 화면은 서버가 보낸 업종 추천을 그대로 구성 이름으로 쓴다
 		for (ProductLine line : ProductLine.values()) assertThat(PageCategory.of(line).name()).isEqualTo(line.name());
-		var options = new PageOptions(true, null, null, null, List.of("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것"));
+		var options = new PageOptions(true, null, null, null, List.of("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것"), null);
 		var cosmetics = options.withCategory(PageCategory.COSMETICS);
 		// 셀러 고지가 앞에, 업종 고지가 뒤에. 같은 문장은 한 번만
 		assertThat(cosmetics.notices()).hasSize(4).startsWith("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것");

@@ -32,14 +32,27 @@ public final class PageViews {
 	 * @param error  실패 문구 (실패했을 때만 있다)
 	 * @param photos   구역에 붙일 수 있는 제품 사진 (제품 사진 순서대로). 블로그는 빈 목록
 	 * @param category 상세페이지의 업종별 구성 (업종 없이 만든 예전 글은 일반). 블로그는 없다
+	 * @param categoryLabel 업종별 구성의 화면 이름 ("의류"). 블로그는 없다
 	 */
 	public record PageView(UUID id, UUID productId, PageKind kind, String locale, JobStatus status, String stage, String title,
 			List<PageSection> sections, PageReportView report, List<PageDropped> dropped, List<PageFact> facts,
-			List<String> images, String error, List<PagePhoto> photos, PageCategory category) {
+			List<String> images, String error, List<PagePhoto> photos, PageCategory category, String categoryLabel) {
 	}
 
-	/** @param photoId 붙인 제품 사진 (없을 수 있다). 사진 바꾸기에서 지금 사진을 알려 준다 */
-	public record PageSection(SectionKind kind, String heading, String photoUrl, UUID photoId, List<PageBlock> blocks) {
+	/**
+	 * @param label   구역 종류의 화면 이름 ("첫 화면")
+	 * @param photoId 붙인 제품 사진 (없을 수 있다). 사진 바꾸기에서 지금 사진을 알려 준다
+	 */
+	public record PageSection(SectionKind kind, String label, String heading, String photoUrl, UUID photoId, List<PageBlock> blocks) {
+	}
+
+	/**
+	 * 상세페이지의 업종별 구성 하나 (만들기 화면의 선택지).
+	 *
+	 * @param label 화면 이름 ("의류")
+	 * @param hint  선택지 아래 한 줄 설명 (들어가는 구역)
+	 */
+	public record PageCategoryView(PageCategory kind, String label, String hint) {
 	}
 
 	/** 구역에 붙일 수 있는 제품 사진 */

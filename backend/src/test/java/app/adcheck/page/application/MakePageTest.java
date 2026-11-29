@@ -140,7 +140,7 @@ class MakePageTest {
 	}
 
 	private Page request(PageKind kind) {
-		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, kind, new PageOptions(true, null, null));
+		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, kind, PageOptions.defaults());
 		store.insert(USER, page);
 		return page;
 	}

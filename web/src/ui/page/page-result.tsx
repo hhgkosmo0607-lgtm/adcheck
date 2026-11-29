@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePageEditor } from "@/application/page/use-page-editor";
-import { firstFixTarget, reportCounts } from "@/domain/page/page";
+import { firstFixTarget, reportCounts } from "@/domain/page/review";
 import type { PageView } from "@/domain/page/types";
 import { Card, Chip, ErrorText } from "@/ui/shared";
 import { PageBody } from "./page-body";

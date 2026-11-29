@@ -124,15 +124,15 @@ class FailedAttemptUsageTest {
 	@Test
 	void pageWriterReturnsEveryRowAndItsFailureCarriesThem() {
 		var writer = new PageWriter(fallbackAnswers(c -> "{\"title\":\"제목\",\"sections\":[]}"), new PagePrompts(), mapper);
-		var written = writer.write(PageKind.BLOG, Samples.sheet(), new PageOptions(true, null, null));
+		var written = writer.write(PageKind.BLOG, Samples.sheet(), PageOptions.defaults());
 		assertThat(models(written.usages())).containsExactly("failed:first", "backup");
 
 		var failing = new PageWriter(ROUTER_FAILS, new PagePrompts(), mapper);
-		assertThatThrownBy(() -> failing.write(PageKind.BLOG, Samples.sheet(), new PageOptions(true, null, null)))
+		assertThatThrownBy(() -> failing.write(PageKind.BLOG, Samples.sheet(), PageOptions.defaults()))
 				.satisfies(e -> assertThat(models(UsageCarrying.of(e))).containsExactly("failed:first", "failed:second"));
 		// 라우터를 거치지 않은 실패도 한 줄은 남는다
 		var plain = new PageWriter(PLAIN_FAILS, new PagePrompts(), mapper);
-		assertThatThrownBy(() -> plain.write(PageKind.BLOG, Samples.sheet(), new PageOptions(true, null, null)))
+		assertThatThrownBy(() -> plain.write(PageKind.BLOG, Samples.sheet(), PageOptions.defaults()))
 				.satisfies(e -> assertThat(UsageCarrying.of(e)).singleElement().satisfies(u -> {
 					assertThat(u.model()).isEqualTo(LlmException.FAILED_MODEL);
 					assertThat(u.provider()).isNull();

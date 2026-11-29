@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 만들 때 고른 것.
+ * 만들 때 고른 것. 생성자는 칸 전부를 받는 하나뿐이다. 고르지 않은 요청은 {@link #defaults()}, 업종은 {@link #withCategory}로 정한다.
  *
  * @param includePrice 가격을 글에 넣을지
  * @param mustInclude  꼭 넣을 내용 (사용자가 직접 적은 글). 없을 수 있다
@@ -26,14 +26,9 @@ public record PageOptions(boolean includePrice, String mustInclude, String tone,
 		notices = clean(notices);
 	}
 
-	/** 업종을 고르지 않은 요청 */
-	public PageOptions(boolean includePrice, String mustInclude, String tone, List<String> factCodes, List<String> notices) {
-		this(includePrice, mustInclude, tone, factCodes, notices, null);
-	}
-
-	/** 사실을 고르지 않고 고지도 없는 요청 (예전부터 있던 모양) */
-	public PageOptions(boolean includePrice, String mustInclude, String tone) {
-		this(includePrice, mustInclude, tone, null, null);
+	/** 아무것도 고르지 않은 요청: 가격은 넣고, 확정된 사실 전부, 고지·업종 없음 */
+	public static PageOptions defaults() {
+		return new PageOptions(true, null, null, null, null, null);
 	}
 
 	/** 업종을 정하고, 그 업종이 늘 붙이는 고지를 필수 고지 뒤에 더한 사본 (같은 문장은 한 번만) */

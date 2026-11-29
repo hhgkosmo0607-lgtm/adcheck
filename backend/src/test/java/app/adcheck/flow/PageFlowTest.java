@@ -333,6 +333,14 @@ class PageFlowTest extends ApiTest {
 		assertThat(page.path("status").asString()).as(page.path("error").asString()).isEqualTo("DONE");
 		assertThat(page.path("category").asString()).isEqualTo("CLOTHING");
 		assertThat(kinds(page)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "FIT", "SIZE", "SPECS", "CARE", "PURCHASE");
+		// 화면에 보일 이름은 서버가 함께 보낸다 (화면은 따로 이름표를 두지 않는다)
+		assertThat(page.path("categoryLabel").asString()).isEqualTo("의류");
+		assertThat(page.path("sections").findValuesAsString("label")).containsExactly("첫 화면", "특징", "특징", "특징", "핏·소재", "사이즈",
+				"상세 정보", "세탁·관리", "구매 안내");
+		JsonNode categories = json(getAs(u, "/api/pages/categories"));
+		assertThat(categories.findValuesAsString("kind")).containsExactly("GENERAL", "CLOTHING", "COSMETICS");
+		assertThat(categories.findValuesAsString("label")).containsExactly("일반", "의류", "화장품");
+		assertThat(categories.path(1).path("hint").asString()).isEqualTo("특징 · 핏·소재 · 사이즈 표 · 세탁·관리");
 		// 치수 줄은 사이즈 표로, 나머지는 상세 정보로 (코드가 옮긴다)
 		assertThat(page.path("sections").path(5).path("blocks").findValuesAsString("text")).containsExactly("총장|68cm", "가슴단면|54cm");
 		assertThat(page.path("sections").path(6).path("blocks").findValuesAsString("text")).containsExactly("소재|면 100%");
@@ -367,6 +375,8 @@ class PageFlowTest extends ApiTest {
 		assertThat(kinds(plain)).doesNotContain("SIZE", "INGREDIENT_LIST").endsWith("SPECS", "HOWTO", "PURCHASE");
 		JsonNode blogPage = json(getAs(u, "/api/pages/{id}", blog));
 		assertThat(blogPage.path("category").isNull()).isTrue();
+		assertThat(blogPage.path("categoryLabel").isNull()).isTrue();
+		assertThat(blogPage.path("sections").path(0).path("label").asString()).isEqualTo("도입");
 		assertThat(blogPage.toString()).doesNotContain("전문의");
 		postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "FOOD"), product).andExpect(status().isBadRequest());
 	}

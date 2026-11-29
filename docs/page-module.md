@@ -109,6 +109,7 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 | `POST /api/pages/{id}/retry` | | `202` `{ "id": "uuid" }` 실패한 것을 다시 만든다 |
 | `GET /api/pages/{id}/export?format=md\|html` | | `200` `{ "format": "md", "content": "..." }`. 검수를 통과하지 못했으면 `409` |
 | `DELETE /api/pages/{id}` | | `204` |
+| `GET /api/pages/categories` | | `200` `[ { kind, label, hint } ]` 상세페이지 업종별 구성 선택지. 이름·설명은 서버(`PageCategory`) 한 곳에서 정한다 |
 
 ```
 PageSummary { id, kind, status, title, passed, createdAt }
@@ -116,15 +117,21 @@ PageView {
   id, productId, kind, locale, status,          // status: QUEUED | RUNNING | DONE | FAILED (JobStatus의 이름 그대로)
   stage,                                        // 진행 단계 글 (없을 수 있음)
   title,
-  sections: [ { kind, heading, photoUrl, photoId, blocks: [ { type, text, factIds: [string] } ] } ],
+  sections: [ { kind, label, heading, photoUrl, photoId, blocks: [ { type, text, factIds: [string] } ] } ],
   report: { passed, findings: [ { rule, severity, sectionIndex, blockIndex, found, suggest, message } ] },
   dropped: [ { text, reason } ],
   facts: [ { code, content, evidence } ],       // 근거 번호를 풀어 보여 주기 위한 사실 목록
   images: [ string ],                           // 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
   error,                                        // 실패 문구 (없을 수 있음)
   photos: [ { id, url } ],                      // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록
-  category                                      // 상세페이지 업종별 구성 (GENERAL | CLOTHING | COSMETICS). 블로그는 null
+  category,                                     // 상세페이지 업종별 구성 (GENERAL | CLOTHING | COSMETICS). 블로그는 null
+  categoryLabel                                 // 구성의 화면 이름 ("의류"). 블로그는 null
 }
+```
+
+구역 이름(`sections[].label`, `SectionKind.label`)과 구성 이름·설명(`PageCategory.label`·`hint`)은 서버만 정한다. 화면은 받은 값을 쓰고, 값이 없을 때만 종류 이름을 그대로 보인다 (2026-11-30).
+
+```
 ```
 
 - 블로그 `md` 내보내기: 제목 `#`, 구역 제목 `##`, 문단, 목록. `html`은 네이버·티스토리에 붙여 넣을 수 있는 단순 태그(`h2`, `p`, `ul`, `strong`)만 쓴다.

@@ -9,29 +9,33 @@ import app.adcheck.shared.domain.ProductLine;
  * 상세페이지의 업종별 구성. 업종마다 쓰는 구역과 그 순서가 다르다. 블로그 글은 업종과 관계없이 같은 구성이다.
  * 업종은 AI가 고르지 않는다: 셀러가 고르거나, 고르지 않으면 제품의 업종({@link ProductLine}, 마지막 광고 장르로 정해진다)으로 코드가 정한다 ({@link #of}).
  *
+ * @param label   화면에 보이는 업종 이름 ("의류")
+ * @param hint    만들기 화면에서 이 구성 아래에 보이는 한 줄 설명 (들어가는 구역)
  * @param line    이 구성을 쓰는 제품 업종. 상수 이름과 같다 (화면이 서버의 추천 값을 그대로 쓴다)
  * @param layout  상세페이지에 놓이는 구역과 순서
  * @param notices 이 업종의 상세페이지에 코드가 늘 붙이는 고지 (구매 안내 구역). AI가 쓰지 않는다
  */
 public enum PageCategory {
-	GENERAL("일반", ProductLine.GENERAL, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.SPECS, SectionKind.HOWTO, SectionKind.PURCHASE),
+	GENERAL("일반", "특징 · 상세 정보 · 사용법", ProductLine.GENERAL, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.SPECS, SectionKind.HOWTO, SectionKind.PURCHASE),
 			List.of()),
-	CLOTHING("의류", ProductLine.CLOTHING, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.FIT, SectionKind.SIZE, SectionKind.SPECS,
+	CLOTHING("의류", "특징 · 핏·소재 · 사이즈 표 · 세탁·관리", ProductLine.CLOTHING, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.FIT, SectionKind.SIZE, SectionKind.SPECS,
 			SectionKind.CARE, SectionKind.PURCHASE), List.of()),
 	/** 고지는 화장품법 시행규칙 별표 3의 공통 사용상 주의사항 */
-	COSMETICS("화장품", ProductLine.COSMETICS, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.INGREDIENTS, SectionKind.HOWTO,
+	COSMETICS("화장품", "특징 · 핵심 성분 · 사용법 · 전성분 · 사용 시 주의사항(자동)", ProductLine.COSMETICS, List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.INGREDIENTS, SectionKind.HOWTO,
 			SectionKind.INGREDIENT_LIST, SectionKind.SPECS, SectionKind.PURCHASE), List.of(
 					"화장품 사용 시 또는 사용 후 직사광선에 의하여 사용부위가 붉은 반점, 부어오름 또는 가려움증 등의 이상 증상이나 부작용이 있는 경우 전문의 등과 상담할 것",
 					"상처가 있는 부위 등에는 사용을 자제할 것",
 					"어린이의 손이 닿지 않는 곳에 보관하고, 직사광선을 피해서 보관할 것"));
 
 	private final String label;
+	private final String hint;
 	private final ProductLine line;
 	private final List<SectionKind> layout;
 	private final List<String> notices;
 
-	PageCategory(String label, ProductLine line, List<SectionKind> layout, List<String> notices) {
+	PageCategory(String label, String hint, ProductLine line, List<SectionKind> layout, List<String> notices) {
 		this.label = label;
+		this.hint = hint;
 		this.line = line;
 		this.layout = layout;
 		this.notices = notices;
@@ -39,6 +43,10 @@ public enum PageCategory {
 
 	public String label() {
 		return label;
+	}
+
+	public String hint() {
+		return hint;
 	}
 
 	public List<String> notices() {

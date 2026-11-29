@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { adHref, CATEGORIES, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
+import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
+import type { PageCategoryOption } from "@/domain/page/types";
 import type { StoreFact } from "@/domain/product/store-types";
 import { noticesOf } from "@/domain/shop/shop";
 import { Button, cx, Empty, ErrorText, Field, Input, LinkButton, Spinner, Textarea } from "@/ui/shared";
@@ -23,12 +24,14 @@ export function ComposeStep({ productId }: { productId: string }) {
     const brandId = detail.product?.brandId;
     // 필수 고지는 브랜드에 있다. 브랜드를 못 읽어도 만들기는 막지 않는다 (고지 없이 진행)
     const notices = brandId ? await repositories.brand.get({ id: brandId }).then(b => noticesOf(b.brand), () => []) : [];
-    return { detail, notices };
+    // 상세페이지 구성 선택지(이름·설명)는 서버가 보낸다. 못 읽으면 고르기를 숨기고 추천 구성으로 만든다
+    const categories = await repositories.page.categories().catch((): PageCategoryOption[] => []);
+    return { detail, notices, categories };
   }, [productId]);
 
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorText error={error} />;
-  const { detail, notices } = data!;
+  const { detail, notices, categories } = data!;
   const all = readFacts(detail.facts);
   const facts = confirmedFacts(all);
   if (facts.length === 0) {
@@ -40,10 +43,10 @@ export function ComposeStep({ productId }: { productId: string }) {
       </Empty>
     );
   }
-  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} category={detail.detailCategory} />;
+  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} category={detail.detailCategory} categories={categories} />;
 }
 
-function Compose({ productId, name, price, facts, pending, notices, category }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[]; category?: Category }) {
+function Compose({ productId, name, price, facts, pending, notices, category, categories }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[]; category?: Category; categories: PageCategoryOption[] }) {
   const repositories = useRepositories();
   const router = useRouter();
   const codes = facts.map(f => f.code);
@@ -105,10 +108,10 @@ function Compose({ productId, name, price, facts, pending, notices, category }: 
           </div>
         </Section>
 
-        {wantsDetail(c.outputs) && (
+        {wantsDetail(c.outputs) && categories.length > 0 && (
           <Section title="상세페이지 구성" sub="업종에 맞는 구역과 순서로 만들어요. 사이즈 표·전성분은 상세 정보와 사실에 있을 때만 들어가요">
             <div className="grid gap-3 sm:grid-cols-3">
-              {CATEGORIES.map(o => {
+              {categories.map(o => {
                 const on = c.category === o.kind;
                 return (
                   <label key={o.kind} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", on ? "border-accent bg-tint" : "border-line hover:border-accent")}>

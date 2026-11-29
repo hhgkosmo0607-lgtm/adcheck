@@ -10,8 +10,8 @@ import java.util.Locale;
 public enum SectionKind {
 	INTRO("도입", false, false),
 	BODY("본문", false, false),
-	CLOSING("마무리", false, false),
-	HERO("대표", true, false),
+	CLOSING("맺음", false, false),
+	HERO("첫 화면", true, false),
 	FEATURE("특징", true, false),
 	SPECS("상세 정보", true, true),
 	HOWTO("사용법", true, false),
@@ -37,6 +37,7 @@ public enum SectionKind {
 		this.filledByCode = filledByCode;
 	}
 
+	/** 화면에 보이는 구역 이름. 코드가 채우는 구역은 이 이름이 구역 제목이 된다. 화면은 API로 받은 이 값을 쓴다 */
 	public String label() {
 		return label;
 	}

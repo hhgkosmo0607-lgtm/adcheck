@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { canExport, fileBase, imageFileName, plainText, type ExportChoice } from "@/domain/page/page";
+import { canExport } from "@/domain/page/review";
+import { type ExportChoice, fileBase, imageFileName, plainText } from "@/domain/page/export";
 import type { PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
 import { ApiError } from "../shared/api-error";

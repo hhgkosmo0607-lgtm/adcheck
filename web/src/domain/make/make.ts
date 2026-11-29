@@ -14,13 +14,12 @@ export function outputLabel(kind: string): string {
   return OUTPUTS.find(o => o.kind === kind)?.label ?? kind;
 }
 
-/** 상세페이지의 업종별 구성. 서버가 업종마다 구역과 순서를 정한다 (docs/page-module.md) */
+/**
+ * 상세페이지의 업종별 구성. 서버가 업종마다 구역과 순서를 정한다 (docs/page-module.md).
+ * 선택지의 이름·설명은 서버(GET /api/pages/categories)가 보낸다. 여기는 기억해 둔 값을 되살릴 때 알아볼 종류만 둔다.
+ */
 export type Category = "GENERAL" | "CLOTHING" | "COSMETICS";
-export const CATEGORIES: { kind: Category; label: string; hint: string }[] = [
-  { kind: "GENERAL", label: "일반", hint: "특징 · 상세 정보 · 사용법" },
-  { kind: "CLOTHING", label: "의류", hint: "특징 · 핏·소재 · 사이즈 표 · 세탁·관리" },
-  { kind: "COSMETICS", label: "화장품", hint: "특징 · 핵심 성분 · 사용법 · 전성분 · 사용 시 주의사항(자동)" },
-];
+const CATEGORY_KINDS: readonly Category[] = ["GENERAL", "CLOTHING", "COSMETICS"];
 /** 상세페이지를 골랐는지 (구성 고르기를 보인다) */
 export function wantsDetail(outputs: readonly Output[]): boolean {
   return outputs.includes("DETAIL");
@@ -69,7 +68,7 @@ export function restoreComposition(raw: string | null, factCodes: readonly strin
       mustInclude: typeof c.mustInclude === "string" ? c.mustInclude : "",
       includePrice: c.includePrice !== false,
       tone: typeof c.tone === "string" ? c.tone : "",
-      category: CATEGORIES.find(x => x.kind === c.category)?.kind ?? category,
+      category: CATEGORY_KINDS.find(kind => kind === c.category) ?? category,
     };
   } catch {
     return null;

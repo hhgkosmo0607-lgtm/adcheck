@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ReactElement } from "react";
 import { ApiError } from "@/application/shared/api-error";
-import { EXPORT_BLOCKED } from "@/domain/page/page";
+import { EXPORT_BLOCKED } from "@/domain/page/export";
 import type { PageView } from "@/domain/page/types";
 
 // DOM 없이 화면 요소 트리만 본다. 내보내기 동작(usePageExport)은 진짜를 쓰고 저장소·브라우저만 가짜다.

@@ -2221,6 +2221,27 @@
         }
       }
     },
+    "/api/pages/categories" : {
+      "get" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "categories",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PageCategoryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me" : {
       "get" : {
         "tags" : [ "me-controller" ],
@@ -2934,6 +2955,9 @@
             "type" : "string",
             "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE", "FIT", "SIZE", "CARE", "INGREDIENTS", "INGREDIENT_LIST" ]
           },
+          "label" : {
+            "type" : "string"
+          },
           "heading" : {
             "type" : "string"
           },
@@ -3019,6 +3043,9 @@
           "category" : {
             "type" : "string",
             "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+          },
+          "categoryLabel" : {
+            "type" : "string"
           }
         }
       },
@@ -4637,6 +4664,21 @@
             "type" : "string"
           },
           "content" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageCategoryView" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "hint" : {
             "type" : "string"
           }
         }
