@@ -26,7 +26,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-restclient")
 	implementation("org.flywaydb:flyway-database-postgresql")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.1.1")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	// 카드 렌더링 (HTML/CSS → 4:5 JPEG)
 	implementation("com.microsoft.playwright:playwright:1.63.0")
 	// Claude 직접 호출 (Messages API). OpenAI·자체 GPU는 기존 chat/completions 경로를 쓴다 (docs/ai-routing.md 4장)
