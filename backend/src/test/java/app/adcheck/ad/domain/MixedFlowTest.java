@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import app.adcheck.ad.domain.brief.BriefAssembly;
 import app.adcheck.ad.domain.context.*;
 import app.adcheck.ad.domain.look.*;
-import app.adcheck.ad.domain.photo.PhotoRules;
+import app.adcheck.ad.domain.photo.PhotoSelection;
 import app.adcheck.shared.domain.ProductSpecs;
 import app.adcheck.shared.domain.error.BadRequestException;
 import app.adcheck.support.Samples;
@@ -80,14 +80,14 @@ class MixedFlowTest {
     }
     /** 룩북·소개·정보·사진을 섞은 순서와 장수 줄일 때 빼는 순서 (사진 카드는 상세 정보 다음에 빠진다) */
     @Test void mixedCarouselInterleavesPhotoAndInfoCards() {
-        assertThat(MixedFlow.specs(3, true, true, true, null)).extracting(CardSpec::role).containsExactly(
+        assertThat(MixedFlow.specs(3, true, true, true, null, null)).extracting(CardSpec::role).containsExactly(
                 CardRole.COVER, CardRole.BENEFIT, CardRole.PHOTO, CardRole.BENEFIT, CardRole.SCENE, CardRole.BENEFIT, CardRole.SPEC, CardRole.CTA);
-        var specs = MixedFlow.specs(3, true, true, true, null);
+        var specs = MixedFlow.specs(3, true, true, true, null, null);
         assertThat(specs.get(1).photoKind()).isEqualTo(PhotoKind.DETAIL);
         assertThat(specs.get(2).slots()).isEmpty();
         assertThat(specs.get(3).photoKind()).as("정보형 특징은 사진 없이 글만").isNull();
-        assertThat(MixedFlow.featureBleeds(CardRole.BENEFIT, 3)).isTrue();
-        assertThat(MixedFlow.featureBleeds(CardRole.BENEFIT, 1)).isFalse();
+        assertThat(CardRole.BENEFIT.bleedsAsFeature(3)).isTrue();
+        assertThat(CardRole.BENEFIT.bleedsAsFeature(1)).isFalse();
         assertThat(MixedFlow.specs(3, true, true, true, null, 6)).extracting(CardSpec::role).containsExactly(
                 CardRole.COVER, CardRole.BENEFIT, CardRole.PHOTO, CardRole.BENEFIT, CardRole.SCENE, CardRole.CTA);
         assertThat(MixedFlow.specs(3, true, true, true, null, 5)).extracting(CardSpec::role).containsExactly(
@@ -106,17 +106,17 @@ class MixedFlowTest {
                 // 섞인 순서: 특징 1(소개) → 특징 2(정보) → 생활 장면 → 특징 3(룩북)
                 List.of(CardRole.COVER, CardRole.BENEFIT, CardRole.BENEFIT, CardRole.SCENE, CardRole.BENEFIT, CardRole.SPEC, CardRole.QUOTE, CardRole.TERMS));
         for (int count = 3; count <= 8; count++) {
-            assertThat(MixedFlow.specs(3, true, true, extras, count)).extracting(CardSpec::role).containsExactlyElementsOf(expected.get(count - 3));
+            assertThat(MixedFlow.specs(3, true, true, false, extras, count)).extracting(CardSpec::role).containsExactlyElementsOf(expected.get(count - 3));
             var layout = MixedLayout.resolve(List.of("fact_01", "fact_02", "fact_03"), true, specs, extras, count);
             assertThat(layout.specs()).isEqualTo(specs);
             assertThat(layout.omitted().stream().filter(o -> o.role() != CardRole.PHOTO).toList())
                     .hasSize(8 - count).allMatch(o -> o.reason().equals("고른 장수에 맞춰 뺐어요"));
             var b = input(look(extras), null).productDraft(null, Samples.product(), Samples.ctx(), java.time.LocalDate.of(2026, 10, 22)).toBuilder();
             b.mixedLayout = layout; b.cardCount = count; b.evidence = List.of("fact_01");
-            assertThat(b.build().toBrief().specs()).isEqualTo(MixedFlow.specs(3, true, true, extras, count));
+            assertThat(b.build().toBrief().specs()).isEqualTo(MixedFlow.specs(3, true, true, false, extras, count));
         }
-        assertThat(MixedFlow.specs(3, true, true, extras, 8)).isEqualTo(MixedFlow.specs(3, true, true, extras));
-        assertThat(MixedFlow.specs(3, false, false, null, 3)).extracting(CardSpec::role)
+        assertThat(MixedFlow.specs(3, true, true, false, extras, 8)).isEqualTo(MixedFlow.specs(3, true, true, false, extras, null));
+        assertThat(MixedFlow.specs(3, false, false, false, null, 3)).extracting(CardSpec::role)
                 .containsExactly(CardRole.COVER, CardRole.BENEFIT, CardRole.CTA);
     }
 
@@ -187,60 +187,60 @@ class MixedFlowTest {
         var mapper = JsonMapper.builder().findAndAddModules().build();
         var copy = mapper.readValue(mapper.writeValueAsString(look), Look.class);
         assertThat(copy).isEqualTo(look);
-        var specs = MixedFlow.specs(1, true, false, copy.extras());
+        var specs = MixedFlow.specs(1, true, false, false, copy.extras(), null);
         var cards = java.util.stream.IntStream.range(0, specs.size()).mapToObj(i -> new CardCopy(i + 1, specs.get(i).role(), specs.get(i).photoKind(), List.of())).toList();
         var result = new CopyResult(TemplateType.MIXED, cards, "캡션", List.of());
         assertThat(result.withCards(cards).specs()).isEqualTo(specs);
         assertThat(result.withCaption("고친 캡션").specs()).isEqualTo(specs);
         var photos = List.of(new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.SCENE, "scene", "image/jpeg", "scene"));
-        var plan = PhotoRules.forMixed(result, photos);
+        var plan = new PhotoSelection(result, photos).forMixed();
         // 사진이 한 장뿐이면 맨 앞 사진이라 표지에 쓰고, 한 번만 쓰므로 장면 카드는 비운다
         assertThat(plan.cards()).containsOnlyKeys(1);
         assertThat(plan.cards().values()).doesNotHaveDuplicates();
     }
     @Test void scenePhotoEditsRejectWrongKindAndAlreadyUsedPhoto() {
-        var specs = MixedFlow.specs(1, true, false, null);
+        var specs = MixedFlow.specs(1, true, false, false, null, null);
         var cards = java.util.stream.IntStream.range(0, specs.size()).mapToObj(i -> new CardCopy(i + 1, specs.get(i).role(), specs.get(i).photoKind(), List.of())).toList();
         var copy = new CopyResult(TemplateType.MIXED, cards, "캡션", List.of());
         var scene = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.SCENE, "scene", "image/jpeg", "scene");
         var product = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "product", "image/jpeg", "product");
         var plan = new app.adcheck.ad.domain.photo.PhotoPlan(java.util.Map.of(1, product.id()), List.of(), false, null);
-        assertThat(PhotoRules.replaceable(copy, plan, 3, scene)).isTrue();
-        assertThat(PhotoRules.replaceable(copy, plan, 3, product)).isFalse();
-        assertThat(PhotoRules.replaceable(copy, plan, 2, product)).isFalse();
+        assertThat(plan.replaceable(copy, 3, scene)).isTrue();
+        assertThat(plan.replaceable(copy, 3, product)).isFalse();
+        assertThat(plan.replaceable(copy, 2, product)).isFalse();
     }
     /** 특징 카드마다 서로 다른 사실을 코드가 정한다: 핵심 사실이 먼저, 장수를 줄이면 앞에서부터. 예전 구성은 정하지 않는다 */
     @Test void featureFactsAreAssignedPerCardWithKeyFactFirst() {
         var layout = MixedLayout.resolve(List.of("fact_01", "fact_02", "fact_03", "fact_04"), false, ProductSpecs.NONE, null);
         assertThat(layout.featureFacts("fact_03", 3)).containsExactly("fact_03", "fact_01", "fact_02");
         assertThat(layout.featureFacts("없는 번호", 2)).containsExactly("fact_01", "fact_02");
-        assertThat(MixedFlow.featureFacts(mixedBrief(layout, "fact_03", null))).containsExactly(
+        assertThat(new MixedFlow(mixedBrief(layout, "fact_03", null)).featureFacts()).containsExactly(
                 java.util.Map.entry(2, "fact_03"), java.util.Map.entry(3, "fact_01"), java.util.Map.entry(4, "fact_02"));
         // 4장: 특징 3·2가 빠져 특징 1장만 남는다
-        assertThat(MixedFlow.featureFacts(mixedBrief(layout, "fact_03", 3))).containsExactly(java.util.Map.entry(2, "fact_03"));
+        assertThat(new MixedFlow(mixedBrief(layout, "fact_03", 3)).featureFacts()).containsExactly(java.util.Map.entry(2, "fact_03"));
         var mapper = JsonMapper.builder().findAndAddModules().build();
         assertThat(mapper.readValue(mapper.writeValueAsString(layout), MixedLayout.class)).isEqualTo(layout);
         var legacy = mapper.readValue("{\"features\":2,\"scene\":false,\"omitted\":[]}", MixedLayout.class);
         assertThat(legacy.facts()).isEmpty();
-        assertThat(MixedFlow.featureFacts(mixedBrief(legacy, "fact_01", null))).isEmpty();
+        assertThat(new MixedFlow(mixedBrief(legacy, "fact_01", null)).featureFacts()).isEmpty();
     }
     /** 정해 준 사실을 쓴 카드는 근거 번호를 그 사실 하나로 좁히고, 안 쓴 카드만 문제로 남긴다 */
     @Test void featureCardsAreNarrowedOrFlaggedByAssignedFact() {
         var brief = mixedBrief(MixedLayout.resolve(List.of("fact_01", "fact_02", "fact_03"), false, ProductSpecs.NONE, null), "fact_01", null);
         var copy = mixedCopy(brief, List.of(List.of("fact_01", "fact_02"), List.of("fact_01", "fact_02"), List.of("fact_01")));
-        var kept = MixedFlow.keepFeatureFacts(copy, brief);
+        var kept = new MixedFlow(brief).keepFeatureFacts(copy);
         assertThat(kept.cards().get(1).slot("body").factIds()).containsExactly("fact_01");
         assertThat(kept.cards().get(1).slot("title").factIds()).containsExactly("fact_01");
         assertThat(kept.cards().get(2).slot("body").factIds()).containsExactly("fact_02");
         assertThat(kept.cards().get(2).slot("title").factIds()).isEmpty();
         // 4번 카드는 fact_03을 안 썼다: 바꿔 달지 않고 검사가 그 카드만 잡는다
         assertThat(kept.cards().get(3)).isEqualTo(copy.cards().get(3));
-        assertThat(MixedFlow.validate(kept, brief)).singleElement()
+        assertThat(new MixedFlow(brief).validate(kept)).singleElement()
                 .satisfies(p -> { assertThat(p.card()).isEqualTo(4); assertThat(p.reason()).contains("fact_03"); });
         // 예전 브리프는 겹침 규칙으로 본다
         var legacy = mixedBrief(new MixedLayout(3, false, null, null, null), "fact_01", null);
-        assertThat(MixedFlow.keepFeatureFacts(copy, legacy)).isEqualTo(copy);
-        assertThat(MixedFlow.validate(copy, legacy)).extracting(p -> p.card()).containsExactly(2, 3, 4);
+        assertThat(new MixedFlow(legacy).keepFeatureFacts(copy)).isEqualTo(copy);
+        assertThat(new MixedFlow(legacy).validate(copy)).extracting(p -> p.card()).containsExactly(2, 3, 4);
     }
     static Brief mixedBrief(MixedLayout layout, String key, Integer count) {
         return Samples.createBrief(Samples.BRAND_ID, Samples.PRODUCT_ID, Goal.PURCHASE, TemplateType.MIXED, "핵심", key, List.of(key), null, null,

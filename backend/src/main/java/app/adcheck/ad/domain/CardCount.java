@@ -35,7 +35,7 @@ public record CardCount(int value) {
 	}
 
 	public static CardCount forMixed(int facts, boolean scene, boolean details, AdExtras extras) {
-		return new CardCount(MixedFlow.specs(facts, scene, details, extras).size());
+		return new CardCount(MixedFlow.specs(facts, scene, details, false, extras, null).size());
 	}
 
 	public static Range forMixedRange(int facts, boolean scene, boolean details, AdExtras extras) {
@@ -43,7 +43,7 @@ public record CardCount(int value) {
 	}
 
 	public static Range forMixedRange(int facts, boolean scene, boolean details, boolean photo, AdExtras extras) {
-		return new Range(3, MixedFlow.specs(facts, scene, details, photo, extras).size());
+		return new Range(3, MixedFlow.specs(facts, scene, details, photo, extras, null).size());
 	}
 
 	public static Range forTemplate(TemplateType template) {

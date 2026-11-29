@@ -11,7 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.photo.PhotoPlan;
-import app.adcheck.ad.domain.photo.PhotoRules;
+import app.adcheck.ad.domain.CardCount;
+import app.adcheck.ad.domain.photo.PhotoSelection;
 import app.adcheck.shared.domain.ai.Stage;
 import app.adcheck.ad.adapter.out.ai.PromptAssembler;
 import app.adcheck.support.Samples;
@@ -185,7 +186,7 @@ class PhotoPlannerTest {
 		// AI는 표지에 a만 쓰고 d는 못 쓴다고 했다
 		var ai = new PhotoPlan(java.util.Map.of(1, photos.get(0).asset().id()),
 				java.util.List.of(new PhotoPlan.Excluded(photos.get(3).asset().id(), "d.jpg", "흐림")), true, null);
-		var all = PhotoRules.useAll(ai, copy, photos.stream().map(PhotoPlanner.Photo::asset).toList());
+		var all = new PhotoSelection(copy, photos.stream().map(PhotoPlanner.Photo::asset).toList()).useAll(ai, null);
 		assertThat(all.cards().values()).containsExactlyInAnyOrderElementsOf(photos.stream().map(p -> p.asset().id()).toList());
 		assertThat(all.excluded()).isEmpty();
 		// 구매 안내 카드에는 넣지 않는다
@@ -195,10 +196,10 @@ class PhotoPlannerTest {
 	@Test
 	void cardCountDoesNotGrowToUseSparePhotos() {
 		var t = app.adcheck.ad.domain.TemplateType.FASHION_LOOK;
-		int n = PhotoRules.countForAllPhotos(t, t.cards().size(), 8);
+		int n = CardCount.toFitPhotos(t, t.cards().size(), 8).value();
 		assertThat(n).isEqualTo(t.cards().size());
-		assertThat(PhotoRules.countForAllPhotos(t, t.cards().size(), 2)).isEqualTo(t.cards().size());
-		assertThat(PhotoRules.countForAllPhotos(t, t.cards().size(), 50)).isEqualTo(t.cards().size());
+		assertThat(CardCount.toFitPhotos(t, t.cards().size(), 2).value()).isEqualTo(t.cards().size());
+		assertThat(CardCount.toFitPhotos(t, t.cards().size(), 50).value()).isEqualTo(t.cards().size());
 	}
 
 	@Test
@@ -254,7 +255,7 @@ class PhotoPlannerTest {
 		var asset = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, secondId, AdPhoto.Kind.PRODUCT,
 				"x/슬랙스.jpg", "image/jpeg", "슬랙스.jpg");
 		var second = new PhotoPlanner.Photo(asset, front.bytes());
-		var plan = PhotoRules.byKind(groupedCopy(), List.of(front.asset(), scene.asset(), second.asset()));
+		var plan = new PhotoSelection(groupedCopy(), List.of(front.asset(), scene.asset(), second.asset())).byKind(null);
 		assertThat(plan.cards().get(1)).isEqualTo(front.asset().id());
 		assertThat(plan.cards().get(2)).isEqualTo(scene.asset().id());
 		assertThat(plan.cards().get(5)).isEqualTo(second.asset().id());
@@ -317,9 +318,9 @@ class PhotoPlannerTest {
 		String prompt = llm.calls.getFirst().user();
 		assertThat(prompt).contains("4. 생활 장면 (사진 가능) [SCENE 사진만]", "## 혼합형");
 		// 사진 교체도 같은 규칙: 장면 카드에는 장면 사진만, 이미 쓴 사진은 다른 카드에 못 쓴다
-		assertThat(PhotoRules.replaceable(copy, plan, 4, detail2.asset())).isFalse();
-		assertThat(PhotoRules.replaceable(copy, plan, 3, detail2.asset())).isTrue();
-		assertThat(PhotoRules.replaceable(copy, plan, 3, front.asset())).isFalse();
+		assertThat(plan.replaceable(copy, 4, detail2.asset())).isFalse();
+		assertThat(plan.replaceable(copy, 3, detail2.asset())).isTrue();
+		assertThat(plan.replaceable(copy, 3, front.asset())).isFalse();
 	}
 
 	@Test
@@ -346,7 +347,7 @@ class PhotoPlannerTest {
 
 	/** 표지 → 특징 2 → 생활 장면 → 구매 안내 */
 	private static app.adcheck.ad.domain.CopyResult mixedCopy() {
-		var specs = app.adcheck.ad.domain.MixedFlow.specs(2, true, false, null);
+		var specs = app.adcheck.ad.domain.MixedFlow.specs(2, true, false, false, null, null);
 		var cards = java.util.stream.IntStream.range(0, specs.size()).mapToObj(i -> new app.adcheck.ad.domain.CardCopy(i + 1,
 				specs.get(i).role(), specs.get(i).photoKind(), List.of())).toList();
 		return new app.adcheck.ad.domain.CopyResult(app.adcheck.ad.domain.TemplateType.MIXED, cards, "캡션", List.of());

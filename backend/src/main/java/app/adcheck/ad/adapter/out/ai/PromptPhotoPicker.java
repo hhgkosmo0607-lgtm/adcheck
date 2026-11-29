@@ -22,7 +22,6 @@ import app.adcheck.ad.domain.SlotCopy;
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.look.CreativeChoice;
 import app.adcheck.ad.domain.photo.PhotoPlan;
-import app.adcheck.ad.domain.photo.PhotoRules;
 import app.adcheck.platform.ai.AiUsages;
 import app.adcheck.platform.ai.LlmCall;
 import app.adcheck.platform.ai.LlmClient;
@@ -73,7 +72,7 @@ public class PromptPhotoPicker implements PhotoPickerAi {
 		var u = new StringBuilder();
 		u.append("## 카드\n");
 		List<CardSpec> specs = copy.specs(choice);
-		boolean fixedCover = PhotoRules.fixesCover(copy, choice);
+		boolean fixedCover = copy.fixesCover(choice);
 		for (int i = 0; i < copy.cards().size(); i++) {
 			CardCopy c = copy.cards().get(i);
 			PhotoKind hint = i < specs.size() ? specs.get(i).photoKind() : null;
@@ -145,7 +144,7 @@ public class PromptPhotoPicker implements PhotoPickerAi {
 			// 사진 가능한 카드에만, 있는 사진만, 쓸 수 있다고 한 사진만
 			if (i < 0 || i >= specs.size() || specs.get(i).textOnly()) continue;
 			if (!byId.containsKey(c.photo()) || unusable.contains(c.photo())
-					|| !PhotoRules.matchesSubject(copy, c.index(), byId.get(c.photo()).asset()) || !used.add(c.photo())) continue;
+					|| !copy.matchesSubject(c.index(), byId.get(c.photo()).asset()) || !used.add(c.photo())) continue;
 			cards.put(c.index(), byId.get(c.photo()).asset().id());
 		}
 		return new PhotoPlan(cards, excluded, true, res.usage());

@@ -16,7 +16,7 @@
 
 `BriefResolver.java`는 AI 추출로 직접 선택 전용 틀을 고르지 않는다. `BriefAssembly.resolvePhotos`로 되묻기 답변 뒤에도 사진 수·조합·옵션을 같은 규칙으로 확인한다.
 
-`BriefAssembly.resolvePhotos`는 `fixedCardFlow` 정책을 보고 혼합형 구성 조립을 `MixedFlow.resolveLayout`에 맡긴다. 입력 조합과 추가 자료는 위임 전에 검사한다. `MixedFlow`는 사실·사진·제품 상세 정보로 자동 장수와 3장~자동 장수 범위를 정하고, 특징 수·장면 유무·빠진 이유·근거 있는 사실 번호·상세 정보 사본을 `MixedLayout`에 남긴다. 되묻기에서도 같은 검사·계산을 쓰며 notes에 구성 안내를 더하지 않는다. 날짜가 필요한 productDraft·subjectDraft·resolvePhotos·BriefResolver.resolve는 호출자가 준 LocalDate로 자료 유효성을 확인한다. 도메인은 현재 날짜를 읽지 않는다.
+`BriefAssembly.resolvePhotos`는 `fixedCardFlow` 정책을 보고 혼합형 구성 조립을 `resolveMixed`(이 클래스의 private 메서드)로 한다. 입력 조합과 추가 자료는 위임 전에 검사한다. 이 메서드는 사실·사진·제품 상세 정보로 자동 장수와 3장~자동 장수 범위를 정하고, 특징 수·장면 유무·빠진 이유·근거 있는 사실 번호·상세 정보 사본을 `MixedLayout`에 남긴다. 되묻기에서도 같은 검사·계산을 쓰며 notes에 구성 안내를 더하지 않는다. 날짜가 필요한 productDraft·subjectDraft·resolvePhotos·BriefResolver.resolve는 호출자가 준 LocalDate로 자료 유효성을 확인한다. 도메인은 현재 날짜를 읽지 않는다.
 
 `BriefAssembly.resolvePhotos`는 일반 단일 제품의 장수도 `CardCount.forProduct`로 맞춘다. 사진이 많아도 장수를 늘리지 않는다. 선택한 장수가 내용 상한보다 크면 줄이고 참고 사항에 장수 조절 설명을 보존한다. 엔진은 이 설명을 결과 안내로 돌려준다.
 

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import app.adcheck.ad.domain.CopyResult;
+import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.shared.domain.ai.LlmUsage;
 
 /**
@@ -26,5 +28,14 @@ public record PhotoPlan(Map<Integer, UUID> cards, List<Excluded> excluded, boole
 
 	public static PhotoPlan none() {
 		return new PhotoPlan(Map.of(), List.of(), false, null);
+	}
+
+	/** 이 카드의 사진을 asset으로 바꿀 수 있는지. 제품 소속을 지키고, 혼합형은 장면 종류와 한 번만 쓰기 규칙도 지킨다. */
+	public boolean replaceable(CopyResult copy, int card, AdPhoto asset) {
+		if (!copy.matchesSubject(card, asset)) return false;
+		if (!copy.template().requiresRolePhotos()) return true;
+		if (cards.entrySet().stream().anyMatch(e -> e.getKey() != card && e.getValue().equals(asset.id()))) return false;
+		var role = copy.cards().get(card - 1).role();
+		return !role.scenePhotoOnly() || asset.kind() == AdPhoto.Kind.SCENE;
 	}
 }

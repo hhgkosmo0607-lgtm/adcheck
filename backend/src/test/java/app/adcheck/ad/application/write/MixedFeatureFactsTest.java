@@ -117,7 +117,7 @@ class MixedFeatureFactsTest {
 		// 저장된 문안에 맞춘 브리프로 고치기·검사를 해도 카드 수가 맞는다
 		var fitted = brief.fitTo(result.copy());
 		assertThat(fitted.specs()).hasSize(4);
-		assertThat(MixedFlow.featureFacts(fitted)).containsExactly(Map.entry(2, "fact_01"), Map.entry(3, "fact_02"));
+		assertThat(new MixedFlow(fitted).featureFacts()).containsExactly(Map.entry(2, "fact_01"), Map.entry(3, "fact_02"));
 		assertThat(CopyValidator.validate(result.copy(), fitted, Samples.ctx())).isEmpty();
 		// 다시 쓸 때 문제 칸과 정해 둔 사실을 알려 준다
 		var rewrite = llm.calls.stream().filter(c -> c.stage() == Stage.COPY && c.user().contains("[이 카드는 fact_03만")).toList();

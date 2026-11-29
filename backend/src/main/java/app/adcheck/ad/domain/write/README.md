@@ -18,4 +18,4 @@
 
 `EngineResult`의 검수·사용량·안내와 `ReviewRound`의 문제 목록은 생성 시 복사한다. null을 받던 목록은 null을 유지한다. 컬렉션 수정 차단은 `architecture/ObjectDesignTest`, 중첩 기획은 `ad/domain/DomainOwnershipTest`가 확인한다.
 
-`FactReferences.java`는 사실 낱말의 겹침을 세어 장점 칸의 빠진 사실 번호를 보완한다. 근거 있는 사실 중 가장 많이 겹치는 것을 고르며 여러 제품의 사실 소속도 지킨다. 목록에 없는 번호는 문장을 바꾸지 않고 지운다. `CopyNormalizer.normalize(raw, brief, ctx)`가 전체 작성·부분 수정·카드 다시 쓰기의 정규화를 맡고, 혼합형은 이후 `MixedFlow.keepFeatureFacts`의 정해 둔 사실 규칙을 따른다. `CopyRelaxTest`로 확인한다.
+`FactReferences.java`는 사실 낱말의 겹침을 세어 장점 칸의 빠진 사실 번호를 보완한다. 근거 있는 사실 중 가장 많이 겹치는 것을 고르며 여러 제품의 사실 소속도 지킨다. 목록에 없는 번호는 문장을 바꾸지 않고 지운다. `CopyNormalizer.normalize(raw, brief, ctx)`가 전체 작성·부분 수정·카드 다시 쓰기의 정규화를 맡고, 혼합형은 이후 `MixedFlow.keepFeatureFacts`(`new MixedFlow(brief)`)의 정해 둔 사실 규칙을 따른다. `CopyRelaxTest`로 확인한다.

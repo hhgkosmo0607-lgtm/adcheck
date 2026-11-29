@@ -20,7 +20,7 @@ import app.adcheck.support.Samples;
 class MixedContentTest {
     final UserId user = new UserId(UUID.randomUUID());
     final UUID id = UUID.randomUUID(), photo = UUID.randomUUID(), nextPhoto = UUID.randomUUID(), replacement = UUID.randomUUID();
-    final List<CardSpec> specs = MixedFlow.specs(1, true, false, null);
+    final List<CardSpec> specs = MixedFlow.specs(1, true, false, false, null, null);
     final CopyResult copy = new CopyResult(TemplateType.MIXED,
             java.util.stream.IntStream.range(0, specs.size()).mapToObj(i -> new CardCopy(i + 1, specs.get(i).role(), specs.get(i).photoKind(), specs.get(i).slots().stream()
                     .map(s -> new SlotCopy(s.name(), "원래 문장", List.of("fact_01"), false)).toList())).toList(), "원래 캡션", List.of());

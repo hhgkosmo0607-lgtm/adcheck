@@ -10,7 +10,6 @@ import app.adcheck.ad.domain.Content;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.photo.PhotoPlan;
-import app.adcheck.ad.domain.photo.PhotoRules;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.error.BadRequestException;
 
@@ -35,9 +34,9 @@ public class SwapPhoto {
 			throw new BadRequestException("이 제품의 사진이 아닙니다");
 		}
 		AdPhoto chosen = src.ctx().assets().stream().filter(a -> a.id().equals(photoId)).findFirst().orElseThrow();
-		if (!PhotoRules.matchesSubject(prev.copy(), card, chosen))
+		if (!prev.copy().matchesSubject(card, chosen))
 			throw new BadRequestException("이 카드에서 소개하는 제품의 사진을 골라주세요");
-		if (!PhotoRules.replaceable(prev.copy(), plan, card, chosen))
+		if (!plan.replaceable(prev.copy(), card, chosen))
 			throw new BadRequestException("이 카드에는 다른 카드에서 쓰지 않은 사진을 골라주세요. 생활 장면은 사용 장면 사진만 쓸 수 있어요");
 		if (current.equals(photoId)) throw new BadRequestException("이미 이 사진입니다");
 		Map<Integer, UUID> cards = new HashMap<>(plan.cards());

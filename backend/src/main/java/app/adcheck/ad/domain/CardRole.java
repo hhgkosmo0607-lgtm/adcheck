@@ -46,6 +46,11 @@ public enum CardRole {
 		return this == BENEFIT;
 	}
 
+	/** 혼합형 특징 카드가 사진을 꽉 채우고 띠 위에 글을 쓰는 차례인지 (세 번째 특징부터: 룩북형 모양). ordinal은 같은 역할의 몇 번째(1부터) */
+	public boolean bleedsAsFeature(int ordinal) {
+		return this == BENEFIT && ordinal >= 3;
+	}
+
 	/** 마지막 제품 정보·가격 카드(구매 안내·혜택 조건). 사진을 어둡게 깔고 글을 얹어도 되는 유일한 카드다 */
 	public boolean purchaseInfo() {
 		return this == CTA || this == TERMS;

@@ -60,7 +60,7 @@ AI 없이 코드로 하는 검사. 통과하지 못하면 이유를 붙여 다�
 
 `CopyValidator.java`는 카드 글을 쓰지 않는 구성에서 카드의 핵심 특징 사용 검사를 생략한다. 표지 길이·사진 카드의 빈 칸·캡션·해시태그 수 검사는 유지한다. 법규·말투 검사의 대상 사본은 `CopyResult.reviewCopy`가 정한다.
 
-`CopyValidator`는 혼합형 특징 카드가 정해 둔 사실 하나만 쓰는지(`MixedFlow.validate(copy, brief)`, 예전 브리프는 서로 다른 사실 하나)와 후기·혜택의 카드·캡션 필수 표시를 검사한다.
+`CopyValidator`는 혼합형 특징 카드가 정해 둔 사실 하나만 쓰는지(`new MixedFlow(brief).validate(copy)`, 예전 브리프는 서로 다른 사실 하나)와 후기·혜택의 카드·캡션 필수 표시를 검사한다.
 
 ## 고치기 횟수를 다 쓴 뒤 (Fallback)
 

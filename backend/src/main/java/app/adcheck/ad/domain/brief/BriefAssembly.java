@@ -1,6 +1,7 @@
 package app.adcheck.ad.domain.brief;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import app.adcheck.ad.domain.CardFlow;
 import app.adcheck.ad.domain.Genre;
 import app.adcheck.ad.domain.Goal;
 import app.adcheck.ad.domain.MixedFlow;
+import app.adcheck.ad.domain.MixedLayout;
 import app.adcheck.ad.domain.TemplateType;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdFact;
@@ -20,6 +22,7 @@ import app.adcheck.ad.domain.context.AdProduct;
 import app.adcheck.ad.domain.context.CreativeMaterials;
 import app.adcheck.ad.domain.look.Look;
 import app.adcheck.shared.domain.PhotoUse;
+import app.adcheck.shared.domain.ProductSpecs;
 import app.adcheck.shared.domain.error.BadRequestException;
 
 /** 광고 요청을 저장 없이 검사하고 브리프로 조립한다. */
@@ -61,6 +64,23 @@ public record BriefAssembly(UUID productId, String text, Goal goal, TemplateType
 			throw new BadRequestException(template.label() + " 구성은 제품 하나를 소개할 때만 쓸 수 있어요. 주제 정보글·여러 제품에는 쓸 수 없어요");
 	}
 
+	/** 혼합형: 근거 있는 특징·사진·상세 정보로 구성과 장수를 정한다. */
+	private static BriefDraft resolveMixed(BriefDraft draft, AdContext ctx) {
+		var b = draft.toBuilder();
+		// 특징 카드는 저장 순서의 앞 사실을 쓴다: 쓰임이 드러나는 사실을 숫자 사양·소재·색보다 앞에 둔다 (핵심 사실은 MixedLayout이 맨 앞에)
+		var facts = ctx.facts().stream().filter(AdFact::hasEvidence).filter(f -> !f.code().startsWith("creative_"))
+				.sorted(Comparator.comparing(f -> !f.showsUse())).map(AdFact::code).toList();
+		if (facts.isEmpty()) throw new BadRequestException("제품 특징과 근거를 하나 이상 적어주세요");
+		boolean scene = ctx.sceneCount() > 0;
+		boolean photo = ctx.photoCount() >= MixedFlow.PHOTO_CARD_MIN_PHOTOS;
+		ProductSpecs specs = ctx.product() == null ? ProductSpecs.NONE : ctx.product().specs();
+		var range = CardCount.forMixedRange(facts.size(), scene, specs.hasLines(), photo, b.look.extras());
+		if (b.cardCount == null) b.cardCount = range.max();
+		if (!range.contains(b.cardCount)) throw new BadRequestException(range.mixedMessage());
+		b.mixedLayout = MixedLayout.resolve(facts, scene, specs, photo, b.look.extras(), b.cardCount);
+		return b.build();
+	}
+
 	private static int photoCount(AdContext ctx) {
 		try { return CardCount.forPhotos(ctx.photoCount()).value(); }
 		catch (IllegalArgumentException e) { throw new BadRequestException(e.getMessage()); }
@@ -71,7 +91,7 @@ public record BriefAssembly(UUID productId, String text, Goal goal, TemplateType
         if (draft.template() != null && draft.template().fixedCardFlow()) {
             validateTemplate(draft.template(), draft.look(), draft.subject());
             CreativeMaterials.applyLookForNew(ctx, draft.look(), draft.subject(), today);
-            return MixedFlow.resolveLayout(draft, ctx);
+            return resolveMixed(draft, ctx);
         }
         if (draft.template() == null || !draft.template().cardsForPhotos()) return limitContent(draft, ctx);
 		validateTemplate(draft.template(), draft.look(), draft.subject());

@@ -62,7 +62,7 @@ public record MixedLayout(int features, boolean scene, ProductSpecs specs, List<
         var omitted = new ArrayList<Omitted>();
         int features = facts.size();
         var remaining = new ArrayList<>(MixedFlow.specs(features, scene, ProductSpecs.orNone(specs).hasLines(), photo, extras, count));
-        for (var card : MixedFlow.specs(features, scene, ProductSpecs.orNone(specs).hasLines(), photo, extras)) {
+        for (var card : MixedFlow.specs(features, scene, ProductSpecs.orNone(specs).hasLines(), photo, extras, null)) {
             if (!remaining.remove(card)) omitted.add(new Omitted(card.role(), "고른 장수에 맞춰 뺐어요"));
         }
         if (!scene) omitted.add(new Omitted(CardRole.SCENE, "생활 장면 사진이 없어요"));

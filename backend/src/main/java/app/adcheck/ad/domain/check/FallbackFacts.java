@@ -17,7 +17,7 @@ record FallbackFacts(CopyResult copy, Brief brief, AdContext ctx) {
 	String choose(int card, String preferred, boolean fresh) {
 		var candidates = new ArrayList<String>();
 		if (preferred != null) candidates.add(preferred);
-		var assigned = MixedFlow.featureFacts(brief).get(card);
+		var assigned = new MixedFlow(brief).featureFacts().get(card);
 		if (assigned != null) candidates.add(assigned);
 		if (!fresh) copy.cards().get(card - 1).slots().forEach(s -> candidates.addAll(s.factIds()));
 		Set<String> used = new HashSet<>();

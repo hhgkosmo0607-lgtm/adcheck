@@ -59,8 +59,8 @@ public final class CopyNormalizer {
 				.map(t -> t.startsWith("#") ? t : "#" + t)
 				.map(t -> t.replace(" ", ""))
 				.distinct().limit(TemplateType.HASHTAG_MAX).toList();
-		return MixedFlow.keepFeatureFacts(new CopyResult(brief.template(), cards, raw.caption() == null ? null : raw.caption().strip(), tags,
-				raw.coverOptions(), brief.subject()), brief);
+		return new MixedFlow(brief).keepFeatureFacts(new CopyResult(brief.template(), cards, raw.caption() == null ? null : raw.caption().strip(), tags,
+				raw.coverOptions(), brief.subject()));
 	}
 
 	/** 다른 안에는 무료 규칙 검사만 한다. 본문·캡션의 문제 때문에 다른 안을 버리지 않는다. */

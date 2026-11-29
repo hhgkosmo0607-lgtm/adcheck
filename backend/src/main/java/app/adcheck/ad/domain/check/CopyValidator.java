@@ -114,7 +114,7 @@ public final class CopyValidator {
 		}
 		var choice = brief.look().creativeChoice();
 		problems.addAll(CardFlow.validate(copy, choice));
-		if (brief.template().assignsFeatureFacts()) problems.addAll(MixedFlow.validate(copy, brief));
+		if (brief.template().assignsFeatureFacts()) problems.addAll(new MixedFlow(brief).validate(copy));
 		CreativeMaterials.material(choice).ifPresent(material -> problems.addAll(material.validate(copy, brief)));
 		if (brief.look().extras() != null) brief.look().extras().materials().forEach(m -> problems.addAll(m.validate(copy, brief)));
 		return problems;

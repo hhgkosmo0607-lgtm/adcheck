@@ -17,7 +17,6 @@ import static app.adcheck.ad.domain.render.PhotoPlacement.TOP;
 import java.util.List;
 
 import app.adcheck.ad.domain.CardRole;
-import app.adcheck.ad.domain.MixedFlow;
 import app.adcheck.ad.domain.TemplateType;
 import app.adcheck.ad.domain.look.CardStyle;
 
@@ -82,7 +81,7 @@ public final class PlacementPolicy {
 	 */
 	public static PhotoPlacement choose(TemplateType template, CardRole role, int roleOrdinal, boolean photo, PhotoShape shape,
 			boolean screens, RenderInput.Options options, int card, List<PhotoPlacement> previous) {
-		if (photo && template.usesRoleSlots() && MixedFlow.featureBleeds(role, roleOrdinal)) return band(shape, TOP);
+		if (photo && template.usesRoleSlots() && role.bleedsAsFeature(roleOrdinal)) return band(shape, TOP);
 		return choose(template, role, photo, shape, screens, options, card, previous);
 	}
 

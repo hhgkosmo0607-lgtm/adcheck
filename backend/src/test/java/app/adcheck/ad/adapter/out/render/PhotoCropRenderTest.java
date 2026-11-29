@@ -103,7 +103,7 @@ class PhotoCropRenderTest {
 	/** 혼합형 새 순서: 표지 → 특징(소개) → 사진만 → 특징(정보, 글만) → 장면 → 특징(룩북) → 구매. 한 장씩과 모음 그림을 남긴다 */
 	@Test
 	void mixedCarouselMixesLookbookInfoIntroAndPhotoCards() throws Exception {
-		var specs = app.adcheck.ad.domain.MixedFlow.specs(3, true, false, true, null);
+		var specs = app.adcheck.ad.domain.MixedFlow.specs(3, true, false, true, null, null);
 		var text = java.util.Map.of(CardRole.COVER, new String[] {"아침 커피를 넉넉하게", "하루공방 머그"},
 				CardRole.BENEFIT, new String[] {"350ml 넉넉한 용량", "아침 커피를 한 번에 가득"},
 				CardRole.SCENE, new String[] {"책상 위 작은 쉼표", "일하다 한 모금"},

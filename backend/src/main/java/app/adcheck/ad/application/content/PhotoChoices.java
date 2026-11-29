@@ -8,7 +8,6 @@ import app.adcheck.ad.domain.Content;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.photo.PhotoPlan;
-import app.adcheck.ad.domain.photo.PhotoRules;
 import app.adcheck.shared.domain.UserId;
 
 /** 카드에서 고를 수 있는 사진과 허용 카드 번호를 읽는다. */
@@ -26,7 +25,7 @@ public class PhotoChoices {
 				plan.cards().entrySet().stream().filter(e -> e.getValue().equals(a.id())).map(Map.Entry::getKey).sorted().toList(),
 				plan.excluded().stream().filter(e -> a.id().equals(e.photoId())).map(PhotoPlan.Excluded::reason).findFirst()
 						.orElse(null),
-				plan.cards().keySet().stream().filter(card -> PhotoRules.replaceable(c.copy(), plan, card, a)).sorted().toList()))
+				plan.cards().keySet().stream().filter(card -> plan.replaceable(c.copy(), card, a)).sorted().toList()))
 				.toList();
 	}
 

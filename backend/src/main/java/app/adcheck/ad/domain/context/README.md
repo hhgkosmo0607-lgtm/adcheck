@@ -3,7 +3,7 @@
 | 파일 | 역할 |
 | --- | --- |
 | `AdMaterials.java` | 제품별 원본 재료, 사실 번호 접두어·주제 사실·단일 제품 판단을 적용해 AdContext 조립 |
-| `AdContext.java` | 브랜드·제품 목록·사실·사진, 기본 타깃·사실 번호 조회·로고를 뺀 사진을 순서대로 `photos`(맨 앞이 대표, 표지 고정은 `photo/PhotoRules.withCover`)·photoCount·사용 장면 sceneCount·저장 전 타깃 사본 withProductTarget |
+| `AdContext.java` | 브랜드·제품 목록·사실·사진, 기본 타깃·사실 번호 조회·로고를 뺀 사진을 순서대로 `photos`(맨 앞이 대표, 표지 고정은 `photo/PhotoSelection.withCover`)·photoCount·사용 장면 sceneCount·저장 전 타깃 사본 withProductTarget |
 | `AdBrand.java` | 광고용 브랜드, Tone·Design·Category, 이번 광고의 색 적용. Design.cardStyle은 기억한 분위기 이름이며 options·색 사본에서도 보존 |
 | `AdProduct.java` | 광고용 제품 이름·가격·링크·타깃·장르·상세 정보(`ProductSpecs`, 혼합형 상세 카드용). `withSpecs`는 사본. `displayPrice`는 숫자·쉼표·공백으로만 된 가격을 원 단위 쉼표 표시로 바꾸고 저장 값은 보존 |
 | `AdFact.java` | 사실 번호·내용·근거, hasEvidence, `showsUse`(쓰임이 드러나는 사실인지: 숫자+단위·원단·소재·컬러·크기 같은 사양이 아니면 참. 혼합형 특징 카드가 먼저 고른다) |

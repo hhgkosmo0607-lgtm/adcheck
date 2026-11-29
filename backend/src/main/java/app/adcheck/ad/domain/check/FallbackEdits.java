@@ -139,7 +139,7 @@ final class FallbackEdits {
 	private void keyFact() {
 		String key = brief.keyFactId();
 		var specs = brief.specs();
-		int target = MixedFlow.featureFacts(brief).entrySet().stream().filter(e -> e.getValue().equals(key))
+		int target = new MixedFlow(brief).featureFacts().entrySet().stream().filter(e -> e.getValue().equals(key))
 				.map(Map.Entry::getKey).findFirst().orElse(0);
 		for (int n = 1; target == 0 && n <= specs.size(); n++)
 			if (specs.get(n - 1).role() == CardRole.BENEFIT && claimBody(specs.get(n - 1))) target = n;
@@ -164,19 +164,19 @@ final class FallbackEdits {
 
 	/** 혼합형 특징 카드는 빼고, 뺄 수 없으면 정해 둔 사실(없으면 다른 카드가 쓰지 않은 사실) 문장으로 바꾼다. */
 	private void feature(int n) {
-		if (MixedFlow.canDrop(brief, n)) {
+		if (new MixedFlow(brief).canDrop(n)) {
 			drop(n);
 			return;
 		}
-		String assigned = MixedFlow.featureFacts(brief).get(n);
+		String assigned = new MixedFlow(brief).featureFacts().get(n);
 		updateCard(n, card -> new CardCopy(card.index(), card.role(), card.photoKind(), card.slots().stream()
 				.map(s -> new SlotCopy(s.name(), s.text(), List.of(), false)).toList()));
 		factText(n, "body", assigned, assigned == null);
 	}
 
 	private void drop(int n) {
-		String fact = MixedFlow.featureFacts(brief).get(n);
-		brief = MixedFlow.drop(brief, n);
+		String fact = new MixedFlow(brief).featureFacts().get(n);
+		brief = new MixedFlow(brief).drop(n);
 		var cards = new ArrayList<CardCopy>();
 		for (var card : copy.cards()) {
 			if (card.index() == n) continue;

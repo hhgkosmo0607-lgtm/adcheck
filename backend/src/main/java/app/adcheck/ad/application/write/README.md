@@ -66,7 +66,7 @@ CopyAi에서 CardCopy·Problem 목록·칸 수정 값을 받아 검증·재시�
 
 `domain/write/CatalogCardCopy.java`는 사진만 구성의 표지를 카탈로그 제품명·브랜드명으로 채우고 나머지는 빈 사진 카드로 만든다. 제목 30자·부제 20자를 넘는 이름은 유니코드 문자 단위로 자른다. `CopyEngine`은 기획을 생략하고 `CopyAttempt`는 캡션·해시태그만 작성한 뒤 이 클래스로 카드 구조를 채운다. `CopyReviewer`·`EditChecker`는 캡션·해시태그만 법규·말투 검수한다. 표지는 직접 길이 범위 안에서 고칠 수 있고 사진 카드는 다시 쓰기를 거절한다. `CopyEngineTest`가 v1·v2 호출 수·검수 범위·직접 편집을 확인한다.
 
-`domain/write/CopyNormalizer`: 혼합형 상세 카드(SPEC)는 규격에 없는 칸(AI가 지어 보낸 표 값 등)을 버리고 제목만 남긴다. 표는 브리프의 상세 정보 사본을 입력 그대로 그린다. 혼합형 특징 카드는 `MixedFlow.keepFeatureFacts`로 근거 번호를 정해 둔 사실로 좁힌다 (전체 작성·칸 고치기·카드 다시 쓰기 모두). 테스트: `SpecCardCopyTest`, `MixedFeatureFactsTest`(핵심 사실 덧붙임은 재시도 없이 통과, 겹친 카드는 그 칸만 고치기, 끝까지 틀리면 그 특징 카드를 빼고 완성, 핵심 사실 카드는 빼지 않고 사실 문장으로 바꿈).
+`domain/write/CopyNormalizer`: 혼합형 상세 카드(SPEC)는 규격에 없는 칸(AI가 지어 보낸 표 값 등)을 버리고 제목만 남긴다. 표는 브리프의 상세 정보 사본을 입력 그대로 그린다. 혼합형 특징 카드는 `new MixedFlow(brief).keepFeatureFacts`로 근거 번호를 정해 둔 사실로 좁힌다 (전체 작성·칸 고치기·카드 다시 쓰기 모두). 테스트: `SpecCardCopyTest`, `MixedFeatureFactsTest`(핵심 사실 덧붙임은 재시도 없이 통과, 겹친 카드는 그 칸만 고치기, 끝까지 틀리면 그 특징 카드를 빼고 완성, 핵심 사실 카드는 빼지 않고 사실 문장으로 바꿈).
 
 `CoverSelectorTest`는 가짜 AI로 최고점 선택·후보 탈락·원문 유지·카피 한 번에 점수 받기·후보 묶음 검수 한 번·사용량 기록을 확인한다.
 

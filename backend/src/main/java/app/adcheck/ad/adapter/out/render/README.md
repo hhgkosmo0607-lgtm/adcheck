@@ -8,7 +8,7 @@
 | --- | --- |
 | `CardRenderer.java` | CardPainter 구현. card.css 읽기, 두 그리기에 위임, 동기화와 닫기, 기존 fills 호출 유지 |
 | `Chromium.java` | 크로미움 시작·다시 시작·닫기, 카드 크기(`LayoutSpec`) 컨텍스트, 기본 글꼴과 /fonts/*.woff2·파일 응답 |
-| `CardFiles.java` | 그리기마다 로고·제품별 배경·사진·HTML 파일 등록과 주소 만들기 (배경 선택은 PhotoRules에 위임) |
+| `CardFiles.java` | 그리기마다 로고·제품별 배경·사진·HTML 파일 등록과 주소 만들기 (배경 선택은 `CopyResult.backdropCard`) |
 | `TemplatePainter.java` | Palette·LayoutChoice·PlacementPolicy로 기본 틀 배치·색·사진 자리 선택, PhotoFit으로 제품이 기본 칸에 안 들어가면 사진 칸 늘리기, 글 자동 맞춤 뒤 제품이 잘리지 않게 사진 넣기, 넘치면 위아래 분할·기본 배치·사진 없이 다시 그리기. 테스트용 지정은 인자로 받음 |
 | `PhotoSize.java` | 사진 파일 머리에서 가로·세로 크기를 읽어 제품 위치와 함께 `PhotoShape`로 (못 읽으면 0×0) |
 | `DesignPainter.java` | AI 디자인 그리기와 카드별 검사 인자·결과 만들기 |

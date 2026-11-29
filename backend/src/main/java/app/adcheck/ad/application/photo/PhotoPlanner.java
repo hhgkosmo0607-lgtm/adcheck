@@ -13,7 +13,7 @@ import app.adcheck.ad.domain.CopyResult;
 import app.adcheck.ad.domain.look.CreativeChoice;
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.ad.domain.photo.PhotoPlan;
-import app.adcheck.ad.domain.photo.PhotoRules;
+import app.adcheck.ad.domain.photo.PhotoSelection;
 import app.adcheck.shared.domain.PhotoUse;
 import app.adcheck.shared.domain.ai.LlmUsage;
 /** 사진 고르기 흐름. 표지는 맨 앞 사진, 나머지 카드는 AI가 고르고, AI 실패 시 종류 규칙으로 계속한다. */
@@ -35,10 +35,10 @@ public class PhotoPlanner {
 
 	/** @param usages AI 사진 고르기의 사용량 줄을 더할 곳. 고르기가 실패해 종류대로 넣어도 실패한 시도의 줄이 남는다 */
 	public PhotoPlan plan(CopyResult copy, List<Photo> photos, PhotoUse use, CreativeChoice choice, List<LlmUsage> usages) {
-		if (!copy.template().aiPicksPhotos()) return PhotoRules.inOrder(copy, assets(photos));
+		if (!copy.template().aiPicksPhotos()) return new PhotoSelection(copy, assets(photos)).inOrder();
 		PhotoPlan plan = plan(copy, photos, choice, usages);
 		// 혼합형은 한 사진을 한 번만 쓰므로 남은 사진을 더 채우지 않는다
-		return use == PhotoUse.ALL && !copy.template().requiresRolePhotos() ? PhotoRules.useAll(plan, copy, assets(photos), choice) : plan;
+		return use == PhotoUse.ALL && !copy.template().requiresRolePhotos() ? new PhotoSelection(copy, assets(photos)).useAll(plan, choice) : plan;
 	}
 
 	public PhotoPlan plan(CopyResult copy, List<Photo> photos) {
@@ -47,10 +47,10 @@ public class PhotoPlanner {
 
 	/** AI가 고르고, 표지는 맨 앞 사진으로 고정한 뒤 틀의 규칙(혼합형: 한 번만·장면 카드는 장면 사진)으로 고친다 */
 	private PhotoPlan plan(CopyResult copy, List<Photo> photos, CreativeChoice choice, List<LlmUsage> usages) {
-		if (!copy.template().aiPicksPhotos()) return PhotoRules.inOrder(copy, assets(photos));
+		if (!copy.template().aiPicksPhotos()) return new PhotoSelection(copy, assets(photos)).inOrder();
 		if (photos.isEmpty()) return PhotoPlan.none();
-		var all = assets(photos);
-		return PhotoRules.fitMixed(PhotoRules.withCover(pick(copy, photos, choice, usages), copy, all, choice), copy, all);
+		var all = new PhotoSelection(copy, assets(photos));
+		return all.fitMixed(all.withCover(pick(copy, photos, choice, usages), choice));
 	}
 
 	private PhotoPlan pick(CopyResult copy, List<Photo> photos, CreativeChoice choice, List<LlmUsage> usages) {
@@ -59,17 +59,18 @@ public class PhotoPlanner {
 			PhotoPlan plan = ai.pick(copy, sent, choice, usages);
 			if (plan != null) {
 				if (copy.subject() == null) return plan;
-				if (copy.subject().grouped()) return PhotoRules.balance(plan, copy, assets(photos), choice);
+				if (copy.subject().grouped()) return new PhotoSelection(copy, assets(photos)).balance(plan, choice);
 				var cards = new LinkedHashMap<>(plan.cards());
 				var rejected = plan.excluded().stream().map(PhotoPlan.Excluded::photoId).collect(Collectors.toSet());
-				PhotoRules.byKind(copy, assets(photos.stream().filter(p -> !rejected.contains(p.asset().id())).toList()), choice).cards().forEach(cards::putIfAbsent);
+				new PhotoSelection(copy, assets(photos.stream().filter(p -> !rejected.contains(p.asset().id())).toList())).byKind(choice).cards().forEach(cards::putIfAbsent);
 				return new PhotoPlan(cards, plan.excluded(), plan.byAi(), plan.usage());
 			}
 			log.warn("사진 고르기: AI 답을 쓸 수 없어 사진 종류대로 넣습니다");
 		} catch (RuntimeException e) {
 			log.warn("사진 고르기 실패, 사진 종류대로 넣습니다: {}", e.getMessage());
 		}
-		return copy.template().requiresRolePhotos() ? PhotoRules.forMixed(copy, assets(photos)) : PhotoRules.byKind(copy, assets(photos), choice);
+		var fallback = new PhotoSelection(copy, assets(photos));
+		return copy.template().requiresRolePhotos() ? fallback.forMixed() : fallback.byKind(choice);
 	}
 
 }

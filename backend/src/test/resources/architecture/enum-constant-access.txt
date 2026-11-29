@@ -66,8 +66,7 @@ ad.domain.context.AdBrand$Category -> ad.domain.check.ComplianceProfile
 ad.domain.context.AdPhoto$Kind -> ad.adapter.out.ai.PromptPhotoPicker
 ad.domain.context.AdPhoto$Kind -> ad.application.photo.CardImages
 ad.domain.context.AdPhoto$Kind -> ad.domain.context.AdContext
-ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoAccess
-ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoAdjustment
+ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoPlan
 ad.domain.context.AdPhoto$Kind -> ad.domain.photo.PhotoSelection
 ad.domain.context.AdPhoto$Kind -> catalog.application.PhotoFocusFiller
 ad.domain.look.CardStyle$Placement -> ad.domain.render.PlacementPolicy

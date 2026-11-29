@@ -29,3 +29,5 @@ ArchUnit은 main 클래스만 읽고 테스트 클래스는 제외한다. `Objec
 `enum-constant-access.txt`에 내 저장소 흐름의 자리 9줄을 이유와 함께 더했다: 문서 작업의 종류·상태·단계·사용량(`DocumentJob`·`ManageDocuments`·`ProductDocument`·`ReadDocument`·`DocumentFactExtractor`), 받은 글 검수(`TextReview`의 규칙·본문 구역, `ReviewText`의 사용량). 사실의 상태(`BrandFact.Status`)는 `BrandFact`의 메서드로만 바꿔 줄을 더하지 않았다. 규칙은 느슨하게 하지 않았다.
 
 `enum-constant-access.txt`에 제품 업종 2줄을 더했다: `ProductLine -> Genre`(장르마다 업종), `ProductLine -> PageCategory`(구성마다 업종). 예전에는 page·web이 장르 이름을 글자로 비교했다. 둘 다 enum 생성자 값이라 분기가 퍼지지 않는다.
+
+`enum-constant-access.txt`의 사진 종류 줄을 1줄 줄였다: 사진 규칙을 `PhotoSelection`(배정·보정)과 `PhotoPlan.replaceable`(교체 가능 여부)로 모으면서 `AdPhoto$Kind -> PhotoAccess`·`PhotoAdjustment` 2줄을 빼고 `AdPhoto$Kind -> PhotoPlan` 1줄을 더했다. `ObjectDesignTest` 허용 목록은 바꾸지 않았다(혼합형 특징 사실 규칙은 그대로 `MixedFlow` 안에 있다).

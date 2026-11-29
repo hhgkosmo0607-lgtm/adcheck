@@ -36,6 +36,6 @@ RequestToPreviewFlowTest·SubjectFlowTest·ErrorContractTest: 편집·사진·�
 
 기존 광고 수정·사진 바꾸기·되돌리기는 `CreativeMaterials.applyLook`로 혼합형 자료를 이어받는다. 끝난 혜택도 지난 광고의 편집은 허용한다.
 
-`SwapPhoto`·`PhotoChoices`는 `PhotoRules.replaceable`로 혼합형의 사진 중복·장면 사진 종류를 함께 확인한다.
+`SwapPhoto`·`PhotoChoices`는 `PhotoPlan.replaceable`로 혼합형의 사진 중복·장면 사진 종류를 함께 확인한다.
 
 상세 정보: `ContentVersions`는 편집·되돌리기 때 브리프에 저장된 상세 정보 사본(`MixedLayout.specs`)으로 그림 옵션을 만든다(나중에 제품 상세 정보를 고쳐도 지난 광고의 표는 그대로).

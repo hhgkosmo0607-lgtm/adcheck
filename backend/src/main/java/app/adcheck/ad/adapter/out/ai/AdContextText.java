@@ -77,7 +77,7 @@ final class AdContextText {
 		section(u, "사실 목록 (제품 사실은 이것만 쓴다)", factLines(ctx.facts()));
 		materials(u, ctx);
 		section(u, "브랜드 금지 표현", joinOrNone(b.forbiddenTerms()));
-		section(u, "카드 틀 규격", TemplateSpecText.templateSpec(brief.template(), brief.specs(), MixedFlow.featureFacts(brief)));
+		section(u, "카드 틀 규격", TemplateSpecText.templateSpec(brief.template(), brief.specs(), new MixedFlow(brief).featureFacts()));
 	}
 
     static void materials(StringBuilder u, AdContext ctx) {

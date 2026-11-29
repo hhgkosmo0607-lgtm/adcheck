@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-import app.adcheck.ad.domain.photo.PhotoRules;
 import app.adcheck.ad.domain.render.RenderInput;
 
 /** 한 번 그릴 때 쓰는 파일과 같은 출처의 주소를 모은다. */
@@ -21,7 +20,7 @@ final class CardFiles {
 	}
 
 	String backdrop(RenderInput in, int card) {
-		Integer source = PhotoRules.backdropCard(in.copy(), card, in.cardPhotos().keySet());
+		Integer source = in.copy().backdropCard(card, in.cardPhotos().keySet());
 		return source == null ? null : put("/backdrop/" + card, in.cardPhotos().get(source));
 	}
 

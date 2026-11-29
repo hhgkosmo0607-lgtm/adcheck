@@ -87,12 +87,12 @@ public record Brief(
 
 	/** 저장된 문안에 맞춘 브리프. 혼합형에서 특징 카드를 뺀 문안이면 그 카드를 뺀 규격이 된다. */
 	public Brief fitTo(CopyResult copy) {
-		return MixedFlow.fit(this, copy);
+		return new MixedFlow(this).fitTo(copy);
 	}
 
 	/** 이 광고의 카드 규격 (장수에 맞춘 틀) */
 	public List<CardSpec> specs() {
-		if (template.fixedCardFlow()) return MixedFlow.forBrief(this);
+		if (template.fixedCardFlow()) return new MixedFlow(this).cardSpecs();
 		return CardFlow.apply(subject == null ? template.cards(cardCount) : subject.specs(template, cardCount),
 				look.creativeChoice(), subject);
 	}
