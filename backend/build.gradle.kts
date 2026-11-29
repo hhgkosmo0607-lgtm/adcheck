@@ -42,7 +42,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	// Docker 없이 진짜 PostgreSQL로 테스트·로컬 실행 (bootTestRun)
-	testImplementation("io.zonky.test:embedded-postgres:2.2.2")
+	testImplementation("io.zonky.test:embedded-postgres:2.2.3")
 	testImplementation(enforcedPlatform("io.zonky.test.postgres:embedded-postgres-binaries-bom:18.6.0"))
 	// 클린 아키텍처 계층 규칙 검사 (docs/design/architecture.md 4장)
 	testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
