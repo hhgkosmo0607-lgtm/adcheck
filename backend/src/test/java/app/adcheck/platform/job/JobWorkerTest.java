@@ -6,6 +6,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -20,12 +21,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import app.adcheck.platform.ai.LlmException;
 import app.adcheck.platform.config.AdcheckProperties;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.domain.JobStatus;
 import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiCaller;
 
-/** 공통 실패 계약으로 바꿔도 재시도 횟수·지연·사용자 문구를 지킨다. */
+/** 공통 실패 계약으로 바꿔도 재시도 횟수·지연·사용자 문구를 지킨다. 실패로 끝나면 제작 크레딧을 돌려준다. */
 class JobWorkerTest {
 
 	@ParameterizedTest
@@ -64,7 +66,7 @@ class JobWorkerTest {
         });
         var props = new AdcheckProperties(null, null, null, null, null, null, null,
                 new AdcheckProperties.Worker(true, Duration.ofSeconds(2)), null);
-        var worker = new JobWorker(queue, List.of(handler), props);
+        var worker = new JobWorker(queue, List.of(handler), props, mock(OutputCredits.class));
         assertThat(worker.runOnce()).isTrue();
         assertThat(AiCaller.USER.isBound()).isFalse();
         assertThat(worker.runOnce()).isTrue();
@@ -82,14 +84,18 @@ class JobWorkerTest {
 		var props = new AdcheckProperties(null, null, null, null, null, null, null,
 				new AdcheckProperties.Worker(true, Duration.ofSeconds(2)), null);
 
-		assertThat(new JobWorker(queue, List.of(handler), props).runOnce()).isTrue();
+		OutputCredits credits = mock(OutputCredits.class);
+		assertThat(new JobWorker(queue, List.of(handler), props, credits).runOnce()).isTrue();
 
 		if (retry) {
 			verify(queue).retryLater(job.id(), error.getMessage(), Duration.ofSeconds(30));
 			verify(handler, never()).onFailed(any(), any());
+			// 다시 시도하는 동안에는 크레딧을 돌려주지 않는다
+			verifyNoInteractions(credits);
 		} else {
 			verify(queue).fail(job.id(), expectedMessage, null);
 			verify(handler).onFailed(job, expectedMessage);
+			verify(credits).refund(job.user(), job.id());
 		}
 		verify(queue).claim();
 		verifyNoMoreInteractions(queue);

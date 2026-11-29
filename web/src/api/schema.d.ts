@@ -900,6 +900,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["credits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/ai-usage": {
         parameters: {
             query?: never;
@@ -1823,6 +1839,19 @@ export interface components {
         Me: {
             /** Format: uuid */
             id?: string;
+        };
+        CreditView: {
+            /** @enum {string} */
+            plan?: "FREE" | "PAID";
+            month?: string;
+            /** Format: int32 */
+            allowance?: number;
+            /** Format: int32 */
+            extra?: number;
+            /** Format: int32 */
+            used?: number;
+            /** Format: int32 */
+            remaining?: number;
         };
         AiUsageRow: {
             /** Format: uuid */
@@ -3664,6 +3693,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    credits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditView"];
                 };
             };
         };

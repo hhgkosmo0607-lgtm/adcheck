@@ -47,3 +47,8 @@ adcheck:
     enabled: false
   design:
     ai: false
+  # 테스트는 한 사용자가 결과물을 여러 번 만든다. 한도가 다 찬 경우는 CreditFlowTest가 DB 값을 바꿔 본다
+  credits:
+    monthly:
+      FREE: 1000
+      PAID: 2000

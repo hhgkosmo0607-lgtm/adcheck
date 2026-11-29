@@ -5,7 +5,7 @@
 | `CreateAd.java` | 제품·여러 제품·주제 요청의 조회·BriefAssembly 검사/조립·추출·카탈로그 쓰기·저장·제출 흐름 |
 | `AnswerQuestions.java` | 되묻기 답과 근거 반영, 완성하면 작업 등록 |
 | `Regenerate.java` | 제작 중인지 확인한 뒤 같은 브리프로 다시 등록 |
-| `SubmitAd.java` | 하루 생성 한도 확인 → 작업 등록 → 요청 상태 갱신 |
+| `SubmitAd.java` | 하루 생성 한도 확인 → 제작 크레딧 1개 쓰고 작업 등록(없으면 409) → 요청 상태 갱신 |
 
 CatalogReader·CatalogWriter·AdRequestStore·shared의 JobReader·JobScheduler를 쓴다. 장수 계산은 domain/CardCount가 맡는다. NewAd는 유스케이스 입력이며 HTTP 요청 record는 웹 어댑터에 둔다.
 

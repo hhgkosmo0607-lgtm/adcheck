@@ -1,0 +1,223 @@
+package app.adcheck.flow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.awt.Color;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
+
+import app.adcheck.page.application.port.PagePainter;
+import app.adcheck.platform.ai.LlmClient;
+import app.adcheck.platform.job.JobWorker;
+import app.adcheck.platform.job.PermanentJobFailure;
+import app.adcheck.shared.application.port.OutputCredits;
+import app.adcheck.shared.application.port.UnitOfWork;
+import app.adcheck.shared.domain.UserId;
+import app.adcheck.shared.domain.error.ConflictException;
+import app.adcheck.support.ApiTest;
+import app.adcheck.support.DemoLlmClient;
+import app.adcheck.support.IntegrationTest;
+import app.adcheck.support.Samples;
+
+/**
+ * 제작 크레딧: 요청할 때 1개 쓰고, 다 쓰면 쉬운 말로 거절하고, 작업이 실패하면 돌려주고(성공하면 그대로),
+ * 운영자가 SQL로 요금제를 바꾸거나 더 줄 수 있고, 동시에 요청해도 남은 수보다 더 쓰지 않는다.
+ * 테스트 설정의 한도는 무료 1000·유료 2000이다 (application-test.yml).
+ */
+@IntegrationTest
+@Import(CreditFlowTest.FakeAi.class)
+class CreditFlowTest extends ApiTest {
+
+	static final String EMPTY = "이번 달 만들 수 있는 횟수(1000번)를 모두 썼어요. 다음 달 1일에 다시 채워져요";
+
+	@TestConfiguration
+	static class FakeAi {
+		@Bean
+		@Primary
+		LlmClient demoLlm() {
+			return new DemoLlmClient();
+		}
+	}
+
+	@MockitoBean
+	PagePainter painter;
+
+	@Autowired
+	JobWorker worker;
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
+	OutputCredits credits;
+
+	@Autowired
+	UnitOfWork work;
+
+	@BeforeEach
+	void fakePainter() {
+		doAnswer(inv -> List.of(Samples.photo(Color.ORANGE, Color.WHITE))).when(painter).paint(any());
+	}
+
+	@Test
+	void requestSpendsAndEmptyMonthIsRefusedInPlainWords() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "크레딧");
+		JsonNode fresh = json(getAs(u, "/api/me/credits").andExpect(status().isOk()));
+		assertThat(fresh.path("plan").asString()).isEqualTo("FREE");
+		assertThat(fresh.path("month").asString()).isEqualTo(YearMonth.now(ZoneId.of("Asia/Seoul")).toString());
+		assertThat(fresh.path("allowance").asInt()).isEqualTo(1000);
+		assertThat(fresh.path("used").asInt()).isZero();
+		assertThat(fresh.path("remaining").asInt()).isEqualTo(1000);
+
+		postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product).andExpect(status().isAccepted());
+		drain();
+		// 성공한 작업은 돌려주지 않는다
+		assertThat(json(getAs(u, "/api/me/credits")).path("remaining").asInt()).isEqualTo(999);
+
+		// 다 쓰면 거절하고, 글도 남기지 않는다
+		setUsed(u, 1000);
+		var refused = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product).andExpect(status().isConflict()));
+		assertThat(refused.path("detail").asString()).isEqualTo(EMPTY);
+		assertThat(json(getAs(u, "/api/products/{id}/pages", product)).size()).isEqualTo(1);
+		assertThat(json(getAs(u, "/api/me/credits")).path("remaining").asInt()).isZero();
+
+		// 운영자가 이번 달에 더 준 크레딧 (docs/credits.md의 SQL과 같은 모양)
+		jdbc.sql("""
+				insert into credit_months (user_id, month, extra) values (:u, :m, 2)
+				on conflict (user_id, month) do update set extra = credit_months.extra + excluded.extra
+				""").param("u", u.id()).param("m", thisMonth()).update();
+		JsonNode granted = json(getAs(u, "/api/me/credits"));
+		assertThat(granted.path("extra").asInt()).isEqualTo(2);
+		assertThat(granted.path("remaining").asInt()).isEqualTo(2);
+		postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product).andExpect(status().isAccepted());
+		assertThat(json(getAs(u, "/api/me/credits")).path("remaining").asInt()).isEqualTo(1);
+		drain();
+
+		// 유료로 바꾸면 한도가 유료 값이 된다
+		jdbc.sql("""
+				insert into credit_plans (user_id, plan) values (:u, 'PAID')
+				on conflict (user_id) do update set plan = excluded.plan, updated_at = now()
+				""").param("u", u.id()).update();
+		JsonNode paid = json(getAs(u, "/api/me/credits"));
+		assertThat(paid.path("plan").asString()).isEqualTo("PAID");
+		assertThat(paid.path("allowance").asInt()).isEqualTo(2000);
+		assertThat(paid.path("remaining").asInt()).isEqualTo(2000 + 2 - 1001);
+
+		getAs(null, "/api/me/credits").andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void failedJobGivesTheCreditBackOnceAndRetrySpendsAgain() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "돌려주기");
+		doThrow(new PermanentJobFailure("상세페이지를 그리지 못했습니다", null)).when(painter).paint(any());
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("status").asString()).isEqualTo("FAILED");
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+
+		// 같은 작업을 두 번 돌려주지 않는다
+		UUID job = jdbc.sql("select job_id from credit_spends where user_id = :u").param("u", u.id()).query(UUID.class).single();
+		credits.refund(new UserId(u.id()), job);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+
+		// 다시 만들기는 새로 1개 쓰고, 성공하면 그대로 둔다
+		fakePainter();
+		postAs(u, "/api/pages/{id}/retry", Map.of(), id).andExpect(status().isAccepted());
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("status").asString()).isEqualTo("DONE");
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+
+		// 실패한 글도 크레딧이 없으면 다시 만들 수 없고, 글은 실패 상태로 남는다
+		doThrow(new PermanentJobFailure("상세페이지를 그리지 못했습니다", null)).when(painter).paint(any());
+		String second = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		drain();
+		setUsed(u, 1000);
+		assertThat(json(postAs(u, "/api/pages/{id}/retry", Map.of(), second).andExpect(status().isConflict())).path("detail").asString())
+				.isEqualTo(EMPTY);
+		assertThat(json(getAs(u, "/api/pages/{id}", second)).path("status").asString()).isEqualTo("FAILED");
+	}
+
+	/** 잠금 범위가 다른 요청(글·인스타)이 동시에 와도 DB 한 문장으로 세므로 남은 수만큼만 쓴다 */
+	@Test
+	void parallelSpendsNeverGoPastTheLimit() throws Exception {
+		User u = newUser();
+		createBrand(u, "동시");
+		UserId user = new UserId(u.id());
+		setUsed(u, 997);
+		int tries = 10;
+		var start = new CountDownLatch(1);
+		List<Future<Boolean>> results = new ArrayList<>();
+		try (var pool = Executors.newFixedThreadPool(tries)) {
+			for (int i = 0; i < tries; i++) {
+				String scope = "credit-test-" + i;
+				results.add(pool.submit(() -> {
+					start.await(5, TimeUnit.SECONDS);
+					try {
+						work.locked(user, scope, () -> credits.spend(user, UUID::randomUUID));
+						return true;
+					} catch (ConflictException e) {
+						return false;
+					}
+				}));
+			}
+			start.countDown();
+			int spent = 0;
+			for (var r : results) if (r.get(30, TimeUnit.SECONDS)) spent++;
+			assertThat(spent).isEqualTo(3);
+		}
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1000);
+		assertThat(jdbc.sql("select count(*) from credit_spends where user_id = :u").param("u", u.id()).query(Integer.class).single())
+				.isEqualTo(3);
+	}
+
+	private void setUsed(User u, int used) {
+		jdbc.sql("""
+				insert into credit_months (user_id, month, used) values (:u, :m, :used)
+				on conflict (user_id, month) do update set used = excluded.used
+				""").param("u", u.id()).param("m", thisMonth()).param("used", used).update();
+	}
+
+	private static LocalDate thisMonth() {
+		return YearMonth.now(ZoneId.of("Asia/Seoul")).atDay(1);
+	}
+
+	private String productWithFacts(User u, String brand) throws Exception {
+		String product = createProduct(u, brand);
+		addFact(u, product, "보온 12시간", "자체 시험 결과");
+		addFact(u, product, "무게 280g", "실측");
+		return product;
+	}
+
+	/** 대기열은 모든 테스트가 같이 쓰므로, 남은 작업까지 전부 처리한다 */
+	private void drain() {
+		while (worker.runOnce()) {
+		}
+	}
+}

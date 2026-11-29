@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useCredits } from "@/application/account/use-credits";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
 import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
+import { creditsHint, creditsProblem, remainingCredits } from "@/domain/account/credits";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
 import type { PageCategoryOption } from "@/domain/page/types";
 import type { StoreFact } from "@/domain/product/store-types";
@@ -61,8 +63,10 @@ function Compose({ productId, name, price, facts, pending, notices, category, ca
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const set = (patch: Partial<Composition>) => setC(prev => ({ ...prev, ...patch }));
-  const problem = composeProblem(c);
+  // 결과물 하나에 1번씩 쓴다. 남은 횟수보다 많이 고르면 만들기를 막는다 (서버도 다시 확인한다)
+  const credits = useCredits();
   const summary = compositionSummary(c);
+  const problem = composeProblem(c) ?? creditsProblem(credits.data, summary.outputs);
   const onlyAd = wantsAd(c.outputs) && pageOutputs(c.outputs).length === 0;
 
   async function make() {
@@ -81,6 +85,7 @@ function Compose({ productId, name, price, facts, pending, notices, category, ca
       // 하나도 요청하지 못했으면 이 화면에 남아 이유를 보인다
       setError(made.find(r => r.status === "rejected")?.reason ?? new Error("만들기를 요청하지 못했어요"));
       setBusy(false);
+      void credits.reload();
       return;
     }
     // 다 요청했으면 다음에는 처음 상태로 시작한다. 일부가 실패했으면 돌아와 다시 요청할 수 있게 둔다
@@ -198,7 +203,11 @@ function Compose({ productId, name, price, facts, pending, notices, category, ca
           <div className="flex justify-between gap-3"><dt className="text-muted">고른 사실</dt><dd className="font-bold">{summary.facts}개</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-muted">결과물</dt><dd className="font-bold">{summary.outputs}개</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-muted">필수 고지</dt><dd className="font-bold">{summary.notices}개</dd></div>
+          {credits.data && (
+            <div className="flex justify-between gap-3" title={creditsHint}><dt className="text-muted">이번 달 남은 횟수</dt><dd className="font-bold">{remainingCredits(credits.data)}번</dd></div>
+          )}
         </dl>
+        <p className="mt-2 text-xs text-muted">{creditsHint}</p>
         {summary.labels.length > 0 && <p className="mt-3 border-t border-line pt-3 text-sm text-muted">{summary.labels.join(", ")}</p>}
         <Button className="mt-5 w-full" busy={busy} disabled={problem !== null} onClick={() => void make()}>{onlyAd ? "인스타 광고 만들러 가기" : "만들기"}</Button>
         {problem && <p className="mt-2 text-sm text-muted">{problem}</p>}

@@ -86,6 +86,14 @@ adcheck:
   design:
     # AI가 광고마다 카드 디자인(HTML·CSS)을 짠다. 끄거나 디자인이 검사를 통과하지 못하면 기본 틀(card.css)로 그린다
     ai: ${DESIGN_AI:true}
+  # 결과물 제작 크레딧: 블로그 글·상세페이지·인스타 광고를 요청할 때 1개 쓰고, 실패하면 돌려준다 (docs/credits.md)
+  credits:
+    # 요금제마다 한 달에 만들 수 있는 수. 요금이 정해지기 전까지의 자리 값이다 (가격과 상관없음)
+    monthly:
+      FREE: ${ADCHECK_CREDITS_FREE:5}
+      PAID: ${ADCHECK_CREDITS_PAID:100}
+    # 달을 셀 시간대 (1일 0시에 다시 채워진다)
+    zone: Asia/Seoul
   storage:
     type: ${STORAGE_TYPE:local}
     local-dir: ${STORAGE_LOCAL_DIR:./data/storage}

@@ -13,10 +13,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import app.adcheck.platform.config.AdcheckProperties;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.domain.RetryableFailure;
 
 /**
  * 작업 처리. 대기열에서 하나씩 꺼내 처리한다.
+ * 작업이 실패로 끝나면 그 작업에 쓴 제작 크레딧을 돌려준다 (크레딧을 쓰지 않은 작업이면 아무것도 하지 않는다).
  * MVP는 API 서버와 같은 앱에서 돈다. 사용자가 늘면 이 부분만 떼어 여러 대로 늘린다 (claim이 SKIP LOCKED라 안전).
  */
 @Component
@@ -27,9 +29,11 @@ public class JobWorker {
 	private final JobQueue queue;
 	private final Map<JobKind, JobHandler> handlers = new EnumMap<>(JobKind.class);
 	private final boolean enabled;
+	private final OutputCredits credits;
 
-	public JobWorker(JobQueue queue, List<JobHandler> handlers, AdcheckProperties props) {
+	public JobWorker(JobQueue queue, List<JobHandler> handlers, AdcheckProperties props, OutputCredits credits) {
 		this.queue = queue;
+		this.credits = credits;
 		handlers.forEach(h -> this.handlers.put(h.kind(), h));
 		this.enabled = props.worker().enabled();
 	}
@@ -55,8 +59,7 @@ public class JobWorker {
 				log.warn("멈춘 작업을 대기열로 되돌림 id={} kind={}", job.id(), job.kind());
 			} else {
 				String msg = "처리가 멈췄습니다. 결과를 확인한 뒤 필요하면 다시 시도해주세요";
-				queue.fail(job.id(), msg, null);
-				if (handler != null) handler.onFailed(job, msg);
+				failed(job, handler, msg, null, msg);
 				log.warn("멈춘 작업을 실패 처리 id={} kind={}", job.id(), job.kind());
 			}
 		}
@@ -78,14 +81,12 @@ public class JobWorker {
 			queue.defer(job.id(), e.getMessage(), e.delay());
 		} catch (PermanentJobFailure e) {
 			log.info("작업 실패 id={} reason={}", job.id(), e.getMessage());
-			queue.fail(job.id(), e.getMessage(), e.payload());
-			if (handler != null) handler.onFailed(job, e.getMessage());
+			failed(job, handler, e.getMessage(), e.payload(), e.getMessage());
 		} catch (OutOfMemoryError | StackOverflowError e) {
 			// 메모리를 다 쓰게 만드는 입력은 다시 해도 같다. 처리 중으로 남기지 않고 실패로 끝낸다
 			log.error("작업이 메모리 한도를 넘김 id={} kind={}", job.id(), job.kind());
 			String msg = "자료가 너무 커서 처리하지 못했습니다";
-			queue.fail(job.id(), msg, null);
-			if (handler != null) handler.onFailed(job, msg);
+			failed(job, handler, msg, null, msg);
 		} catch (RuntimeException e) {
 			if (e instanceof RetryableFailure failure) {
 				if (failure.temporary() && job.attempts() < job.maxAttempts()) {
@@ -93,8 +94,7 @@ public class JobWorker {
 					queue.retryLater(job.id(), e.getMessage(), Duration.ofSeconds(30));
 				} else {
 					String msg = failure.failureMessage();
-					queue.fail(job.id(), msg, null);
-					handler.onFailed(job, msg);
+					failed(job, handler, msg, null, msg);
 				}
 				return true;
 			}
@@ -102,10 +102,21 @@ public class JobWorker {
 			if (handler != null && handler.retryable() && job.attempts() < job.maxAttempts()) {
 				queue.retryLater(job.id(), "일시적인 오류", Duration.ofSeconds(30));
 			} else {
-				queue.fail(job.id(), "제작 중 오류가 났습니다. 다시 만들어주세요", null);
-				if (handler != null) handler.onFailed(job, "제작 중 오류");
+				failed(job, handler, "제작 중 오류가 났습니다. 다시 만들어주세요", null, "제작 중 오류");
 			}
 		}
 		return true;
+	}
+
+	/** 실패로 끝낸다: 대기열에 실패를 적고, 쓴 크레딧을 돌려주고, 처리기에 알린다 */
+	private void failed(Job job, JobHandler handler, String error, String payload, String reason) {
+		queue.fail(job.id(), error, payload);
+		try {
+			credits.refund(job.user(), job.id());
+		} catch (RuntimeException e) {
+			// 돌려주기가 실패해도 작업 실패 처리는 끝낸다. 같은 작업은 한 번만 돌려주므로 나중에 다시 불러도 안전하다
+			log.error("크레딧을 돌려주지 못함 id={}", job.id(), e);
+		}
+		if (handler != null) handler.onFailed(job, reason);
 	}
 }

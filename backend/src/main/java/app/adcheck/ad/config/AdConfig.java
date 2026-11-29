@@ -51,6 +51,7 @@ import app.adcheck.shared.application.port.IdGenerator;
 import app.adcheck.shared.application.port.DeletedFiles;
 import app.adcheck.shared.application.port.JobReader;
 import app.adcheck.shared.application.port.JobScheduler;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.application.port.UnitOfWork;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -121,8 +122,9 @@ public class AdConfig {
 	}
 
 	@Bean
-	SubmitAd submitAd(AdRequestStore requests, JobReader jobs, JobScheduler scheduler, AdcheckProperties props, UnitOfWork work) {
-		return new SubmitAd(requests, jobs, scheduler, props.limits().dailyGenerations(), work);
+	SubmitAd submitAd(AdRequestStore requests, JobReader jobs, JobScheduler scheduler, AdcheckProperties props, UnitOfWork work,
+			OutputCredits credits) {
+		return new SubmitAd(requests, jobs, scheduler, props.limits().dailyGenerations(), work, credits);
 	}
 
 	@Bean

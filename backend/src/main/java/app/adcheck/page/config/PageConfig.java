@@ -19,6 +19,7 @@ import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.application.port.DeletedFiles;
 import app.adcheck.shared.application.port.IdGenerator;
 import app.adcheck.shared.application.port.JobScheduler;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.application.port.UnitOfWork;
 
 /** 블로그 글·상세페이지 요청·제작·고치기·조회의 조립. */
@@ -37,8 +38,8 @@ public class PageConfig {
 
 	@Bean
 	PageRequests pageRequests(PageStore store, ProductSheets catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
-			DeletedFiles files) {
-		return new PageRequests(store, catalog, scheduler, work, ids, files);
+			DeletedFiles files, OutputCredits credits) {
+		return new PageRequests(store, catalog, scheduler, work, ids, files, credits);
 	}
 
 	@Bean

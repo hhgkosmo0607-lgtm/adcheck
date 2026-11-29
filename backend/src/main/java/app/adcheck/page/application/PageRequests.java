@@ -14,6 +14,7 @@ import app.adcheck.page.domain.PageOptions;
 import app.adcheck.shared.application.port.DeletedFiles;
 import app.adcheck.shared.application.port.IdGenerator;
 import app.adcheck.shared.application.port.JobScheduler;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.shared.domain.JobKind;
 import app.adcheck.shared.domain.UserId;
@@ -21,7 +22,7 @@ import app.adcheck.shared.domain.error.BadRequestException;
 import app.adcheck.shared.domain.error.ConflictException;
 import app.adcheck.shared.domain.error.NotFoundException;
 
-/** 글 만들기 요청·다시 만들기·지우기. 제작은 작업 대기열이 맡는다. */
+/** 글 만들기 요청·다시 만들기·지우기. 제작은 작업 대기열이 맡고, 등록할 때 제작 크레딧을 1개 쓴다 (실패하면 작업 대기열이 돌려준다). */
 public class PageRequests {
 
 	/** 작업 payload에서 글 번호를 담는 칸 이름 */
@@ -34,15 +35,17 @@ public class PageRequests {
 	private final UnitOfWork work;
 	private final IdGenerator ids;
 	private final DeletedFiles files;
+	private final OutputCredits credits;
 
 	public PageRequests(PageStore store, ProductSheets catalog, JobScheduler scheduler, UnitOfWork work, IdGenerator ids,
-			DeletedFiles files) {
+			DeletedFiles files, OutputCredits credits) {
 		this.store = store;
 		this.catalog = catalog;
 		this.scheduler = scheduler;
 		this.work = work;
 		this.ids = ids;
 		this.files = files;
+		this.credits = credits;
 	}
 
 	/** @return 새 글 번호. 제작은 뒤에서 이어진다 */
@@ -87,6 +90,6 @@ public class PageRequests {
 	}
 
 	private void enqueue(UserId user, UUID pageId) {
-		scheduler.enqueue(user, null, JobKind.PAGE, Map.of(PAGE_ID, pageId.toString()));
+		credits.spend(user, () -> scheduler.enqueue(user, null, JobKind.PAGE, Map.of(PAGE_ID, pageId.toString())));
 	}
 }

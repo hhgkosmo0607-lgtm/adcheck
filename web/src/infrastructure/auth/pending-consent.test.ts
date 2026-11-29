@@ -25,6 +25,7 @@ function account(needed: boolean) {
     aiConnections: vi.fn(async () => []),
     connectAi: vi.fn(async () => ({ url: "https://example.invalid/auth" })),
     disconnectAi: vi.fn(async () => {}),
+    credits: vi.fn(async () => ({ plan: "FREE" as const, remaining: 5 })),
   } satisfies AccountRepository;
 }
 

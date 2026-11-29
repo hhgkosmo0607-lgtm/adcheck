@@ -2260,6 +2260,24 @@
         }
       }
     },
+    "/api/me/credits" : {
+      "get" : {
+        "tags" : [ "credit-controller" ],
+        "operationId" : "credits",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
@@ -4689,6 +4707,34 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }
+      },
+      "CreditView" : {
+        "type" : "object",
+        "properties" : {
+          "plan" : {
+            "type" : "string",
+            "enum" : [ "FREE", "PAID" ]
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "allowance" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "extra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "used" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

@@ -10,6 +10,7 @@ JobScheduler는 작업 종류와 값 목록을 받아 등록한다. JSON 저장 
 | `Clock.java` | 제작에 걸린 시간 측정 |
 | `IdGenerator.java` | 새 결과물 ID 생성 |
 | `UnitOfWork.java` | 사용자·범위별 잠금과 짧은 DB 트랜잭션. 실패하면 함께 되돌림 |
+| `OutputCredits.java` | 결과물 제작 크레딧: 1개 쓰고 작업 등록(`spend`), 실패한 작업에 쓴 것 돌려주기(`refund`). 구현은 account의 `MonthlyCredits` ([docs/credits.md](../../../../../../../../docs/credits.md)) |
 
 구현은 platform의 QueueJobReader·SystemValues·SpringUnitOfWork가 맡는다. 업무 모듈이나 저장 형식을 참조하지 않는다.
 

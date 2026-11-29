@@ -6,6 +6,8 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +40,7 @@ import app.adcheck.publishing.domain.IgAccount;
 import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.application.port.JobReader;
 import app.adcheck.shared.application.port.JobScheduler;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.shared.domain.JobKind;
 import app.adcheck.shared.domain.UserId;
@@ -54,6 +57,7 @@ class ConsistencyTest {
 	@Autowired PostStore posts;
 	@Autowired JobReader jobs;
 	@Autowired JobScheduler scheduler;
+	@Autowired OutputCredits credits;
 	UserId user;
 	UUID requestId;
 
@@ -72,6 +76,21 @@ class ConsistencyTest {
 				() -> attempt(() -> regenerate.regenerate(user, other))))
 				.containsExactlyInAnyOrder("성공", "오늘 만들 수 있는 횟수(1번)를 모두 썼습니다. 내일 다시 시도해주세요");
 		assertThat(jobs.countToday(user, JobKind.GENERATE)).isEqualTo(1);
+	}
+
+	@Test
+	void concurrentSubmissionsSpendOnlyTheCreditLeft() throws Exception {
+		var regenerate = regenerate(10);
+		UUID other = request();
+		// 이번 달 크레딧이 1개만 남았다 (테스트 설정의 무료 한도 1000)
+		jdbc.sql("insert into credit_months (user_id, month, used) values (:u, :m, 999)").param("u", user.value())
+				.param("m", YearMonth.now(ZoneId.of("Asia/Seoul")).atDay(1)).update();
+		assertThat(together(() -> attempt(() -> regenerate.regenerate(user, requestId)),
+				() -> attempt(() -> regenerate.regenerate(user, other))))
+				.containsExactlyInAnyOrder("성공", "이번 달 만들 수 있는 횟수(1000번)를 모두 썼어요. 다음 달 1일에 다시 채워져요");
+		assertThat(jobs.countToday(user, JobKind.GENERATE)).isEqualTo(1);
+		assertThat(jdbc.sql("select count(*) from credit_spends where user_id = :u").param("u", user.value())
+				.query(Integer.class).single()).isEqualTo(1);
 	}
 
 	@Test
@@ -146,7 +165,7 @@ class ConsistencyTest {
 		AdRequestStore requests = mock(AdRequestStore.class);
 		when(requests.find(eq(user), any())).thenAnswer(inv -> Optional.of(
 				new AdRequest(inv.getArgument(1), null, null, "", null, AdRequest.Phase.SUBMITTED, null)));
-		return new Regenerate(requests, new SubmitAd(requests, jobs, scheduler, limit, work));
+		return new Regenerate(requests, new SubmitAd(requests, jobs, scheduler, limit, work, credits));
 	}
 
 	private UUID request() {

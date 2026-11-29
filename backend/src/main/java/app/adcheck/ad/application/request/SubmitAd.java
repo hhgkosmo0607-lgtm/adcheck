@@ -7,26 +7,30 @@ import app.adcheck.ad.domain.AdRequest;
 import app.adcheck.ad.domain.BriefDraft;
 import app.adcheck.shared.application.port.JobReader;
 import app.adcheck.shared.application.port.JobScheduler;
+import app.adcheck.shared.application.port.OutputCredits;
 import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.shared.domain.JobKind;
 import app.adcheck.shared.domain.JobStatus;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.error.ConflictException;
 
-/** 완성된 브리프를 한도 안에서 작업으로 등록한다. 저장·등록 순서를 유지한다. */
+/** 완성된 브리프를 한도 안에서 작업으로 등록한다. 등록할 때 제작 크레딧을 1개 쓴다. 저장·등록 순서를 유지한다. */
 public class SubmitAd {
 	private final UnitOfWork work;
 	private final AdRequestStore requests;
 	private final JobReader jobs;
 	private final JobScheduler scheduler;
 	private final int dailyLimit;
+	private final OutputCredits credits;
 
-	public SubmitAd(AdRequestStore requests, JobReader jobs, JobScheduler scheduler, int dailyLimit, UnitOfWork work) {
+	public SubmitAd(AdRequestStore requests, JobReader jobs, JobScheduler scheduler, int dailyLimit, UnitOfWork work,
+			OutputCredits credits) {
 		this.work = work;
 		this.requests = requests;
 		this.jobs = jobs;
 		this.scheduler = scheduler;
 		this.dailyLimit = dailyLimit;
+		this.credits = credits;
 	}
 
 	void submitIfComplete(UserId user, UUID id, BriefDraft draft) {
@@ -54,6 +58,6 @@ public class SubmitAd {
 		if (jobs.countToday(user, JobKind.GENERATE) >= dailyLimit) {
 			throw new ConflictException("오늘 만들 수 있는 횟수(" + dailyLimit + "번)를 모두 썼습니다. 내일 다시 시도해주세요");
 		}
-		scheduler.enqueue(user, requestId, JobKind.GENERATE, null);
+		credits.spend(user, () -> scheduler.enqueue(user, requestId, JobKind.GENERATE, null));
 	}
 }

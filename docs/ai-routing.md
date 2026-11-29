@@ -19,7 +19,7 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 | 비용 계산 | 됨. 기본 단가는 Claude만 | `ModelPrices` |
 | 사용량 기록 | 됨. 실패한 시도도 남김 (아래 "실패한 시도의 사용량") | `ai_usage.provider`·`cache_read_tokens`, `LlmUsage`, `GET /api/me/ai-usage` |
 | 지출 한도 (제공자별 월 한도) | 됨 | `ProviderBudget`·`ProviderSpend` |
-| 사용자별 하루 제작 건수 한도 | **안 함** (이번 범위 밖. 기존 `adcheck.limits.daily-generations`는 그대로) | |
+| 사용자별 하루 제작 건수 한도 | **안 함** (이번 범위 밖. 기존 `adcheck.limits.daily-generations`는 그대로). 달마다 만들 수 있는 결과물 수는 제작 크레딧으로 막는다 (2026-11-30, [credits.md](credits.md)) | |
 | 서버 쪽 거절 fallback (`fallbacks`) | **안 함** (아래) | |
 
 ### 설계와 달라진 점

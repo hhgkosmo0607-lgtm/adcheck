@@ -8,4 +8,5 @@ export const accountRepository: AccountRepository = {
   saveConsent: (body) => unwrap(api.POST("/api/me/consents", { body })),
   consents: () => unwrap(api.GET("/api/me/consents")),
   deleteAccount: (body) => unwrap(api.POST("/api/me/delete", { body })),
+  credits: () => unwrap(api.GET("/api/me/credits")),
 };
