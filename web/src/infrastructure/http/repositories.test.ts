@@ -156,7 +156,7 @@ describe("저장소로 옮긴 뒤에도 응답 계약을 지킨다", () => {
     fetchMock.mockResolvedValueOnce(new Response("one", { headers: { "Content-Type": "image/png" } }))
       .mockResolvedValueOnce(new Response("two", { headers: { "Content-Type": "image/jpeg" } }));
     const files = await contentRepository.shareImages(["https://example.invalid/1", "https://example.invalid/2"]);
-    expect(files.map(f => [f.name, f.type])).toEqual([["briefly-01.jpg", "image/png"], ["briefly-02.jpg", "image/jpeg"]]);
+    expect(files.map(f => [f.name, f.type])).toEqual([["adcheck-01.jpg", "image/png"], ["adcheck-02.jpg", "image/jpeg"]]);
     expect(await Promise.all(files.map(f => f.text()))).toEqual(["one", "two"]);
   });
 

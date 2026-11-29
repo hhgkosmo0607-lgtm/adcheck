@@ -4,7 +4,7 @@ plugins {
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
-group = "app.briefly"
+group = "app.adcheck"
 version = "0.0.1-SNAPSHOT"
 
 java {
@@ -59,8 +59,8 @@ tasks.withType<Test> {
 			excludeTags("openapi")
 		}
 	}
-	systemProperty("briefly.repoRoot", rootDir.parentFile.absolutePath)
-	project.findProperty("only")?.let { systemProperty("briefly.live.only", it) }
+	systemProperty("adcheck.repoRoot", rootDir.parentFile.absolutePath)
+	project.findProperty("only")?.let { systemProperty("adcheck.live.only", it) }
 	testLogging {
 		showStandardStreams = project.hasProperty("live")
 		events("failed")
@@ -71,10 +71,10 @@ tasks.withType<Test> {
 // 화면 타입 생성용 OpenAPI 문서: ../web/src/api/openapi.json
 tasks.register<Test>("exportOpenApi") {
 	description = "Writes the OpenAPI document for the web client"
-	group = "briefly"
+	group = "adcheck"
 	testClassesDirs = sourceSets["test"].output.classesDirs
 	classpath = sourceSets["test"].runtimeClasspath
 	useJUnitPlatform { includeTags("openapi") }
-	systemProperty("briefly.repoRoot", rootDir.parentFile.absolutePath)
+	systemProperty("adcheck.repoRoot", rootDir.parentFile.absolutePath)
 	outputs.upToDateWhen { false }
 }

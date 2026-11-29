@@ -1,4 +1,4 @@
-/* Briefly 카드 디자인. 칸 크기는 TemplateType의 최대 글자 수에 맞춰 잡았다.
+/* AdCheck 카드 디자인. 칸 크기는 TemplateType의 최대 글자 수에 맞춰 잡았다.
    배치 규격(카드 크기·여백·띠 높이·글 칸 몫·옆 상자 너비)은 숫자로 쓰지 않는다. 렌더러가 LayoutSpec 값으로 :root에 넣는 변수를 읽는다:
    --card-w·--card-h(1080×1350, 4:5), --gutter(7%), --band-h·--quiet-band-h(띠), --top/side/mixed/cutout/quiet-panel-min·max(글 칸 몫), --side-box-w */
 @font-face {

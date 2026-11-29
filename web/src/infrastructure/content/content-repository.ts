@@ -7,7 +7,7 @@ export const contentRepository: ContentRepository = {
     const res = await fetch(u);
     if (!res.ok) throw new Error(String(res.status));
     const blob = await res.blob();
-    return new File([blob], `briefly-${String(i + 1).padStart(2, "0")}.jpg`, { type: blob.type || "image/jpeg" });
+    return new File([blob], `adcheck-${String(i + 1).padStart(2, "0")}.jpg`, { type: blob.type || "image/jpeg" });
   })),
   edit: (params, body) => unwrap(api.POST("/api/contents/{id}/edit", { params: { path: params }, body })),
   rewrite: (params, body) => unwrap(api.POST("/api/contents/{id}/rewrite", { params: { path: params }, body })),

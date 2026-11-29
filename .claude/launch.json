@@ -6,7 +6,7 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381'"
+        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381'"
       ],
       "port": 8091
     },
@@ -24,7 +24,7 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381 --briefly.llm.cli-model=claude/opus'"
+        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381 --adcheck.llm.cli-model=claude/opus'"
       ],
       "port": 8091
     },
@@ -33,7 +33,7 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && CLAUDE_CONFIG_DIR=$HOME/.claude-account2 BRIEFLY_CLI_DUMP_DIR=data/cli-dump FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381 --briefly.llm.cli-model=claude/opus'"
+        "cd backend && CLAUDE_CONFIG_DIR=$HOME/.claude-account2 ADCHECK_CLI_DUMP_DIR=data/cli-dump FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381 --adcheck.llm.cli-model=claude/opus'"
       ],
       "port": 8091
     },
@@ -42,7 +42,7 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --briefly.storage.type=local --briefly.public-base-url=http://localhost:8091 --briefly.browser-base-url=http://localhost:8091 --briefly.cors-extra-origins=http://localhost:3011 --briefly.dev.database-dir=data/pg-gvc --briefly.dev.database-port=54381 --briefly.llm.mailbox-dir=data/mailbox'"
+        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381 --adcheck.llm.mailbox-dir=data/mailbox'"
       ],
       "port": 8091
     }

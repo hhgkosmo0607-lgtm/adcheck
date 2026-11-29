@@ -19,7 +19,7 @@ npm run dev        # http://localhost:3000
 
 이메일만 넣고 로그인 → 내 저장소에 제품 추가 → 자료(문서·판매 링크)·사진을 넣고 사실 확정 → 만들기(제품 → 내용 구성 → 결과물: 인스타 광고·블로그 글·상세페이지) → 받은 글 검수. 흐름 설계: [docs/store-flow.md](../docs/store-flow.md)
 
-화면에 보이는 서비스 이름은 **애드체크(AdCheck)**다 (`src/domain/shared/navigation.ts`). 코드 식별자·저장 키(`briefly.*`)·패키지 이름은 그대로 둔다. 색·모서리 토큰은 `src/app/globals.css` 한 곳에 있다(흰 바탕 + 파랑 하나, 상태 색은 검수 뜻으로만).
+화면에 보이는 서비스 이름은 **애드체크(AdCheck)**다 (`src/domain/shared/navigation.ts`). 저장 키는 `adcheck.*`, 서버 패키지는 `app.adcheck`다 (예전 이름 Briefly에서 2026-11-29에 바꿨다). 색·모서리 토큰은 `src/app/globals.css` 한 곳에 있다(흰 바탕 + 파랑 하나, 상태 색은 검수 뜻으로만).
 
 | 명령 | 하는 일 |
 | --- | --- |

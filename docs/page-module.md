@@ -8,7 +8,7 @@
 
 ## 1. 모듈 위치와 의존
 
-- 패키지: `app.briefly.page` (`domain`·`application`·`adapter`·`config`, 다른 모듈과 같은 계층)
+- 패키지: `app.adcheck.page` (`domain`·`application`·`adapter`·`config`, 다른 모듈과 같은 계층)
 - `page`는 `ad`의 공개 부분(`ad.application.port.CatalogReader`, `ad.domain.context.*`, `ad.domain.check.ComplianceRules`의 글 검사 함수)과 `shared`만 쓴다. `page.domain`은 자기 모듈과 `shared`만 쓴다 (규칙 A1).
 - `ad`·`catalog`·`publishing`·`notification`·`account`는 `page`를 모른다.
 - 구조 규칙 테스트(`ArchitectureTest`·`ModuleCycleTest` 등)의 모듈 목록에 `page`를 더한다. 규칙을 느슨하게 만들지 않는다.

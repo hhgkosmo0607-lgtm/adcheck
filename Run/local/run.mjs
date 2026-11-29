@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Briefly 로컬 실행 코드 (내 컴퓨터에서). 백엔드·화면을 띄우고, 테스트·타입 생성·문서 검사를 돌린다.
+// AdCheck 로컬 실행 코드 (내 컴퓨터에서). 백엔드·화면을 띄우고, 테스트·타입 생성·문서 검사를 돌린다.
 // Windows·macOS·Linux 에서 같은 명령으로 돈다 (Node 만 있으면 된다).
 //
 //   node Run/local/run.mjs <명령> [--safe] [-- 뒤는 그대로 넘김]
@@ -38,15 +38,15 @@ const open = own.includes("--open");
  * --safe: 바깥 서비스에 닿지 않게 띄운다.
  * backend/.env·local.properties·web/.env.local 에 실제 Supabase·AI 설정이 있어도 아래 값이 이긴다 (환경 변수가 설정 파일보다 먼저다).
  * AI 키를 비우면 개발 서버(bootTestRun)가 가짜 AI(DemoLlmClient)로 뜬다.
- * (`BRIEFLY_…` 이름은 local.properties 의 `briefly.…` 값까지 이긴다)
+ * (`ADCHECK_…` 이름은 local.properties 의 `adcheck.…` 값까지 이긴다)
  */
 const SAFE_BACKEND = {
   FAL_KEY: "",
   OPENROUTER_API_KEY: "",
   GEMINI_API_KEY: "",
-  BRIEFLY_STORAGE_TYPE: "local",
-  BRIEFLY_PUBLIC_BASE_URL: `http://localhost:${PORTS.backend}`,
-  BRIEFLY_BROWSER_BASE_URL: `http://localhost:${PORTS.backend}`,
+  ADCHECK_STORAGE_TYPE: "local",
+  ADCHECK_PUBLIC_BASE_URL: `http://localhost:${PORTS.backend}`,
+  ADCHECK_BROWSER_BASE_URL: `http://localhost:${PORTS.backend}`,
 };
 const SAFE_FRONTEND = {
   NEXT_PUBLIC_SUPABASE_URL: "",

@@ -1,6 +1,6 @@
 # 백엔드 배포 이미지: Spring Boot + 카드 렌더링용 크로미움(Playwright)
-# 빌드: docker build -t briefly-backend backend
-# 실행: docker run -p 8080:8080 --env-file backend.env briefly-backend  (환경 변수는 README "실제 서비스로 띄울 때")
+# 빌드: docker build -t adcheck-backend backend
+# 실행: docker run -p 8080:8080 --env-file backend.env adcheck-backend  (환경 변수는 README "실제 서비스로 띄울 때")
 
 FROM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /src
@@ -19,9 +19,9 @@ COPY --from=build /app.jar app.jar
 RUN java -cp app.jar -Dloader.main=com.microsoft.playwright.CLI \
         org.springframework.boot.loader.launch.PropertiesLauncher install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --create-home briefly \
-    && mkdir -p /app/data && chown briefly /app/data
+    && useradd --system --create-home adcheck \
+    && mkdir -p /app/data && chown adcheck /app/data
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
-USER briefly
+USER adcheck
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

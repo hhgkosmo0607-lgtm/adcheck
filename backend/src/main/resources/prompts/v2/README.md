@@ -1,6 +1,6 @@
 # v2 — 방향별 카드 지시문
 
-기본 설정은 `briefly.prompts.version=v2`. v1은 비교 기준으로 보존한다.
+기본 설정은 `adcheck.prompts.version=v2`. v1은 비교 기준으로 보존한다.
 
 brief.md·plan.md·copy.md(plan·copy는 사게 만드는 목표를 맨 앞에, genre-fashion.md는 입는 장면·느낌 허용, mixed.md·genre-goods.md는 특징 본문을 사실 때문에 생기는 순간으로·막연한 말 금지 예. 예시 문장은 방향만, 베끼지 않는다)·review.md·design.md·fix.md·shorten.md·photo.md·facts.md는 단계별 시스템 지시문이다. genre-fashion.md·genre-goods.md·genre-app.md·genre-beauty.md는 장르 원칙과 사실을 생활 속 이득으로 풀어 쓰는 좋은 예·나쁜 예를 담는다. 숫자는 입력 그대로 유지하고 새 효능을 만들지 않는다.
 

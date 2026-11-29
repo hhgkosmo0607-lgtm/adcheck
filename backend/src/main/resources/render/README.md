@@ -27,7 +27,7 @@
 - 앱·서비스 장르(`RenderInput.screens`)는 사진이 화면 캡처라 꽉 채우지 않는다: 캡처를 비율 그대로 기기 틀에 넣고 글은 그 아래 칸에 (캡처 속 글자와 겹치지 않게). 글 칸이 먼저 높이를 차지하고 남는 높이에 캡처가 들어간다
 
 - 사용자가 '사진 위'를 고르면 `overlay-locked`가 글 상자·알약 배지·사진 둥근 자르기를 끈다. 분위기는 제목 글꼴·굵기·간격만 바꾼다. 본문·부제·작은 글씨는 Pretendard·굵기 500 이상이며 본문·부제는 1차로 `--body-min`(34px) 이상을 유지하며, 계속 넘치면 max(18px, 원래 크기×55%)까지 줄인다
-- 모양은 광고마다 하나를 고른다. 후보와 시드 규칙은 [렌더러 README](../../java/app/briefly/ad/adapter/out/render/README.md) 참고
+- 모양은 광고마다 하나를 고른다. 후보와 시드 규칙은 [렌더러 README](../../java/app/adcheck/ad/adapter/out/render/README.md) 참고
 
 ## 테스트
 

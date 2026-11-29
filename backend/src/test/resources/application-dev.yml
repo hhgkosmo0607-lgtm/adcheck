@@ -1,5 +1,5 @@
 # ./gradlew bootTestRun 으로 띄우는 로컬 개발 서버 설정 (내장 PostgreSQL, 가짜 로그인)
-briefly:
+adcheck:
   # 화면의 이미지는 localhost로 (public-base-url은 인스타가 쓰는 ngrok 주소일 수 있음)
   browser-base-url: http://localhost:8080
   auth:

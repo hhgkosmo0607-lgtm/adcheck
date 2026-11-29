@@ -5,7 +5,7 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 
 ## 구현 상태 (2026-11-26)
 
-코드는 `backend/src/main/java/app/briefly/platform/ai`에 있다. `LLM_PROVIDER=routed`일 때만 켜지고, 그 밖의 값에서는 예전 경로 그대로다.
+코드는 `backend/src/main/java/app/adcheck/platform/ai`에 있다. `LLM_PROVIDER=routed`일 때만 켜지고, 그 밖의 값에서는 예전 경로 그대로다.
 실제 키가 없어 **가짜 HTTP 서버·가짜 제공자로만 검증했다.** 실제 호출은 아직 한 번도 하지 않았다.
 
 | 설계 (5장) | 상태 | 어디에 |
@@ -19,12 +19,12 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 | 비용 계산 | 됨. 기본 단가는 Claude만 | `ModelPrices` |
 | 사용량 기록 | 됨 | `ai_usage.provider`·`cache_read_tokens`, `LlmUsage`, `GET /api/me/ai-usage` |
 | 지출 한도 (제공자별 월 한도) | 됨 | `ProviderBudget`·`ProviderSpend` |
-| 사용자별 하루 제작 건수 한도 | **안 함** (이번 범위 밖. 기존 `briefly.limits.daily-generations`는 그대로) | |
+| 사용자별 하루 제작 건수 한도 | **안 함** (이번 범위 밖. 기존 `adcheck.limits.daily-generations`는 그대로) | |
 | 서버 쪽 거절 fallback (`fallbacks`) | **안 함** (아래) | |
 
 ### 설계와 달라진 점
 
-- **경로 덮어쓰기 변수 이름.** 1순위 제공자를 바꾸는 변수는 `BRIEFLY_LLM_ROUTE_<단계>=provider[:model]`로 새로 뒀다. 설계에 적은 `BRIEFLY_LLM_MODELS_<단계>`는 routed에서 1순위의 **모델만** 바꾼다.
+- **경로 덮어쓰기 변수 이름.** 1순위 제공자를 바꾸는 변수는 `ADCHECK_LLM_ROUTE_<단계>=provider[:model]`로 새로 뒀다. 설계에 적은 `ADCHECK_LLM_MODELS_<단계>`는 routed에서 1순위의 **모델만** 바꾼다.
 - **`FACTS`·`MATERIALS`의 갈림은 표가 아니라 코드에 있다.** 표에는 1순위 OpenAI·예비 Claude만 적고, "사진 없이 글만 있으면 자체 GPU 먼저"는 `LlmRouter`가 정한다 (`Stage.extraction()`). 글만 있을 때 순서는 자체 GPU → Claude(`claude-haiku-5-5`) → OpenAI이고, 한 호출에서 실제로 부르는 제공자는 둘까지다.
 - **사진이 있는 `DESIGN`은 Claude로 간다.** `DESIGN`의 1순위는 자체 GPU인데, 카드 디자인 호출에는 사진이 붙을 수 있고 자체 GPU의 이미지 지원은 미확인(기본 꺼짐)이다. 그때는 예비인 Claude(기본 모델)가 받는다. 자체 GPU가 이미지를 받으면 `GPU_LLM_IMAGES=true`로 켠다.
 - **예비로 넘기는 실패 종류.** 한도·장애·거절·잘못된 응답에 더해 인증 실패(401·403)·잔액 부족(402)도 예비로 넘긴다 (제공자마다 키가 달라서). 한도·인증·잔액은 15분, 장애는 2분 그 제공자를 뒤로 미룬다. 거절·잘못된 응답은 미루지 않는다.
@@ -32,7 +32,7 @@ GVC AI Development Credit Program이 주는 것은 세 가지다: **자체 GPU �
 - **모델 칸.** `model_config.model`은 not null이라 등급 `GVC` 줄은 빈 글자(`''`)로 "그 제공자의 기본 모델"을 뜻한다.
 - **지출 80%의 대상 단계**는 `Stage.bulk()`: `DESIGN`·`FACTS`·`MATERIALS`·`SPECS`·`REVIEWS`·`BRIEF`. 달은 UTC 기준이고 합은 1분 동안 기억한다. 비용을 모르는 호출(단가 없는 OpenAI 모델)은 합에 들어가지 않으므로, **OpenAI 한도를 쓰려면 `LLM_PRICES`에 단가를 넣어야 한다.**
 - **Claude 비용의 캐시 쓰기**는 입력 단가의 1.25배(5분 캐시)로 셈한다. `claude-haiku-5-5`는 캐시 읽기 단가를 받지 않아 입력 단가로 셈한다 (낮게 잡지 않는다).
-- **스트리밍 단계**는 설정(`briefly.anthropic.stream-stages`, 기본 `COPY`·`DESIGN`)이다. 스트리밍은 최대 32,000토큰, 그 밖은 16,000토큰.
+- **스트리밍 단계**는 설정(`adcheck.anthropic.stream-stages`, 기본 `COPY`·`DESIGN`)이다. 스트리밍은 최대 32,000토큰, 그 밖은 16,000토큰.
 - **서버 쪽 거절 fallback은 넣지 않았다.** Java SDK 문서에 호출 방법(빌더 메서드)이 나와 있지 않고, 문서가 다루는 대상도 다른 모델이며 `claude-haiku-5-5`는 `fallbacks`를 보내면 400이다. SDK jar에 `BetaRefusalFallbackInterceptor` 같은 클래스는 있으나 추측으로 쓰지 않았다. 거절은 `LlmRouter`가 예비 제공자로 넘긴다.
 - **OpenAI 호환 중계 주소로 Claude를 부르는 경로는 만들지 않았다** (4장 끝의 경우). GVC 키가 그런 형태면 따로 정해야 한다. Anthropic 형식의 중계 주소는 `ANTHROPIC_BASE_URL`로 된다.
 
@@ -46,7 +46,7 @@ API 키 대신 Claude 구독 명령줄(`backend-claude-cli-account2`, `claude-op
 | 상세페이지 | 944토큰 | 334토큰 | 약 16초 | 통과 |
 | 블로그 글 (지시문 고친 뒤) | 1,740토큰 | 373토큰 | 약 24초 | 통과 |
 
-- 명령줄이 찍는 입력(호출마다 약 1만 8천)은 대부분 명령줄 자체의 지시문이다. 그래서 서비스가 보낸 지시문·글을 그대로 남겨(`BRIEFLY_CLI_DUMP_DIR`) 도구 없이 다시 보내 재고, 명령줄 기본값(약 940토큰)을 뺐다. 서비스의 실제 입력은 다음과 같다.
+- 명령줄이 찍는 입력(호출마다 약 1만 8천)은 대부분 명령줄 자체의 지시문이다. 그래서 서비스가 보낸 지시문·글을 그대로 남겨(`ADCHECK_CLI_DUMP_DIR`) 도구 없이 다시 보내 재고, 명령줄 기본값(약 940토큰)을 뺐다. 서비스의 실제 입력은 다음과 같다.
 
 | 호출 | 입력 | 출력 (3회·2회 실측) |
 |---|---|---|
@@ -174,13 +174,13 @@ GVC가 주는 키가 Anthropic 직접 키가 아니라 **중계 주소(OpenAI �
 |---|---|
 | 제공자 추가 | `Provider`에 `ANTHROPIC`·`OPENAI`·`GPU`. 각각 키·주소·시간 제한 설정 (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GPU_LLM_BASE_URL`·`GPU_LLM_API_KEY`) |
 | 단계별 경로 | 지금은 서버 전체가 제공자 하나를 쓴다. `LlmRouter`(새 `LlmClient` 구현)가 단계마다 제공자와 모델을 고른다 |
-| 설정표 | `model_config`에 `provider`·`fallback_provider` 칸을 더하고 등급 `GVC` 줄을 넣는다 (새 마이그레이션). 환경 변수 `BRIEFLY_LLM_MODELS_<단계>`로 덮어쓰기는 그대로 |
+| 설정표 | `model_config`에 `provider`·`fallback_provider` 칸을 더하고 등급 `GVC` 줄을 넣는다 (새 마이그레이션). 환경 변수 `ADCHECK_LLM_MODELS_<단계>`로 덮어쓰기는 그대로 |
 | Claude 어댑터 | `AnthropicLlmClient`: 공식 Java SDK, 4장의 규칙 |
 | 입력 조건 | 사진이 있는 호출은 이미지가 되는 제공자로만 보낸다 (`FACTS`의 갈림) |
 | 호출 규격 | `LlmCall`에 JSON 스키마(선택)를 더한다. 스키마가 있으면 Claude·OpenAI는 구조화 출력으로, 자체 GPU는 지원하면 JSON 모드로 |
 | 비용 계산 | 지금은 응답의 `cost` 값(OpenRouter)만 읽는다. 직접 제공자는 값을 주지 않으므로 모델별 단가표(설정)로 계산해 `ai_usage.cost_usd`에 넣는다. 자체 GPU는 0으로 적되 토큰은 남긴다 |
 | 사용량 기록 | `ai_usage`에 `provider` 칸 추가. 캐시에서 읽은 토큰도 따로 적는다 |
-| 지출 한도 | 제공자별 월 한도(설정). 80%를 넘으면 `DESIGN`·뽑기를 자체 GPU로만 보내고, 100%면 그 제공자를 예비로 돌린다. 사용자별 하루 제작 건수 한도는 이번 범위 밖이다 (기존 `briefly.limits.daily-generations`만 있음) |
+| 지출 한도 | 제공자별 월 한도(설정). 80%를 넘으면 `DESIGN`·뽑기를 자체 GPU로만 보내고, 100%면 그 제공자를 예비로 돌린다. 사용자별 하루 제작 건수 한도는 이번 범위 밖이다 (기존 `adcheck.limits.daily-generations`만 있음) |
 
 page 모듈은 `Stage.COPY`·`Stage.REVIEW`를 쓰고 있어 위 배정을 그대로 따른다. 종류별 원가를 따로 보려면 `ai_usage`의 단계 이름에 결과물 종류를 붙이는 것으로 충분하다.
 

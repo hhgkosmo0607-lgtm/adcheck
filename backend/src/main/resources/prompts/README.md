@@ -27,7 +27,7 @@
 
 ## v2
 
-기본 지시문은 `v2/`다. `briefly.prompts.version=v1|v2`로 고르며 PromptAssembler와 FactPrompts가 같은 설정을 쓴다. v1도 공통 캡션·검수 기준을 따른다. [v2](v2/README.md)의 시스템 지시문은 비교 허용 범위와 사진 배치 규칙을 안내한다. [directions](v2/directions/README.md)의 6개 파일은 choice-v2 기획·카피·검수·디자인 지시다. choice-v1은 기존 방향 문자열·카드 명세를 유지한다.
+기본 지시문은 `v2/`다. `adcheck.prompts.version=v1|v2`로 고르며 PromptAssembler와 FactPrompts가 같은 설정을 쓴다. v1도 공통 캡션·검수 기준을 따른다. [v2](v2/README.md)의 시스템 지시문은 비교 허용 범위와 사진 배치 규칙을 안내한다. [directions](v2/directions/README.md)의 6개 파일은 choice-v2 기획·카피·검수·디자인 지시다. choice-v1은 기존 방향 문자열·카드 명세를 유지한다.
 
 `v1/caption-only.md`·`v2/caption-only.md`: 사진만 구성 전용 캡션·해시태그 작성 지시문. 기획·카드 문안·다른 표지 안은 만들지 않는다. 비교 설정 v1에서도 이 구성이 작동하도록 같은 파일을 둔다.
 

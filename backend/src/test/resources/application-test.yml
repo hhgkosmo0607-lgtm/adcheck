@@ -1,6 +1,6 @@
 # 테스트는 이 컴퓨터의 실제 설정(backend/.env·local.properties의 Supabase·AI 키)을 쓰지 않는다.
 # application.yml이 두 파일을 읽어 오므로, 실제 서비스에 닿는 값은 여기서 모두 비우거나 로컬로 덮는다 (TestSettingsTest가 확인)
-briefly:
+adcheck:
   auth:
     jwt-secret: test-secret-test-secret-test-secret-0123456789
     supabase-url: ""
@@ -21,7 +21,7 @@ briefly:
     api-key: ""
     base-url: "http://127.0.0.1:1"
     auth-url: "http://127.0.0.1:1/auth"
-    app-return-url: "briefly://ai/account/ai"
+    app-return-url: "adcheck://ai/account/ai"
   gemini:
     api-key: ""
   anthropic:

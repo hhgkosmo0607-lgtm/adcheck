@@ -13,7 +13,7 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080
 
 export const authMode: "supabase" | "dev" = SUPABASE_URL && SUPABASE_ANON_KEY ? "supabase" : "dev";
 
-const REMEMBER_KEY = "briefly.remember";
+const REMEMBER_KEY = "adcheck.remember";
 
 /**
  * 자동 로그인. 켜면(기본) 브라우저를 닫았다 열어도 로그인이 유지되고(localStorage),
@@ -35,7 +35,7 @@ export function setRememberLogin(on: boolean) {
   }
 }
 
-const SAVED_EMAIL_KEY = "briefly.saved-email";
+const SAVED_EMAIL_KEY = "adcheck.saved-email";
 
 /** 아이디 저장: 저장해 둔 이메일 (없으면 빈 글자). 비밀번호는 저장하지 않는다 */
 export function savedEmail(): string {
@@ -95,7 +95,7 @@ function sb(): SupabaseClient {
   return supabase;
 }
 
-const DEV_KEY = "briefly.dev.session";
+const DEV_KEY = "adcheck.dev.session";
 
 import type { Session } from "@/application/auth/ports";
 

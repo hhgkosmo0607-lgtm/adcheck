@@ -1,6 +1,6 @@
 import type { BrowserFeatures } from "@/application/shared/browser";
 
-const LAST_BRAND_KEY = "briefly.last-brand";
+const LAST_BRAND_KEY = "adcheck.last-brand";
 const KEEP_PREFIX = "adcheck.keep.";
 
 export const browserFeatures: BrowserFeatures = {

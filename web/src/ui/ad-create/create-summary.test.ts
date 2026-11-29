@@ -11,7 +11,7 @@ const summary = createSummary({ brandName: "브랜드", productNames: ["머그"]
 
 describe("반응형 제작 요약", () => {
   it("lg 기준으로 요약과 고정 막대 중 한쪽의 버튼만 표시한다", () => {
-    const html = renderToStaticMarkup(createElement(CreateSummary, { summary, genreLabel: "생활용품", error: null, making: false, onMake: () => {}, autoPublishUsername: "briefly" }));
+    const html = renderToStaticMarkup(createElement(CreateSummary, { summary, genreLabel: "생활용품", error: null, making: false, onMake: () => {}, autoPublishUsername: "adcheck" }));
     const [desktop, mobile] = html.split("</aside>");
     expect(desktop).toContain('class="hidden min-w-0 lg:sticky lg:top-20 lg:block lg:self-start"');
     expect(mobile).toContain("lg:hidden");
@@ -20,7 +20,7 @@ describe("반응형 제작 요약", () => {
     for (const section of [desktop, mobile]) {
       expect(section).toContain("광고 만들기 · 제품 1개");
       expect(section).toContain("사진이 없으면 글 카드만 나와요");
-      expect(section).toContain("완성되면 @briefly에 자동으로 올라가요");
+      expect(section).toContain("완성되면 @adcheck에 자동으로 올라가요");
     }
     for (const value of ["머그 (1개)", "생활용품", "혼합형", "추천 · 5장", "대상", "누구나"]) expect(desktop).toContain(value);
   });

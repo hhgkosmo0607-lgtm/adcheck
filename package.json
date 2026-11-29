@@ -1,5 +1,5 @@
 {
-  "name": "briefly",
+  "name": "adcheck",
   "private": true,
   "description": "저장소 맨 위에서 부르는 실행 이름표. 내용은 Run/local/run.mjs (Run/local/README.md). 의존 패키지 없음",
   "scripts": {

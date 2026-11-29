@@ -1,5 +1,5 @@
 #!/bin/bash
-# Briefly: 연결한 안드로이드 폰을 맥 서버에 잇고 폰 화면을 맥에 띄운다 (맥에서 두 번 눌러 실행)
+# AdCheck: 연결한 안드로이드 폰을 맥 서버에 잇고 폰 화면을 맥에 띄운다 (맥에서 두 번 눌러 실행)
 # 먼저 서버를 켜 둔다 (npm start 또는 real.command). 화면 띄우기는 scrcpy (brew install scrcpy)
 ADB="$(command -v adb || echo /opt/homebrew/share/android-commandlinetools/platform-tools/adb)"
 if [ ! -x "$ADB" ]; then
@@ -15,4 +15,4 @@ echo "폰을 기다리는 중... (USB로 연결하고, 폰에 'USB 디버깅 허
 "$ADB" reverse tcp:8080 tcp:8080 >/dev/null && echo "✔ 폰 → 맥 서버(8080) 연결"
 "$ADB" shell svc power stayon usb
 echo "✔ 폰 화면을 띄웁니다. 끄려면 이 창에서 Ctrl+C 또는 화면 창을 닫으세요."
-ADB="$ADB" scrcpy --stay-awake --no-audio --max-size 1600 --window-title "Briefly 앱"
+ADB="$ADB" scrcpy --stay-awake --no-audio --max-size 1600 --window-title "AdCheck 앱"

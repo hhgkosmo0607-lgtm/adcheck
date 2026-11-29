@@ -4,7 +4,7 @@ import { needsConsent, type ConsentInput } from "@/application/auth/consent";
 import type { AccountRepository } from "@/application/account/ports";
 
 const consent: ConsentInput = { terms: true, privacy: true, age14: true, marketing: false };
-const key = "briefly.pending-consent";
+const key = "adcheck.pending-consent";
 
 function storage() {
   const values = new Map<string, string>();

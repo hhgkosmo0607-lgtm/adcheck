@@ -28,7 +28,7 @@ export function OptionsPicker({ value, onChange, genre, showTextLayout = true, s
         <Choice selected={value.showPrice} onClick={() => set({ showPrice: true })}>마지막 카드에 넣기</Choice>
         <Choice selected={!value.showPrice} onClick={() => set({ showPrice: false })}>넣지 않기</Choice>
       </Row>}
-      {/* 제품 사진 배경 지우기(누끼)는 보류 중: 서버 코드만 있고 화면에서는 고르지 않는다 (briefly.cutout.enabled) */}
+      {/* 제품 사진 배경 지우기(누끼)는 보류 중: 서버 코드만 있고 화면에서는 고르지 않는다 (adcheck.cutout.enabled) */}
     </div>
   );
 }

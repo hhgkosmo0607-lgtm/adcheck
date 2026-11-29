@@ -1,6 +1,6 @@
 import type { ConsentInput, PendingConsentStore } from "@/application/auth/consent";
 
-const PENDING_KEY = "briefly.pending-consent";
+const PENDING_KEY = "adcheck.pending-consent";
 
 export const pendingConsent: PendingConsentStore = {
   remember(consent) {
