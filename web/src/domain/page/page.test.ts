@@ -4,7 +4,7 @@ import {
   blockFindings, canCreatePage, evidenceLabel, firstFixTarget, kindHint, NEEDS_FACTS, reportCounts,
   applySuggestion, blockKey, blockSeverity, canExport, createBody, createLabel, editPatch, EXPORT_BLOCKED, exportChoices, factOf, fileBase,
   findingTarget, fixLabel, formatWhen, imageFileName, isDone, isFailed, isWorking, kindLabel, plainText, reportSummary, roParticle, ruleLabel,
-  sectionLabel, severityLabel, showsImages, specRow, stageText, statusLabel, statusTone, suggestionPatch, summaryCheck,
+  sectionLabel, severityLabel, showsImages, specRow, stageText, statusLabel, statusTone, suggestionPatch, summaryCheck, categoryLabel,
 } from "./page";
 import type { PageFinding, PageView } from "./types";
 
@@ -226,5 +226,15 @@ describe("구역 편집", () => {
     expect(canChangePhotos(page)).toBe(true);
     expect(canChangePhotos({ ...page, photos: [] })).toBe(false);
     expect(canChangePhotos({ ...page, kind: "BLOG" })).toBe(false);
+  });
+});
+
+describe("업종별 구성", () => {
+  it("구성 이름과 업종 구역 이름", () => {
+  expect(categoryLabel("CLOTHING")).toBe("의류 구성");
+  expect(categoryLabel("COSMETICS")).toBe("화장품 구성");
+  expect(categoryLabel(null)).toBeNull();
+  expect(sectionLabel("SIZE")).toBe("사이즈");
+  expect(sectionLabel("INGREDIENT_LIST")).toBe("전성분");
   });
 });

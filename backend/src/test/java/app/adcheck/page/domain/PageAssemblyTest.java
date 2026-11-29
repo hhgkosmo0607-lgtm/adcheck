@@ -50,6 +50,71 @@ class PageAssemblyTest {
 	}
 
 	@Test
+	void clothingMovesSizeLinesToSizeTableAndUsesItsOrder() {
+		var product = new PageAssembly.Product("데일리 셔츠", "39,000원", null, new ProductSpecs(List.of(
+				new ProductSpecs.SpecLine("총장", "70cm"), new ProductSpecs.SpecLine("소재", "면 100%"), new ProductSpecs.SpecLine("어깨너비", "46cm"),
+				new ProductSpecs.SpecLine("모델명", "DS-01"))));
+		var written = new PageDraft("셔츠", List.of(section(SectionKind.CARE, "관리"), section(SectionKind.HOWTO, "사용법"),
+				section(SectionKind.FIT, "핏"), section(SectionKind.FEATURE, "특징"), section(SectionKind.HERO, "대표"),
+				section(SectionKind.INGREDIENTS, "성분")));
+		UUID first = UUID.randomUUID(), second = UUID.randomUUID(), third = UUID.randomUUID();
+		var draft = PageAssembly.arrange(PageKind.DETAIL, PageCategory.CLOTHING, written, product, true, List.of(first, second, third));
+		// 업종 구성에 없는 구역(사용법·성분)은 빼고, 의류 순서로 놓는다
+		assertThat(draft.sections()).extracting(Section::kind).containsExactly(SectionKind.HERO, SectionKind.FEATURE, SectionKind.FIT,
+				SectionKind.SIZE, SectionKind.SPECS, SectionKind.CARE, SectionKind.PURCHASE);
+		assertThat(draft.sections().get(3).blocks()).extracting(Block::text).containsExactly("총장|70cm", "어깨너비|46cm");
+		assertThat(draft.sections().get(4).blocks()).extracting(Block::text).containsExactly("소재|면 100%", "모델명|DS-01");
+		// 핏 구역도 사진을 받는다. 세탁·관리와 표는 받지 않는다
+		assertThat(draft.sections()).extracting(Section::photoId).containsExactly(first, second, third, null, null, null, null);
+	}
+
+	@Test
+	void cosmeticsCopiesIngredientFactAsIs() {
+		var facts = List.of(new Fact("fact_01", "보습 24시간", "자체 시험"), new Fact("fact_02", "전성분 : 정제수, 글리세린, 1,2-헥산다이올", ""));
+		var product = new PageAssembly.Product("수분 크림", "25,000원", null,
+				new ProductSpecs(List.of(new ProductSpecs.SpecLine("용량", "50ml"), new ProductSpecs.SpecLine("전성분", "정제수 외"))), facts);
+		var written = new PageDraft("크림", List.of(section(SectionKind.HOWTO, "사용법"), section(SectionKind.INGREDIENTS, "성분"),
+				section(SectionKind.HERO, "대표"), section(SectionKind.FIT, "핏"), section(SectionKind.INGREDIENT_LIST, "AI가 쓴 전성분")));
+		var draft = PageAssembly.arrange(PageKind.DETAIL, PageCategory.COSMETICS, written, product, false, List.of());
+		assertThat(draft.sections()).extracting(Section::kind).containsExactly(SectionKind.HERO, SectionKind.INGREDIENTS, SectionKind.HOWTO,
+				SectionKind.INGREDIENT_LIST, SectionKind.SPECS, SectionKind.PURCHASE);
+		// 사실을 그대로 옮기고 그 번호를 단다. 상세 정보의 전성분 줄은 쓰지 않는다
+		assertThat(draft.sections().get(3).blocks()).singleElement().satisfies(b -> {
+			assertThat(b.text()).isEqualTo("정제수, 글리세린, 1,2-헥산다이올");
+			assertThat(b.factIds()).containsExactly("fact_02");
+		});
+		assertThat(draft.sections().get(4).blocks()).extracting(Block::text).containsExactly("용량|50ml");
+
+		// 전성분 사실이 없으면 상세 정보의 전성분 줄을, 그것도 없으면 구역을 만들지 않는다
+		var fromSpecs = PageAssembly.arrange(PageKind.DETAIL, PageCategory.COSMETICS, written,
+				new PageAssembly.Product("수분 크림", null, null, product.specs(), List.of(facts.getFirst())), false, List.of());
+		assertThat(fromSpecs.sections().get(3).blocks()).extracting(Block::text).containsExactly("정제수 외");
+		var none = PageAssembly.arrange(PageKind.DETAIL, PageCategory.COSMETICS, written,
+				new PageAssembly.Product("수분 크림", null, null, null, facts.subList(0, 1)), false, List.of());
+		assertThat(none.sections()).extracting(Section::kind).doesNotContain(SectionKind.INGREDIENT_LIST, SectionKind.SPECS);
+	}
+
+	@Test
+	void categoryComesFromGenreAndAddsItsNotices() {
+		assertThat(PageCategory.fromGenre("FASHION")).isEqualTo(PageCategory.CLOTHING);
+		assertThat(PageCategory.fromGenre("beauty")).isEqualTo(PageCategory.COSMETICS);
+		assertThat(PageCategory.fromGenre("GOODS")).isEqualTo(PageCategory.GENERAL);
+		assertThat(PageCategory.fromGenre(null)).isEqualTo(PageCategory.GENERAL);
+		var options = new PageOptions(true, null, null, null, List.of("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것"));
+		var cosmetics = options.withCategory(PageCategory.COSMETICS);
+		// 셀러 고지가 앞에, 업종 고지가 뒤에. 같은 문장은 한 번만
+		assertThat(cosmetics.notices()).hasSize(4).startsWith("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것");
+		assertThat(cosmetics.layout()).isEqualTo(PageCategory.COSMETICS);
+		assertThat(options.withCategory(PageCategory.CLOTHING).notices()).containsExactly("브랜드 고지", "상처가 있는 부위 등에는 사용을 자제할 것");
+		assertThat(options.layout()).isEqualTo(PageCategory.GENERAL);
+		assertThat(cosmetics.withoutCategory().category()).isNull();
+		// AI가 업종 구성에 없는 구역을 쓰면 특징 구역으로 본다
+		assertThat(SectionKind.read("SIZE", PageKind.DETAIL, PageCategory.CLOTHING)).isEqualTo(SectionKind.SIZE);
+		assertThat(SectionKind.read("CARE", PageKind.DETAIL, PageCategory.COSMETICS)).isEqualTo(SectionKind.FEATURE);
+		assertThat(SectionKind.read("FIT", PageKind.DETAIL)).isEqualTo(SectionKind.FEATURE);
+	}
+
+	@Test
 	void unknownNamesFromAiFallBackToMiddleSection() {
 		assertThat(SectionKind.read("hero", PageKind.DETAIL)).isEqualTo(SectionKind.HERO);
 		assertThat(SectionKind.read("INTRO", PageKind.DETAIL)).isEqualTo(SectionKind.FEATURE);

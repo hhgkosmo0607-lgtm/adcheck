@@ -59,7 +59,7 @@ public record PageMaterials(AdContext context, Grounds grounds, PageAssembly.Pro
 		}
 		var old = retired.stream().map(r -> new RetiredValue(r.old().content(), r.current() == null ? null : r.current().content())).toList();
 		return new PageMaterials(narrowed, new Grounds(facts, texts, old, options.notices()),
-				new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs()));
+				new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs(), facts));
 	}
 
 	public List<UUID> photoIds() {

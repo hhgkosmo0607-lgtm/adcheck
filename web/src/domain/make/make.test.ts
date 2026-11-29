@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { adHref, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+import { adHref, categoryFromGenre, wantsDetail, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
 
 const codes = ["fact_01", "fact_02", "fact_03"];
 const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
@@ -21,7 +21,7 @@ test("블로그·상세는 종류마다 요청 하나, 인스타 광고는 요�
   const requests = pageRequests({ ...c, outputs: [...c.outputs] }, codes);
   expect(requests).toEqual([
     { kind: "BLOG", includePrice: true, mustInclude: "3월 말까지 무료 배송", notices: ["부가세 별도", "개인차가 있을 수 있어요"] },
-    { kind: "DETAIL", includePrice: true, mustInclude: "3월 말까지 무료 배송", notices: ["부가세 별도", "개인차가 있을 수 있어요"] },
+    { kind: "DETAIL", includePrice: true, mustInclude: "3월 말까지 무료 배송", notices: ["부가세 별도", "개인차가 있을 수 있어요"], category: "GENERAL" },
   ]);
   expect(wantsAd(c.outputs)).toBe(true);
   expect(pageOutputs(["INSTAGRAM"])).toEqual([]);
@@ -84,4 +84,21 @@ test("읽을 수 없는 기억은 버린다", () => {
   expect(restoreComposition("{깨진 글", codes, [])).toBeNull();
   expect(restoreComposition("{}", codes, [])).toBeNull();
   expect(restoreComposition(JSON.stringify({ c: { outputs: ["없는종류", 3], factCodes: "x" } }), codes, [])).toMatchObject({ outputs: [], factCodes: codes, mustInclude: "", includePrice: true });
+});
+
+test("상세페이지 구성: 제품 장르로 처음 값을 정하고, 상세페이지 요청에만 싣는다", () => {
+  expect(categoryFromGenre("FASHION")).toBe("CLOTHING");
+  expect(categoryFromGenre("BEAUTY")).toBe("COSMETICS");
+  expect(categoryFromGenre("GOODS")).toBe("GENERAL");
+  expect(categoryFromGenre(null)).toBe("GENERAL");
+  const beauty = startComposition(codes, [], "COSMETICS");
+  const requests = pageRequests({ ...beauty, outputs: ["BLOG", "DETAIL"] }, codes);
+  expect(requests[0]).not.toHaveProperty("category");
+  expect(requests[1]).toMatchObject({ kind: "DETAIL", category: "COSMETICS" });
+  expect(wantsDetail(["DETAIL"])).toBe(true);
+  expect(wantsDetail(["BLOG"])).toBe(false);
+  // 기억해 둔 구성을 되살리고, 없거나 모르는 값이면 넘겨받은 처음 값
+  const kept = keepComposition({ ...beauty, category: "CLOTHING" }, codes, []);
+  expect(restoreComposition(kept, codes, [], "COSMETICS")?.category).toBe("CLOTHING");
+  expect(restoreComposition(JSON.stringify({ c: { category: "FOOD" } }), codes, [], "COSMETICS")?.category).toBe("COSMETICS");
 });

@@ -22,6 +22,8 @@ PageDraft     title, List<Section>
 Section       kind(SectionKind), heading(없을 수 있음), photoId(없을 수 있음), List<Block>
 SectionKind   블로그: INTRO, BODY, CLOSING
               상세: HERO, FEATURE, SPECS, HOWTO, PURCHASE
+              업종별 상세: FIT, SIZE(코드), CARE (의류) / INGREDIENTS, INGREDIENT_LIST(코드) (화장품)
+PageCategory  상세페이지 업종별 구성: GENERAL, CLOTHING, COSMETICS (쓰는 구역·순서·업종 고지)
 Block         type(BlockType), text, List<String> factIds
 BlockType     TEXT, BULLET, SPEC_ROW(이름|값), NOTICE
 Finding       rule, severity(FAIL|CHECK), sectionIndex, blockIndex, found(틀린 낱말), suggest(바꿀 값, 없을 수 있음), message
@@ -38,6 +40,20 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 4. 숫자·효능·최상급 같은 주장이 있는데 `factIds`가 비었다 (주장이 없는 연결 문장은 근거 없이 허용)
 
 `SPECS` 구역과 `PURCHASE` 구역은 AI가 쓰지 않는다. 제품의 상세 정보(`ProductSpecs`)·가격·판매 링크로 코드가 채운다.
+
+### 업종별 구성 (`PageCategory`, 2026-11-30)
+
+상세페이지만 업종에 따라 구역과 순서가 다르다. 업종은 AI가 정하지 않는다: 만들기 요청의 `category`(셀러가 고름), 비우면 제품의 마지막 광고 장르(`products.genre`: FASHION → 의류, BEAUTY → 화장품, 그 밖 → 일반). 정한 업종은 `options`(jsonb)에 저장해 다시 만들기·고치기에도 같다. 업종 없이 만든 예전 글은 일반이다. 새 마이그레이션은 없다.
+
+| 업종 | 구역 순서 | 코드가 채우는 것 |
+|---|---|---|
+| 일반 | HERO, FEATURE, SPECS, HOWTO, PURCHASE | 상세 정보, 구매 안내 |
+| 의류 | HERO, FEATURE, FIT(핏·소재), SIZE(사이즈), SPECS, CARE(세탁·관리), PURCHASE | 상세 정보 중 항목 이름에 치수 낱말(총장·가슴·어깨·허리·소매 등)이 든 줄 → 사이즈 표, 나머지 → 상세 정보 |
+| 화장품 | HERO, FEATURE, INGREDIENTS(핵심 성분), HOWTO, INGREDIENT_LIST(전성분), SPECS, PURCHASE | "전성분"으로 시작하는 확정 사실을 고치지 않고 옮김(그 사실 번호를 단다). 없으면 상세 정보의 "전성분" 줄. 둘 다 없으면 구역 없음. 화장품법 시행규칙 별표 3의 공통 사용 시 주의사항 3줄을 필수 고지에 더함 |
+
+- AI가 업종 구성에 없는 구역을 쓰면 FEATURE로 본다. 사실 잠금·규칙 검수는 그대로다 (코드가 채우는 구역은 다른 코드 구역처럼 사실 목록 전체와 대조).
+- 업종 고지는 셀러 고지 뒤에 붙고 같은 문장은 한 번만 들어간다. 필수 고지라서 그 구역은 지울 수 없고, 빠지면 검수(MISSING_NOTICE)에 걸린다.
+- 블로그 글은 업종을 무시한다 (`category`를 보내도 저장하지 않는다).
 
 ### 숫자 읽기 (`NumberReader` 인터페이스 + `KoreanNumbers`) — 애드체크 `extract.py`
 
@@ -83,7 +99,7 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 
 | 메서드·경로 | 요청 | 응답 |
 |---|---|---|
-| `POST /api/products/{productId}/pages` | `{ "kind": "BLOG"\|"DETAIL", "includePrice": true, "mustInclude": "꼭 넣을 내용(선택)", "tone": "말투 메모(선택)" }` | `202` `{ "id": "uuid" }` |
+| `POST /api/products/{productId}/pages` | `{ "kind": "BLOG"\|"DETAIL", "includePrice": true, "mustInclude": "꼭 넣을 내용(선택)", "tone": "말투 메모(선택)", "category": "GENERAL"\|"CLOTHING"\|"COSMETICS"(선택, 상세만) }` | `202` `{ "id": "uuid" }` |
 | `GET /api/products/{productId}/pages` | | `200` `[PageSummary]` 최신순 |
 | `GET /api/pages/{id}` | | `200` `PageView` |
 | `PATCH /api/pages/{id}/blocks` | `{ "sectionIndex": 0, "blockIndex": 1, "text": "고친 글" }` 또는 `{ "sectionIndex": 0, "blockIndex": 1, "remove": true }` | `200` `PageView` (규칙 검수를 다시 돌린 결과. 상세페이지는 이미지도 다시 그림) |
@@ -106,7 +122,8 @@ PageView {
   facts: [ { code, content, evidence } ],       // 근거 번호를 풀어 보여 주기 위한 사실 목록
   images: [ string ],                           // 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
   error,                                        // 실패 문구 (없을 수 있음)
-  photos: [ { id, url } ]                       // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록
+  photos: [ { id, url } ],                      // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록
+  category                                      // 상세페이지 업종별 구성 (GENERAL | CLOTHING | COSMETICS). 블로그는 null
 }
 ```
 

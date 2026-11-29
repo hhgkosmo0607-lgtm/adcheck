@@ -82,9 +82,16 @@ export function createBody(kind: PageKind, options: { includePrice: boolean; mus
 const SECTION: Record<string, string> = {
   INTRO: "도입", BODY: "본문", CLOSING: "맺음",
   HERO: "첫 화면", FEATURE: "특징", SPECS: "상세 정보", HOWTO: "사용법", PURCHASE: "구매 안내",
+  FIT: "핏·소재", SIZE: "사이즈", CARE: "세탁·관리", INGREDIENTS: "핵심 성분", INGREDIENT_LIST: "전성분",
 };
 export function sectionLabel(kind: string): string {
   return SECTION[kind] ?? kind;
+}
+
+const CATEGORY: Record<string, string> = { GENERAL: "일반", CLOTHING: "의류", COSMETICS: "화장품" };
+/** 상세페이지 구성 이름 ("의류 구성"). 업종이 없으면(블로그) null */
+export function categoryLabel(category: string | null | undefined): string | null {
+  return category ? `${CATEGORY[category] ?? category} 구성` : null;
 }
 
 export type BlockLook = "text" | "bullet" | "spec" | "notice";

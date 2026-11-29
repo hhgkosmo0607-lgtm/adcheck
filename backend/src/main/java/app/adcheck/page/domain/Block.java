@@ -20,6 +20,11 @@ public record Block(BlockType type, String text, List<String> factIds) {
 		return new Block(BlockType.TEXT, text, null);
 	}
 
+	/** 사실 번호를 단 보통 문단 */
+	public static Block text(String text, List<String> factIds) {
+		return new Block(BlockType.TEXT, text, factIds);
+	}
+
 	public Block withText(String text) {
 		return new Block(type, text, factIds);
 	}

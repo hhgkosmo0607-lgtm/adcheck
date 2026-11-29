@@ -1194,7 +1194,7 @@ export interface components {
         };
         PageSection: {
             /** @enum {string} */
-            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE";
+            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE" | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST";
             heading?: string;
             photoUrl?: string;
             /** Format: uuid */
@@ -1220,6 +1220,8 @@ export interface components {
             images?: string[];
             error?: string;
             photos?: components["schemas"]["PagePhoto"][];
+            /** @enum {string} */
+            category?: "GENERAL" | "CLOTHING" | "COSMETICS";
         };
         SectionOrder: {
             order: number[];
@@ -1544,6 +1546,8 @@ export interface components {
             tone?: string;
             factCodes?: string[];
             notices?: string[];
+            /** @enum {string} */
+            category?: "GENERAL" | "CLOTHING" | "COSMETICS";
         };
         PageCreated: {
             /** Format: uuid */

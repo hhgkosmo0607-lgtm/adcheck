@@ -67,7 +67,7 @@ public class PageWriter implements PageWriterAi {
 			if (s == null) continue;
 			var blocks = orEmpty(s.blocks()).stream().filter(b -> b != null && b.text() != null && !b.text().isBlank())
 					.map(b -> new Block(BlockType.read(b.type()), b.text(), b.factIds())).toList();
-			sections.add(new Section(SectionKind.read(s.kind(), kind), s.heading(), null, blocks));
+			sections.add(new Section(SectionKind.read(s.kind(), kind, options.category()), s.heading(), null, blocks));
 		}
 		return new Written(new PageDraft(dto.title(), sections), res.usages());
 	}

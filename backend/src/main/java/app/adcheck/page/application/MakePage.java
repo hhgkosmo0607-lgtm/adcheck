@@ -82,7 +82,7 @@ public class MakePage {
 		usages.addAll(written.usages());
 
 		stage(user, page, PageStage.LOCK, progress);
-		PageDraft draft = PageAssembly.arrange(page.kind(), written.draft(), materials.product(), page.options().includePrice(),
+		PageDraft draft = PageAssembly.arrange(page.kind(), page.options().layout(), written.draft(), materials.product(), page.options().includePrice(),
 				materials.photoIds());
 		draft = keep(lock.lock(draft, materials.grounds(), fallbackTitle), dropped);
 		PageReport report = materials.check(draft, page.locale());

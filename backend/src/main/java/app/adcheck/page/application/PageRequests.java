@@ -9,6 +9,7 @@ import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.domain.Page;
 import app.adcheck.page.domain.PageKind;
+import app.adcheck.page.domain.PageCategory;
 import app.adcheck.page.domain.PageOptions;
 import app.adcheck.shared.application.port.DeletedFiles;
 import app.adcheck.shared.application.port.IdGenerator;
@@ -57,7 +58,11 @@ public class PageRequests {
 			throw new BadRequestException("필수 고지는 " + PageOptions.MAX_NOTICES + "개까지 넣을 수 있어요");
 		if (options.notices().stream().anyMatch(n -> n.length() > PageOptions.MAX_NOTICE_LENGTH))
 			throw new BadRequestException("필수 고지 한 줄은 " + PageOptions.MAX_NOTICE_LENGTH + "자까지 적을 수 있어요");
-		Page page = Page.requested(ids.next(), ctx.brand().id(), productId, kind, options);
+		// 상세페이지의 업종 구성: 셀러가 고르지 않았으면 제품의 마지막 광고 장르로 정한다. 업종 고지도 이때 필수 고지에 더한다
+		PageOptions settled = kind.rendered()
+				? options.withCategory(options.category() != null ? options.category() : PageCategory.fromGenre(ctx.product().genre()))
+				: options.withoutCategory();
+		Page page = Page.requested(ids.next(), ctx.brand().id(), productId, kind, settled);
 		return work.locked(user, SCOPE, () -> {
 			store.insert(user, page);
 			enqueue(user, page.id());

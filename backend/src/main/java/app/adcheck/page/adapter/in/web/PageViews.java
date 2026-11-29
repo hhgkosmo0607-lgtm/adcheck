@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import app.adcheck.page.domain.BlockType;
+import app.adcheck.page.domain.PageCategory;
 import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.Rule;
 import app.adcheck.page.domain.SectionKind;
@@ -29,11 +30,12 @@ public final class PageViews {
 	 * @param stage  진행 단계 글 (만드는 중에만 있다)
 	 * @param images 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
 	 * @param error  실패 문구 (실패했을 때만 있다)
-	 * @param photos 구역에 붙일 수 있는 제품 사진 (제품 사진 순서대로). 블로그는 빈 목록
+	 * @param photos   구역에 붙일 수 있는 제품 사진 (제품 사진 순서대로). 블로그는 빈 목록
+	 * @param category 상세페이지의 업종별 구성 (업종 없이 만든 예전 글은 일반). 블로그는 없다
 	 */
 	public record PageView(UUID id, UUID productId, PageKind kind, String locale, JobStatus status, String stage, String title,
 			List<PageSection> sections, PageReportView report, List<PageDropped> dropped, List<PageFact> facts,
-			List<String> images, String error, List<PagePhoto> photos) {
+			List<String> images, String error, List<PagePhoto> photos, PageCategory category) {
 	}
 
 	/** @param photoId 붙인 제품 사진 (없을 수 있다). 사진 바꾸기에서 지금 사진을 알려 준다 */

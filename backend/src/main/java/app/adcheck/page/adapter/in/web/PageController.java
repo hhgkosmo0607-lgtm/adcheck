@@ -36,6 +36,7 @@ import app.adcheck.page.application.PageQueries;
 import app.adcheck.page.application.PageRequests;
 import app.adcheck.page.domain.Page;
 import app.adcheck.page.domain.PageKind;
+import app.adcheck.page.domain.PageCategory;
 import app.adcheck.page.domain.PageOptions;
 import app.adcheck.platform.storage.SignedUrls;
 import app.adcheck.shared.domain.UserId;
@@ -67,10 +68,11 @@ public class PageController {
 	 * @param tone         말투 메모 (선택)
 	 * @param factCodes    글에 쓸 사실 번호 (선택). 비우면 확정된 사실 전부. 확정이 아닌 번호가 있으면 400
 	 * @param notices      글 끝에 붙일 필수 고지 (선택). AI가 쓰지 않고 서버가 NOTICE 블록으로 붙인다
+	 * @param category     상세페이지의 업종별 구성 (선택). 비우면 제품의 마지막 광고 장르로 정한다 (의류·화장품, 그 밖은 일반). 블로그는 무시한다
 	 */
 	public record CreatePage(@NotNull PageKind kind, Boolean includePrice, @Size(max = 500) String mustInclude,
 			@Size(max = 200) String tone, @Size(max = 100) List<@Size(max = 40) String> factCodes,
-			@Size(max = 10) List<@Size(max = 200) String> notices) {
+			@Size(max = 10) List<@Size(max = 200) String> notices, PageCategory category) {
 	}
 
 	/**
@@ -93,7 +95,7 @@ public class PageController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	PageCreated create(UserId user, @PathVariable UUID productId, @Valid @RequestBody CreatePage body) {
 		var options = new PageOptions(body.includePrice() == null || body.includePrice(), body.mustInclude(), body.tone(),
-				body.factCodes(), body.notices());
+				body.factCodes(), body.notices(), body.category());
 		return new PageCreated(requests.create(user, productId, body.kind(), options));
 	}
 
@@ -169,6 +171,7 @@ public class PageController {
 				detail.facts().stream().map(f -> new PageFact(f.code(), f.content(), f.evidence())).toList(),
 				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error(),
 				page.kind().rendered() ? detail.photoPaths().entrySet().stream()
-						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList() : List.of());
+						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList() : List.of(),
+				page.kind().rendered() ? page.options().layout() : null);
 	}
 }

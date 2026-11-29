@@ -65,3 +65,6 @@ section.purchase .label { opacity: .8; }
 section.purchase .table { border-top-color: var(--on-accent); }
 section.purchase .table th, section.purchase .table td { background: transparent; color: var(--on-accent); border-bottom-color: var(--on-accent-line); }
 section.purchase .notice { background: var(--on-accent-line); color: var(--on-accent); }
+
+/* 화장품 전성분: 긴 목록이라 작은 글자로 */
+.ingredient_list .text { font-size: 17px; line-height: 1.75; color: #555; }

@@ -317,6 +317,60 @@ class PageFlowTest extends ApiTest {
 		assertThat(done.path("images").size()).isEqualTo(2);
 	}
 
+	/** 업종을 고르면 그 업종의 구역 구성으로 만든다. 블로그는 업종을 무시한다 */
+	@Test
+	void detailPageFollowsTheChosenCategoryLayout() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "옷장");
+		var lines = List.of(Map.of("label", "총장", "value", "68cm"), Map.of("label", "가슴단면", "value", "54cm"),
+				Map.of("label", "소재", "value", "면 100%"));
+		putAs(u, "/api/products/{id}/specs", Map.of("lines", lines), product).andExpect(status().isOk());
+
+		String clothing = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "CLOTHING"), product)
+				.andExpect(status().isAccepted())).path("id").asString();
+		drain();
+		JsonNode page = json(getAs(u, "/api/pages/{id}", clothing));
+		assertThat(page.path("status").asString()).as(page.path("error").asString()).isEqualTo("DONE");
+		assertThat(page.path("category").asString()).isEqualTo("CLOTHING");
+		assertThat(kinds(page)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "FIT", "SIZE", "SPECS", "CARE", "PURCHASE");
+		// 치수 줄은 사이즈 표로, 나머지는 상세 정보로 (코드가 옮긴다)
+		assertThat(page.path("sections").path(5).path("blocks").findValuesAsString("text")).containsExactly("총장|68cm", "가슴단면|54cm");
+		assertThat(page.path("sections").path(6).path("blocks").findValuesAsString("text")).containsExactly("소재|면 100%");
+		assertThat(page.path("report").path("passed").asBoolean()).isTrue();
+
+		// 화장품: 전성분 사실은 코드가 그대로 옮기고, 공통 사용상 주의사항을 필수 고지로 붙인다
+		addFact(u, product, "전성분: 정제수, 글리세린, 1,2-헥산다이올", null);
+		String cosmetics = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "COSMETICS"), product))
+				.path("id").asString();
+		drain();
+		JsonNode beauty = json(getAs(u, "/api/pages/{id}", cosmetics));
+		assertThat(beauty.path("status").asString()).as(beauty.path("error").asString()).isEqualTo("DONE");
+		assertThat(beauty.path("category").asString()).isEqualTo("COSMETICS");
+		assertThat(kinds(beauty)).containsSubsequence("HERO", "INGREDIENTS", "HOWTO", "INGREDIENT_LIST", "SPECS", "PURCHASE")
+				.doesNotContain("SIZE", "FIT", "CARE");
+		JsonNode list = beauty.path("sections").path(kinds(beauty).indexOf("INGREDIENT_LIST")).path("blocks").path(0);
+		assertThat(list.path("text").asString()).isEqualTo("정제수, 글리세린, 1,2-헥산다이올");
+		assertThat(list.path("factIds").path(0).asString()).isEqualTo("fact_04");
+		JsonNode purchase = beauty.path("sections").path(kinds(beauty).size() - 1).path("blocks");
+		assertThat(purchase.findValuesAsString("type")).startsWith("NOTICE", "NOTICE", "NOTICE");
+		assertThat(purchase.path(1).path("text").asString()).isEqualTo("상처가 있는 부위 등에는 사용을 자제할 것");
+		assertThat(beauty.path("report").path("passed").asBoolean()).isTrue();
+		// 고지가 든 구매 안내 구역은 지울 수 없다
+		call(u, delete("/api/pages/{id}/sections/{index}", cosmetics, kinds(beauty).size() - 1)).andExpect(status().isBadRequest());
+
+		// 업종을 고르지 않으면 제품 장르로 정한다 (장르가 없으면 일반). 블로그는 업종이 없다
+		String general = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		String blog = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG", "category", "COSMETICS"), product)).path("id").asString();
+		drain();
+		JsonNode plain = json(getAs(u, "/api/pages/{id}", general));
+		assertThat(plain.path("category").asString()).isEqualTo("GENERAL");
+		assertThat(kinds(plain)).doesNotContain("SIZE", "INGREDIENT_LIST").endsWith("SPECS", "HOWTO", "PURCHASE");
+		JsonNode blogPage = json(getAs(u, "/api/pages/{id}", blog));
+		assertThat(blogPage.path("category").isNull()).isTrue();
+		assertThat(blogPage.toString()).doesNotContain("전문의");
+		postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "FOOD"), product).andExpect(status().isBadRequest());
+	}
+
 	@Test
 	void badRequestsAreRejected() throws Exception {
 		User u = newUser();

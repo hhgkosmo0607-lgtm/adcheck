@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, type Composition, type PageOutput } from "@/domain/make/make";
+import { adHref, CATEGORIES, categoryFromGenre, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Composition, type PageOutput } from "@/domain/make/make";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
 import type { StoreFact } from "@/domain/product/store-types";
 import { noticesOf } from "@/domain/shop/shop";
@@ -40,17 +40,17 @@ export function ComposeStep({ productId }: { productId: string }) {
       </Empty>
     );
   }
-  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} />;
+  return <Compose productId={productId} name={detail.product?.name ?? "제품"} price={detail.product?.price} facts={facts} pending={groupFacts(all).pending.length} notices={notices} genre={detail.product?.genre} />;
 }
 
-function Compose({ productId, name, price, facts, pending, notices }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[] }) {
+function Compose({ productId, name, price, facts, pending, notices, genre }: { productId: string; name: string; price?: string | null; facts: StoreFact[]; pending: number; notices: string[]; genre?: string | null }) {
   const repositories = useRepositories();
   const router = useRouter();
   const codes = facts.map(f => f.code);
   // 저장소·브랜드 설정을 다녀오거나 요청이 실패해 돌아와도 적던 내용이 남게, 이 탭에 기억해 둔다
   const keepKey = `compose.${productId}`;
   const { browser } = repositories;
-  const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices) ?? startComposition(codes, notices));
+  const [c, setC] = useState<Composition>(() => restoreComposition(browser.kept(keepKey), codes, notices, categoryFromGenre(genre)) ?? startComposition(codes, notices, categoryFromGenre(genre)));
   const kept = keepComposition(c, codes, notices);
   useEffect(() => {
     browser.keep(keepKey, kept);
@@ -104,6 +104,25 @@ function Compose({ productId, name, price, facts, pending, notices }: { productI
             })}
           </div>
         </Section>
+
+        {wantsDetail(c.outputs) && (
+          <Section title="상세페이지 구성" sub="업종에 맞는 구역과 순서로 만들어요. 사이즈 표·전성분은 상세 정보와 사실에 있을 때만 들어가요">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {CATEGORIES.map(o => {
+                const on = c.category === o.kind;
+                return (
+                  <label key={o.kind} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", on ? "border-accent bg-tint" : "border-line hover:border-accent")}>
+                    <input type="radio" name="detail-category" className="mt-0.5" checked={on} onChange={() => set({ category: o.kind })} />
+                    <span className="min-w-0">
+                      <span className={cx("block font-bold", on && "text-accent-strong")}>{o.label}</span>
+                      <span className="mt-0.5 block text-sm text-muted">{o.hint}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </Section>
+        )}
 
         <Section title="넣을 사실" sub={`‘${name}’의 확정된 사실 ${facts.length}개 중 ${c.factCodes.length}개를 넣어요`}
           action={

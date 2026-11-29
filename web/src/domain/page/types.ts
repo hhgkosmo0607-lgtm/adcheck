@@ -3,7 +3,10 @@
 
 export type PageKind = "BLOG" | "DETAIL";
 export type PageStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
-export type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE";
+export type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE"
+  | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST";
+/** 상세페이지의 업종별 구성 */
+export type PageCategory = "GENERAL" | "CLOTHING" | "COSMETICS";
 export type BlockType = "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
 export type Severity = "FAIL" | "CHECK";
 export type ExportFormat = "md" | "html";
@@ -18,6 +21,8 @@ export interface CreatePage {
   factCodes?: string[];
   /** 글 끝에 붙일 필수 고지 */
   notices?: string[];
+  /** 상세페이지의 업종별 구성. 비우면 서버가 제품 장르로 정한다. 블로그는 무시한다 */
+  category?: PageCategory;
 }
 
 /** 만들기·다시 만들기 응답 (202) */
@@ -99,6 +104,8 @@ export interface PageView {
   error?: string | null;
   /** 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록 */
   photos?: PagePhoto[] | null;
+  /** 상세페이지의 업종별 구성. 블로그는 없다 */
+  category?: PageCategory | null;
 }
 
 /** PATCH /api/pages/{id}/blocks 요청: 글 고치기 또는 지우기 */

@@ -9,9 +9,10 @@
 | `Page.java` | 글 한 편과 제작 상태(`shared.domain.JobStatus`). 상태를 바꾼 사본 만들기(`queued`·`running`·`finished`·`failed`·`edited`), 내보낼 수 있는지(`exportable`) |
 | `PageKind.java` | BLOG·DETAIL. 이미지로 그리는 종류인지(`rendered`), 들어갈 수 있는 구역인지(`allows`) |
 | `PageDraft.java · Section.java · Block.java` | 초안: 제목 → 구역(종류·제목·사진) → 블록(모양·글·사실 번호). 블록 바꾸기·지우기(구역이 비면 구역도 지움) |
-| `SectionKind.java` | 블로그 INTRO·BODY·CLOSING, 상세 HERO·FEATURE·SPECS·HOWTO·PURCHASE. 적힌 순서가 글의 순서. `filledByCode`(SPECS·PURCHASE는 코드가 채움), `takesPhoto`, AI가 쓴 이름 읽기(`read`) |
+| `SectionKind.java` | 블로그 INTRO·BODY·CLOSING, 상세 HERO·FEATURE·SPECS·HOWTO·PURCHASE, 업종 구역 FIT·SIZE·CARE(의류)·INGREDIENTS·INGREDIENT_LIST(화장품). 블로그는 적힌 순서가 글의 순서 (상세는 `PageCategory`). `filledByCode`(SPECS·PURCHASE는 코드가 채움), `takesPhoto`, AI가 쓴 이름 읽기(`read`) |
 | `BlockType.java` | TEXT·BULLET·SPEC_ROW("이름\|값")·NOTICE. AI는 표 줄을 만들 수 없다(`read`가 문단으로 바꿈) |
-| `PageOptions.java` | 만들 때 고른 것: 가격 넣기·꼭 넣을 내용·말투 메모 |
+| `PageOptions.java` | 만들 때 고른 것: 가격 넣기·꼭 넣을 내용·말투 메모·업종(`category`, 상세만) |
+| `PageCategory.java` | 상세페이지 업종별 구성(일반·의류·화장품): 쓰는 구역과 순서, 업종 고지(화장품 공통 사용 시 주의사항), 제품 장르로 정하기(`fromGenre`) |
 | `PageStage.java` | 진행 단계 WRITE·LOCK·REVIEW·RENDER와 화면에 보일 글 |
 | `Fact.java · Grounds.java` | 대조할 근거: 사실 목록과 제품 정보 글(이름·가격·상세 정보·사용자가 꼭 넣으라고 적은 내용) |
 | `Finding.java · Rule.java · Severity.java · PageReport.java` | 검수 결과. FAIL이 하나도 없어야 통과. 제목은 구역 순번 -1, 구역 제목은 블록 순번 -1 |

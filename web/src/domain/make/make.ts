@@ -14,6 +14,22 @@ export function outputLabel(kind: string): string {
   return OUTPUTS.find(o => o.kind === kind)?.label ?? kind;
 }
 
+/** 상세페이지의 업종별 구성. 서버가 업종마다 구역과 순서를 정한다 (docs/page-module.md) */
+export type Category = "GENERAL" | "CLOTHING" | "COSMETICS";
+export const CATEGORIES: { kind: Category; label: string; hint: string }[] = [
+  { kind: "GENERAL", label: "일반", hint: "특징 · 상세 정보 · 사용법" },
+  { kind: "CLOTHING", label: "의류", hint: "특징 · 핏·소재 · 사이즈 표 · 세탁·관리" },
+  { kind: "COSMETICS", label: "화장품", hint: "특징 · 핵심 성분 · 사용법 · 전성분 · 사용 시 주의사항(자동)" },
+];
+/** 제품의 마지막 광고 장르로 처음 고를 구성을 정한다 (서버와 같은 기준) */
+export function categoryFromGenre(genre: string | null | undefined): Category {
+  return genre === "FASHION" ? "CLOTHING" : genre === "BEAUTY" ? "COSMETICS" : "GENERAL";
+}
+/** 상세페이지를 골랐는지 (구성 고르기를 보인다) */
+export function wantsDetail(outputs: readonly Output[]): boolean {
+  return outputs.includes("DETAIL");
+}
+
 export interface Composition {
   outputs: Output[];
   /** 넣기로 체크한 사실 번호 */
@@ -23,11 +39,13 @@ export interface Composition {
   mustInclude: string;
   includePrice: boolean;
   tone: string;
+  /** 상세페이지의 업종별 구성 */
+  category: Category;
 }
 
-/** 처음 상태: 사실·고지는 모두 체크, 결과물은 고르지 않음 */
-export function startComposition(factCodes: readonly string[], notices: readonly string[]): Composition {
-  return { outputs: [], factCodes: [...factCodes], notices: [...notices], mustInclude: "", includePrice: true, tone: "" };
+/** 처음 상태: 사실·고지는 모두 체크, 결과물은 고르지 않음, 구성은 제품 장르로 */
+export function startComposition(factCodes: readonly string[], notices: readonly string[], category: Category = "GENERAL"): Composition {
+  return { outputs: [], factCodes: [...factCodes], notices: [...notices], mustInclude: "", includePrice: true, tone: "", category };
 }
 
 /** 적던 내용 구성을 글로 (탭에 기억해 둔다). 그때의 사실·고지 목록도 함께 적어, 그 뒤 새로 생긴 것을 가려낸다 */
@@ -39,7 +57,7 @@ export function keepComposition(c: Composition, factCodes: readonly string[], no
  * 기억해 둔 내용 구성을 되살린다. 지금 없는 사실·고지는 빼고, 그 뒤 새로 생긴 사실·고지는 처음처럼 체크한다.
  * 읽을 수 없으면 null (처음 상태로 시작).
  */
-export function restoreComposition(raw: string | null, factCodes: readonly string[], notices: readonly string[]): Composition | null {
+export function restoreComposition(raw: string | null, factCodes: readonly string[], notices: readonly string[], category: Category = "GENERAL"): Composition | null {
   if (!raw) return null;
   try {
     const saved = JSON.parse(raw) as { c?: Partial<Composition>; factCodes?: unknown; notices?: unknown };
@@ -55,6 +73,7 @@ export function restoreComposition(raw: string | null, factCodes: readonly strin
       mustInclude: typeof c.mustInclude === "string" ? c.mustInclude : "",
       includePrice: c.includePrice !== false,
       tone: typeof c.tone === "string" ? c.tone : "",
+      category: CATEGORIES.find(x => x.kind === c.category)?.kind ?? category,
     };
   } catch {
     return null;
@@ -88,11 +107,13 @@ export interface PageRequest {
   tone?: string;
   factCodes?: string[];
   notices?: string[];
+  category?: Category;
 }
 
 /**
  * 블로그·상세 요청 본문 (고른 종류마다 하나). 빈 선택 칸은 보내지 않는다.
  * 사실을 모두 골랐으면 factCodes를 빼고(서버가 확정 전부를 쓴다), 일부만 골랐으면 그 번호만 보낸다.
+ * 업종별 구성(category)은 상세페이지에만 보낸다.
  */
 export function pageRequests(c: Composition, allFactCodes: readonly string[]): PageRequest[] {
   const mustInclude = c.mustInclude.trim();
@@ -106,6 +127,7 @@ export function pageRequests(c: Composition, allFactCodes: readonly string[]): P
     ...(tone && { tone }),
     ...(subset && { factCodes: picked }),
     ...(c.notices.length > 0 && { notices: [...c.notices] }),
+    ...(kind === "DETAIL" && { category: c.category }),
   }));
 }
 

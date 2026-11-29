@@ -2928,7 +2928,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE" ]
+            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE", "FIT", "SIZE", "CARE", "INGREDIENTS", "INGREDIENT_LIST" ]
           },
           "heading" : {
             "type" : "string"
@@ -3011,6 +3011,10 @@
             "items" : {
               "$ref" : "#/components/schemas/PagePhoto"
             }
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
           }
         }
       },
@@ -3968,6 +3972,10 @@
             },
             "maxItems" : 10,
             "minItems" : 0
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
           }
         },
         "required" : [ "kind" ]

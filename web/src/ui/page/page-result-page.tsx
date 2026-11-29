@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import { usePageProgress } from "@/application/page/use-page-progress";
-import { isDone, isFailed, kindLabel, statusLabel, statusTone } from "@/domain/page/page";
+import { categoryLabel, isDone, isFailed, kindLabel, statusLabel, statusTone } from "@/domain/page/page";
 import { Button, Card, Chip, ErrorText, LinkButton, PageTitle, Spinner } from "@/ui/shared";
 import { DeleteButton } from "@/ui/shared/delete-button";
 import { PageProgress } from "./page-progress";
@@ -42,7 +42,7 @@ export default function PageResultPage() {
     <>
       <PageTitle
         title={page.title || kindLabel(page.kind)}
-        sub={kindLabel(page.kind)}
+        sub={[kindLabel(page.kind), categoryLabel(page.category)].filter(Boolean).join(" · ")}
         action={!isDone(page.status) && <Chip tone={statusTone(page.status)}>{statusLabel(page.status)}</Chip>}
       />
       {error != null && <div className="mb-5"><ErrorText error={error} /></div>}

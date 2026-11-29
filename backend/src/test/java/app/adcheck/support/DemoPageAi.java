@@ -63,9 +63,28 @@ final class DemoPageAi {
 		for (Fact fact : facts.stream().limit(3).toList()) {
 			sections.add(section("FEATURE", fact.content(), List.of(block("TEXT", about(fact), List.of(fact.code())))));
 		}
-		sections.add(section("HOWTO", "이렇게 써 보세요", List.of(block("BULLET", "처음 쓰기 전에 가볍게 헹궈요", List.of()),
-				block("BULLET", "쓰고 난 뒤에는 잘 말려서 보관해요", List.of()))));
+		// 업종 구성에 맞는 구역을 하나 더한다 (주장 없는 문장이라 사실 잠금을 통과한다)
+		String category = category(prompt);
+		if (category.equals("의류")) {
+			sections.add(section("FIT", "핏과 소재", List.of(block("TEXT", "편하게 입기 좋은 핏이에요.", List.of()))));
+			sections.add(section("CARE", "이렇게 관리해요", List.of(block("BULLET", "뒤집어서 단독 세탁해요", List.of()),
+					block("BULLET", "그늘에서 말려요", List.of()))));
+		} else {
+			if (category.equals("화장품"))
+				sections.add(section("INGREDIENTS", "핵심 성분", List.of(block("BULLET", "피부에 닿는 느낌을 생각한 성분을 담았어요", List.of()))));
+			sections.add(section("HOWTO", "이렇게 써 보세요", List.of(block("BULLET", "처음 쓰기 전에 가볍게 헹궈요", List.of()),
+					block("BULLET", "쓰고 난 뒤에는 잘 말려서 보관해요", List.of()))));
+		}
 		return written(product, facts, sections);
+	}
+
+	/** "## 업종" 다음 줄 (의류·화장품·일반). 없으면 일반 */
+	private static String category(String prompt) {
+		int at = prompt.indexOf("## 업종\n");
+		if (at < 0) return "일반";
+		int from = at + "## 업종\n".length();
+		int end = prompt.indexOf('\n', from);
+		return prompt.substring(from, end < 0 ? prompt.length() : end).strip();
 	}
 
 	/** 걸린 블록을 주장 없는 무난한 문장으로 바꾼다 */

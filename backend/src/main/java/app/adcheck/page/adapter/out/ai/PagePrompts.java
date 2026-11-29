@@ -55,6 +55,10 @@ public class PagePrompts {
 		var u = new StringBuilder(MARK).append("WRITE_").append(kind.name()).append("\n\n");
 		materials(u, ctx, options, !kind.rendered());
 		section(u, "만들 것", kind.label());
+		if (kind.rendered()) {
+			var layout = options.layout();
+			section(u, "업종", layout.label() + "\n쓸 수 있는 구역 (이 순서로 놓인다): " + layout.layoutNames());
+		}
 		return new LlmCall(Stage.COPY, system(kind.rendered() ? "detail" : "blog"), u.toString(), true, 0.6).withSchema(WRITE_SHAPE);
 	}
 
