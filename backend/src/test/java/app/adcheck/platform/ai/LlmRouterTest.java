@@ -13,7 +13,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -93,6 +92,8 @@ class LlmRouterTest {
 	final Map<String, BigDecimal> spent = new HashMap<>();
 	int spendReads;
 	LlmResult userAnswer;
+	/** 사용자 키 경로가 실패한 시도들 (서비스로 넘어간 경우) */
+	List<LlmUsage> userFailed = List.of();
 
 	LlmRouter router() {
 		return router(LlmRoutingProperties.none(), Map.of());
@@ -109,7 +110,7 @@ class LlmRouterTest {
 			assertThat(from).isEqualTo(Instant.parse("2026-11-01T00:00:00Z"));
 			return spent;
 		}, clock);
-		return new LlmRouter(call -> Optional.ofNullable(userAnswer), routes, providers, budget, clock);
+		return new LlmRouter(call -> new ChatLlmClient.UserAttempt(userAnswer, userAnswer == null ? userFailed : List.of()), routes, providers, budget, clock);
 	}
 
 	static LlmCall text(Stage stage) {
@@ -344,8 +345,8 @@ class LlmRouterTest {
 			assertThat(u.promptTokens()).isZero();
 			assertThat(u.completionTokens()).isZero();
 			assertThat(u.costUsd()).isEqualByComparingTo("0.03");
-			// 지출 합(ProviderSpend)은 provider가 있는 줄만 더한다. 이 비용은 라우터가 따로 세므로 비워 둔다
-			assertThat(u.provider()).isNull();
+			// 부른 제공자를 남긴다. 기록되면 지출 합(ProviderSpend)에 든다
+			assertThat(u.provider()).isEqualTo("ANTHROPIC");
 		});
 		assertThat(result.usages()).extracting(LlmUsage::model).containsExactly("failed:anthropic-default", "openai-default");
 	}
@@ -368,11 +369,12 @@ class LlmRouterTest {
 						u -> {
 							assertThat(u.model()).isEqualTo("failed:gpu-default");
 							assertThat(u.costUsd()).isNull();
+							assertThat(u.provider()).isEqualTo("GPU");
 						},
 						u -> {
 							assertThat(u.model()).isEqualTo("failed:claude-haiku-5-5");
 							assertThat(u.costUsd()).isEqualByComparingTo("0.02");
-							assertThat(u.provider()).isNull();
+							assertThat(u.provider()).isEqualTo("ANTHROPIC");
 						}));
 	}
 
@@ -384,23 +386,64 @@ class LlmRouterTest {
 				.satisfies(e -> assertThat(((LlmException) e).usages()).isEmpty());
 	}
 
+	/** 호출부가 줄을 기록한 것처럼 ProviderSpend의 규칙(provider가 있는 줄만, 제공자별 합)으로 지출 합에 더한다 */
+	void record(List<LlmUsage> rows) {
+		for (LlmUsage u : rows) {
+			if (u.provider() != null && u.costUsd() != null) spent.merge(u.provider(), u.costUsd(), BigDecimal::add);
+		}
+	}
+
 	@Test
 	void failedAttemptCostIsCountedOnceTowardTheBudget() {
 		var routing = new LlmRoutingProperties(null, Map.of("anthropic", new BigDecimal("1.00")), null);
 		var router = router(routing, Map.of());
 		claude.fails = LlmException.Kind.REFUSED;
 		claude.billed = new BigDecimal("0.60");
-		var result = router.complete(text(Stage.COPY));
-		// 호출부가 줄을 기록한 것처럼 ProviderSpend의 규칙(provider가 있는 줄만)으로 지출 합을 만든다
-		for (LlmUsage u : result.usages()) {
-			if (u.provider() != null && u.costUsd() != null) spent.merge(u.provider(), u.costUsd(), BigDecimal::add);
-		}
+		record(router.complete(text(Stage.COPY)).usages());
+		assertThat(spent.get("ANTHROPIC")).isEqualByComparingTo("0.60");
 		clock.now = clock.now.plus(Duration.ofMinutes(2));
 		claude.fails = null;
 		calls.clear();
 		// 두 번 셌다면 $1.20으로 한도를 넘어 Claude를 건너뛴다. 한 번만 세면 $0.60이라 그대로 Claude가 1순위
 		router.complete(text(Stage.COPY));
 		assertThat(calls).containsExactly("ANTHROPIC:anthropic-default");
+	}
+
+	@Test
+	void failedAttemptSpendSurvivesARestartBecauseItIsReadFromTheRecords() {
+		var routing = new LlmRoutingProperties(null, Map.of("anthropic", new BigDecimal("1.00")), null);
+		claude.fails = LlmException.Kind.REFUSED;
+		claude.billed = new BigDecimal("1.00");
+		record(router(routing, Map.of()).complete(text(Stage.COPY)).usages());
+		claude.fails = null;
+		calls.clear();
+		// 다시 띄운 서버(새 라우터·새 한도 계산)도 기록에서 합을 읽으므로 한도를 다 쓴 Claude를 건너뛴다
+		router(routing, Map.of()).complete(text(Stage.COPY));
+		assertThat(calls).containsExactly("OPENAI:openai-default");
+	}
+
+	@Test
+	void failedUserKeyAttemptComesFirstAndDoesNotCountAgainstTheServiceBudget() {
+		var routing = new LlmRoutingProperties(null, Map.of("anthropic", new BigDecimal("1.00")), null);
+		var router = router(routing, Map.of());
+		userFailed = List.of(new LlmUsage(Stage.COPY, "failed:google/COPY", 0, 0, 0, new BigDecimal("5.00"), 1, "OPENROUTER", null));
+		var result = router.complete(text(Stage.COPY));
+		assertThat(result.usages()).extracting(LlmUsage::model).containsExactly("failed:google/COPY", "anthropic-default");
+		record(result.usages());
+		clock.now = clock.now.plus(Duration.ofMinutes(2));
+		calls.clear();
+		// 사용자 키의 $5는 OPENROUTER 몫이라 Claude 한도($1)에 들지 않는다
+		router.complete(text(Stage.COPY));
+		assertThat(calls).containsExactly("ANTHROPIC:anthropic-default");
+	}
+
+	@Test
+	void failedUserKeyAttemptStaysOnTheExceptionWhenNoServiceProviderCanBeCalled() {
+		openAi.configured = false;
+		gpu.configured = false;
+		userFailed = List.of(new LlmUsage(Stage.BRIEF, "failed:google/BRIEF", 0, 0, 0, null, 1, "OPENROUTER", null));
+		assertThatThrownBy(() -> router().completeRecorded(text(Stage.BRIEF))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).extracting(LlmUsage::model).containsExactly("failed:google/BRIEF"));
 	}
 
 }

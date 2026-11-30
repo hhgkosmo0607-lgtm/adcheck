@@ -1,6 +1,7 @@
 package app.adcheck.platform.ai;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import app.adcheck.shared.domain.RetryableFailure;
@@ -10,7 +11,7 @@ import app.adcheck.shared.domain.ai.UsageCarrying;
 
 /**
  * AI 호출 실패. kind로 처리 방법을 나눈다 (사용자 키의 인증·잔액 문제는 서비스 기본 AI로 전환).
- * 실패한 시도의 사용량 줄(usages)을 지닌다: 라우터가 시도마다 채우고, 라우터를 거치지 않은 실패는
+ * 실패한 시도의 사용량 줄(usages)을 지닌다: 라우터·한 제공자 경로(ChatLlmClient)가 시도마다 채우고, 라우터를 거치지 않은 실패는
  * {@link LlmClient#completeRecorded}가 한 줄로 채운다. 받은 쪽은 실패를 기록할 때 이 줄들을 남긴다.
  */
 public class LlmException extends RuntimeException implements RetryableFailure, UsageCarrying {
@@ -31,7 +32,7 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	}
 
 	/**
-	 * @param billed 답은 못 썼지만 요금은 나간 호출의 비용 (거절·길이 초과·빈 답). 라우터가 지출 한도에 따로 센다 (사용량 기록에 남기려면 usage)
+	 * @param billed 답은 못 썼지만 요금은 나간 호출의 비용 (거절·길이 초과·빈 답). 사용량 줄(usage)의 비용이 되어 기록되면 지출 한도 합에 든다
 	 */
 	public LlmException(Kind kind, String message, BigDecimal billed) {
 		super(message);
@@ -48,17 +49,19 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	public static final String FAILED_MODEL = "failed";
 
 	/**
-	 * 실패한 호출의 사용량 줄: 토큰 0, 비용은 청구 금액(없으면 null).
-	 * provider는 늘 null이다. 그래서 지출 한도 합(ProviderSpend, provider별)에는 들지 않고,
-	 * 그 비용은 라우터가 따로 센다 (ProviderBudget.unrecorded, 두 번 세지 않는다).
+	 * 실패한 호출의 사용량 줄: 토큰 0, 비용은 청구 금액(없으면 null). 모델·제공자를 모를 때 (라우터·한 제공자 경로를 거치지 않은 실패).
+	 * provider가 없으므로 지출 한도 합(ProviderSpend, provider별)에는 들지 않는다.
 	 */
 	public LlmUsage usage(Stage stage, long durationMs) {
-		return usage(stage, null, durationMs);
+		return usage(stage, null, null, durationMs);
 	}
 
-	/** @param model 실패한 모델 (라우터가 안다). 모델 칸에 "failed:모델"로 남는다. 모르면 null */
-	public LlmUsage usage(Stage stage, String model, long durationMs) {
-		return new LlmUsage(stage, model == null ? FAILED_MODEL : FAILED_MODEL + ":" + model, 0, 0, billed, durationMs);
+	/**
+	 * @param model 실패한 모델. 모델 칸에 "failed:모델"로 남는다. 모르면 null
+	 * @param provider 부른 제공자 이름(ANTHROPIC 등). 성공한 줄과 같이 지출 한도 합(ProviderSpend)에 청구 금액이 든다
+	 */
+	public LlmUsage usage(Stage stage, String model, String provider, long durationMs) {
+		return new LlmUsage(stage, model == null ? FAILED_MODEL : FAILED_MODEL + ":" + model, 0, 0, 0, billed, durationMs, provider, null);
 	}
 
 	/** 실패한 시도들의 사용량 줄 (시도 순서). 시도하지 않았거나 아직 모르면 빈 목록 */
@@ -68,10 +71,18 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 		return u == null ? List.of() : u;
 	}
 
-	/** 라우터가 이 호출에서 실패한 시도들을 적는다 (부를 곳이 없어 시도하지 않았으면 빈 목록) */
+	/** 라우터·한 제공자 경로가 이 호출에서 실패한 시도들을 적는다 (부를 곳이 없어 시도하지 않았으면 빈 목록) */
 	public LlmException withUsages(List<LlmUsage> attempts) {
 		this.usages = List.copyOf(attempts);
 		return this;
+	}
+
+	/** 이 호출 앞에 실패한 시도들(사용자 키 경로 등)을 앞에 붙인다. 이 예외의 줄이 아직 없으면 earlier만 남는다 */
+	LlmException after(List<LlmUsage> earlier) {
+		if (earlier.isEmpty()) return this;
+		var all = new ArrayList<LlmUsage>(earlier);
+		all.addAll(usages());
+		return withUsages(all);
 	}
 
 	/** 사용량 줄이 아직 없으면 이 호출 한 번의 줄로 채운다 */

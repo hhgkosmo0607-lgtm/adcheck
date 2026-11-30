@@ -19,6 +19,7 @@ import app.adcheck.platform.config.LlmRoutingProperties;
  * 제공자별 월 지출 한도. 이번 달(UTC) 사용량 기록의 비용 합을 잠깐(1분) 기억해 두고 한도와 견준다.
  * 80%를 넘으면 TIGHT(양 많은 단계를 싼 경로로), 100%면 EXHAUSTED(그 제공자를 건너뜀). 한도가 없으면 늘 OK.
  * 합을 읽지 못하면 마지막으로 읽은 값을 쓴다 (기록부 장애가 AI 호출을 막지 않게).
+ * 실패한 시도도 provider가 있는 사용량 줄로 기록되므로 그 청구 금액도 이 합에 든다 (따로 기억하지 않아 서버를 다시 띄워도 남고, 두 번 들지 않는다).
  */
 final class ProviderBudget {
 
@@ -38,9 +39,6 @@ final class ProviderBudget {
 	private final Map<Provider, Level> last = new ConcurrentHashMap<>();
 	private volatile Map<String, BigDecimal> spent = Map.of();
 	private volatile Instant readAt;
-	/** 요금은 나갔지만 사용량 기록에 남지 않은 실패 호출의 비용 (이번 달, 이 서버가 본 것만) */
-	private final Map<Provider, BigDecimal> unrecorded = new ConcurrentHashMap<>();
-	private volatile YearMonth unrecordedMonth;
 
 	ProviderBudget(LlmRoutingProperties routing, SpendSource source, Clock clock) {
 		this.routing = routing;
@@ -55,7 +53,7 @@ final class ProviderBudget {
 	Level level(Provider provider) {
 		BigDecimal limit = limit(provider);
 		if (limit == null) return Level.OK;
-		BigDecimal used = spent().getOrDefault(provider.name(), BigDecimal.ZERO).add(unrecordedThisMonth(provider));
+		BigDecimal used = spent().getOrDefault(provider.name(), BigDecimal.ZERO);
 		Level now = used.compareTo(limit) >= 0 ? Level.EXHAUSTED
 				: used.compareTo(limit.multiply(TIGHT_AT)) >= 0 ? Level.TIGHT : Level.OK;
 		Level before = last.put(provider, now);
@@ -67,22 +65,6 @@ final class ProviderBudget {
 			});
 		}
 		return now;
-	}
-
-	/** 답을 못 쓴 호출의 비용을 더한다. 거절·길이 초과가 이어져도 한도가 듣게 한다 */
-	void unrecorded(Provider provider, BigDecimal cost) {
-		if (cost == null || cost.signum() <= 0) return;
-		unrecordedThisMonth(provider);
-		unrecorded.merge(provider, cost, BigDecimal::add);
-	}
-
-	private BigDecimal unrecordedThisMonth(Provider provider) {
-		YearMonth month = YearMonth.from(clock.instant().atZone(ZoneOffset.UTC));
-		if (!month.equals(unrecordedMonth)) {
-			unrecorded.clear();
-			unrecordedMonth = month;
-		}
-		return unrecorded.getOrDefault(provider, BigDecimal.ZERO);
 	}
 
 	private Map<String, BigDecimal> spent() {

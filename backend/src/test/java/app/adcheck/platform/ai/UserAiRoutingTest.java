@@ -109,6 +109,28 @@ class UserAiRoutingTest {
         assertThat(logs.list).allSatisfy(e -> assertThat(e.getFormattedMessage()).doesNotContain("fake-user-key", "fake-service-key"));
     }
 
+    @Test void failedUserKeyAttemptIsRecordedBeforeTheServiceAnswer() {
+        userStatus = 402;
+        var result = call(owner, Stage.COPY);
+        // 사용자 키(OPENROUTER) 실패 줄이 먼저, 그다음 서비스 기본 AI(GEMINI)의 답
+        assertThat(result.usages()).extracting(u -> u.model() + "@" + u.provider())
+                .containsExactly("failed:google/COPY@OPENROUTER", "gemini-override@GEMINI");
+        assertThat(result.failed()).singleElement().satisfies(u -> {
+            assertThat(u.promptTokens()).isZero();
+            assertThat(u.costUsd()).isNull();
+        });
+    }
+
+    @Test void busyUserAttemptsAreAllRecordedBeforeTheServiceAnswer() {
+        userStatus = 503;
+        var result = call(owner, Stage.COPY);
+        // 후보 둘 × 붐빔 재시도 둘 (HTTP 재시도는 한 시도 안)
+        assertThat(result.failed()).extracting(u -> u.model() + "@" + u.provider()).containsExactly(
+                "failed:google/COPY@OPENROUTER", "failed:openai/fallback@OPENROUTER",
+                "failed:google/COPY@OPENROUTER", "failed:openai/fallback@OPENROUTER");
+        assertThat(result.usage().provider()).isEqualTo("GEMINI");
+    }
+
     @Test void rateLimitTriesOpenRouterFallbackWithoutChargingService() {
         userStatus = 429; fallbackWorks = true;
         assertThat(call(owner, Stage.REVIEW).usage().model()).isEqualTo("openai/fallback");

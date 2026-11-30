@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -20,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import app.adcheck.platform.ai.ChatLlmClient.Provider;
+import app.adcheck.platform.ai.ChatLlmClient.UserAttempt;
 import app.adcheck.platform.ai.LlmRoutes.Target;
 import app.adcheck.platform.config.AnthropicProperties;
 import app.adcheck.platform.config.GpuProperties;
@@ -40,9 +40,9 @@ import app.adcheck.shared.domain.ai.Stage;
  * <li>설정 안 된 제공자, 사진이 있는데 이미지를 못 받는 제공자는 부르지 않고 건너뛴다</li>
  * <li>부른 곳이 실패하면 다음 제공자로 한 번 넘긴다. 한도(15분)·장애(2분)에 걸린 제공자는 그동안 뒤로 미룬다</li>
  * </ol>
- * 실패한 시도는 사용량 줄(토큰 0, 청구 금액, 모델 "failed:모델", provider 없음)로 남긴다: 예비가 답하면 LlmResult.failed에,
- * 끝내 실패하면 LlmException.usages에 담는다. 그 청구 금액은 ProviderBudget.unrecorded가 지출 한도에 세므로,
- * 줄의 provider를 비워 ProviderSpend 합에 다시 들지 않게 한다.
+ * 실패한 시도는 사용량 줄(토큰 0, 청구 금액, 모델 "failed:모델", 부른 제공자)로 남긴다: 예비가 답하면 LlmResult.failed에,
+ * 끝내 실패하면 LlmException.usages에 담는다. 사용자 키 경로가 실패한 줄(provider OPENROUTER)도 앞에 붙인다.
+ * 청구 금액은 줄이 기록되면 ProviderSpend 합으로 지출 한도에 든다 (따로 세지 않으므로 두 번 들지 않고, 서버를 다시 띄워도 남는다).
  */
 @Component
 @ConditionalOnProperty(name = "adcheck.llm.provider", havingValue = "routed")
@@ -53,7 +53,7 @@ public class LlmRouter implements LlmClient {
 	/** 한 호출에서 실제로 부르는 제공자 수 (1순위 + 예비 한 번) */
 	private static final int MAX_ATTEMPTS = 2;
 
-	private final Function<LlmCall, Optional<LlmResult>> userPath;
+	private final Function<LlmCall, UserAttempt> userPath;
 	private final LlmRoutes routes;
 	private final Map<Provider, RoutedProvider> providers;
 	private final ProviderBudget budget;
@@ -69,7 +69,7 @@ public class LlmRouter implements LlmClient {
 		describe();
 	}
 
-	LlmRouter(Function<LlmCall, Optional<LlmResult>> userPath, LlmRoutes routes, Map<Provider, RoutedProvider> providers,
+	LlmRouter(Function<LlmCall, UserAttempt> userPath, LlmRoutes routes, Map<Provider, RoutedProvider> providers,
 			ProviderBudget budget, Clock clock) {
 		this.userPath = userPath;
 		this.routes = routes;
@@ -95,7 +95,7 @@ public class LlmRouter implements LlmClient {
 	@Override
 	public LlmResult complete(LlmCall call) {
 		var own = userPath.apply(call);
-		if (own.isPresent()) return own.get();
+		if (own.answer() != null) return own.answer();
 
 		boolean budgetStop = false;
 		var usable = new ArrayList<Target>();
@@ -114,27 +114,26 @@ public class LlmRouter implements LlmClient {
 			}
 		}
 		if (usable.isEmpty()) {
-			// 아무 곳도 부르지 않았으므로 사용량 줄도 없다
+			// 서비스 제공자는 아무 곳도 부르지 않았으므로 줄이 없다 (사용자 키가 실패했으면 그 줄만)
 			throw new LlmException(budgetStop ? LlmException.Kind.INSUFFICIENT_CREDIT : LlmException.Kind.AUTH,
-					"부를 수 있는 AI 제공자가 없습니다 (단계 " + call.stage() + ")").withUsages(List.of());
+					"부를 수 있는 AI 제공자가 없습니다 (단계 " + call.stage() + ")").withUsages(own.failed());
 		}
 		Instant now = clock.instant();
 		var ready = usable.stream().filter(t -> !restUntil.getOrDefault(t.provider(), now).isAfter(now)).toList();
 		var order = ready.isEmpty() ? usable : ready;
 		LlmException last = null;
-		var failed = new ArrayList<LlmUsage>();
+		var failed = new ArrayList<LlmUsage>(own.failed());
 		for (Target target : order.subList(0, Math.min(MAX_ATTEMPTS, order.size()))) {
 			RoutedProvider provider = providers.get(target.provider());
 			String model = target.model() != null ? target.model() : provider.defaultModel();
 			long started = System.nanoTime();
 			try {
 				LlmResult result = provider.complete(call, model);
-				return failed.isEmpty() ? result : new LlmResult(result.text(), result.usage(), failed);
+				return result.after(failed);
 			} catch (LlmException e) {
 				last = e;
-				// 실패한 시도도 사용량 줄로 남긴다. 줄의 provider는 비우고(지출 합에 들지 않음) 청구 금액은 여기서 한도에 센다
-				failed.add(e.usage(call.stage(), model, (System.nanoTime() - started) / 1_000_000));
-				budget.unrecorded(target.provider(), e.billed());
+				// 실패한 시도도 사용량 줄로 남긴다. 청구 금액은 그 줄이 기록되면 ProviderSpend 합으로 지출 한도에 든다
+				failed.add(e.usage(call.stage(), model, target.provider().name(), (System.nanoTime() - started) / 1_000_000));
 				rest(target.provider(), e.kind());
 				log.warn("AI 경로 stage={} {} model={} 실패({}: {}), 다음 제공자로", call.stage(), target.provider().label(), model,
 						e.kind(), e.getMessage());

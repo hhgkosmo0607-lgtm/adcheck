@@ -20,6 +20,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
 import app.adcheck.platform.config.AdcheckProperties;
 import app.adcheck.platform.config.GeminiProperties;
@@ -87,6 +88,44 @@ class ChatLlmClientTest {
 		// 주 모델 2번(1회 재시도) + 예비 모델 1번
 		assertThat(seen).extracting(s -> s.body().path("model").asString())
 				.containsExactly("openai/gpt-6.1-sol", "openai/gpt-6.1-sol", "google/gemini-3.8-flash");
+	}
+
+	@Test
+	void earlierFailedCandidateTravelsWithTheFallbackAnswer() throws Exception {
+		var client = client(model -> model.startsWith("openai/")
+				? new Object[] { 503, "{\"detail\":\"down\"}" }
+				: new Object[] { 200, ok("{}", model) });
+		var r = client.complete(LlmCall.json(Stage.REVIEW, "sys", "user"));
+		assertThat(r.failed()).singleElement().satisfies(u -> {
+			assertThat(u.stage()).isEqualTo(Stage.REVIEW);
+			assertThat(u.model()).isEqualTo("failed:openai/gpt-6.1-sol");
+			assertThat(u.promptTokens()).isZero();
+			assertThat(u.completionTokens()).isZero();
+			// HTTP 오류는 청구 금액을 모른다
+			assertThat(u.costUsd()).isNull();
+			assertThat(u.provider()).isEqualTo("FAL");
+		});
+		assertThat(r.usages()).extracting(LlmUsage::model).containsExactly("failed:openai/gpt-6.1-sol", "google/gemini-3.8-flash");
+	}
+
+	@Test
+	void whenEveryCandidateFailsTheExceptionCarriesARowPerAttemptAcrossTheBusyRetry() throws Exception {
+		var client = client(model -> new Object[] { 503, "{}" }, "gemini");
+		client.pause = d -> {};
+		assertThatThrownBy(() -> client.completeRecorded(LlmCall.json(Stage.COPY, "sys", "user"))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).extracting(LlmUsage::model, LlmUsage::provider).containsExactly(
+						org.assertj.core.groups.Tuple.tuple("failed:gemini-test-flash", "GEMINI"),
+						org.assertj.core.groups.Tuple.tuple("failed:gemini-test-lite", "GEMINI"),
+						org.assertj.core.groups.Tuple.tuple("failed:gemini-test-flash", "GEMINI"),
+						org.assertj.core.groups.Tuple.tuple("failed:gemini-test-lite", "GEMINI")));
+	}
+
+	@Test
+	void failureThatStopsAtTheFirstCandidateKeepsItsModelInTheRow() throws Exception {
+		var client = client(model -> new Object[] { 401, "{}" });
+		assertThatThrownBy(() -> client.completeRecorded(LlmCall.json(Stage.REVIEW, "sys", "user"))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).extracting(LlmUsage::model)
+						.containsExactly("failed:openai/gpt-6.1-sol"));
 	}
 
 	@Test

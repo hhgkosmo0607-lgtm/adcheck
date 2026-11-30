@@ -2,10 +2,13 @@ package app.adcheck.platform.ai;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import app.adcheck.shared.domain.ai.AiCaller;
+import app.adcheck.shared.domain.ai.LlmUsage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -85,36 +88,53 @@ public class ChatLlmClient implements LlmClient {
 	@Override
 	public LlmResult complete(LlmCall call) {
 		var own = viaUserKey(call);
-		if (own.isPresent()) return own.get();
-		settings.requireConfigured();
-		return complete(call, settings, candidates, transport, settings.apiKey());
+		if (own.answer() != null) return own.answer();
+		var failed = new ArrayList<LlmUsage>(own.failed());
+		try {
+			settings.requireConfigured();
+		} catch (LlmException e) {
+			throw e.withUsages(failed);
+		}
+		return complete(call, settings, candidates, transport, settings.apiKey(), failed);
 	}
 
 	/**
-	 * 지금 호출자가 자기 OpenRouter 키를 연결했으면 그 키로 부른 결과.
-	 * 연결이 없거나 실패하면 빈 값 (부른 쪽이 서비스 기본 AI로 이어 간다)
+	 * 사용자 OpenRouter 키 경로의 결과. answer는 그 키로 받은 답 (연결이 없거나 실패하면 null, 부른 쪽이 서비스 기본 AI로 이어 간다).
+	 * failed는 그 키로 실패한 시도들의 사용량 줄 (provider OPENROUTER). 서비스 기본 AI의 결과·예외 앞에 붙여 기록한다.
+	 * 사용자의 키와 크레딧이므로 서비스 제공자(ANTHROPIC·OPENAI 등)의 월 지출 한도에는 들지 않는다.
 	 */
-	Optional<LlmResult> viaUserKey(LlmCall call) {
+	record UserAttempt(LlmResult answer, List<LlmUsage> failed) {
+		static final UserAttempt NONE = new UserAttempt(null, List.of());
+
+		UserAttempt {
+			failed = List.copyOf(failed);
+		}
+	}
+
+	/** 지금 호출자가 자기 OpenRouter 키를 연결했으면 그 키로 불러 본다 ({@link UserAttempt}) */
+	UserAttempt viaUserKey(LlmCall call) {
 		var user = AiCaller.current().orElse(null);
 		var key = user == null || userKeys == null ? Optional.<UserAiKeys.Key>empty() : userKeys.openRouter(user);
-		if (key.isEmpty()) return Optional.empty();
+		if (key.isEmpty()) return UserAttempt.NONE;
 		var selected = key.get();
 		// 서비스의 Gemini 전용 모델 이름을 사용자 OpenRouter 경로에 섞지 않는다.
 		try {
-			var result = complete(call, userSettings, userCandidates, userTransport, selected.value());
+			var result = complete(call, userSettings, userCandidates, userTransport, selected.value(), new ArrayList<>());
 			userKeys.used(user, selected);
-			return Optional.of(result);
+			return new UserAttempt(result, List.of());
 		} catch (LlmException e) {
 			// 사용자 키 문제는 "확인 필요"로 알리고, 어떤 실패든 광고는 서비스 기본 AI로 이어서 만든다
 			if (e.userKeyRejected()) userKeys.needsAttention(user, selected);
 			log.warn("사용자 OpenRouter 호출 실패 stage={} ({}), 서비스 기본 AI로", call.stage(), e.kind());
-			return Optional.empty();
+			return new UserAttempt(null, e.usages());
 		}
 	}
 
-	private LlmResult complete(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey) {
+	/** @param failed 이 호출에서 앞서 실패한 시도들의 사용량 줄. 실패할 때마다 더하고, 답이나 예외에 싣는다 */
+	private LlmResult complete(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey,
+			List<LlmUsage> failed) {
 		try {
-			return round(call, route, choices, http, apiKey);
+			return round(call, route, choices, http, apiKey, failed);
 		} catch (LlmException e) {
 			if (e.kind() != LlmException.Kind.UNAVAILABLE) throw e;
 			log.warn("{} stage={} 모든 모델이 붐빔, {}초 쉬고 한 번 더", route.provider().label(), call.stage(), BUSY_WAIT.toSeconds());
@@ -124,18 +144,22 @@ public class ChatLlmClient implements LlmClient {
 				Thread.currentThread().interrupt();
 				throw e;
 			}
-			return round(call, route, choices, http, apiKey);
+			return round(call, route, choices, http, apiKey, failed);
 		}
 	}
 
-	/** 후보를 차례로 한 번씩 부른다 */
-	private LlmResult round(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey) {
+	/** 후보를 차례로 한 번씩 부른다. 실패한 후보마다 사용량 줄(모델 "failed:모델", 제공자, 청구 금액)을 남긴다 */
+	private LlmResult round(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey,
+			List<LlmUsage> failed) {
 		LlmException last = null;
 		for (String model : choices.candidates(call.stage())) {
+			long started = System.nanoTime();
 			try {
-				return http.once(call, model, apiKey);
+				return http.once(call, model, apiKey).after(failed);
 			} catch (LlmException e) {
 				last = e;
+				failed.add(e.usage(call.stage(), model, route.provider().name(), (System.nanoTime() - started) / 1_000_000));
+				e.withUsages(failed);
 				choices.failed(model, e.kind());
 				boolean tryNext = e.kind() == LlmException.Kind.UNAVAILABLE || e.kind() == LlmException.Kind.RATE_LIMIT
 						|| e.kind() == LlmException.Kind.BAD_RESPONSE;

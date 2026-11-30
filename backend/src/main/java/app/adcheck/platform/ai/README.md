@@ -32,7 +32,7 @@
 | `ModelConfig.java` | 모델 설정표, 단계(BRIEF·PLAN·COPY·REVIEW·PHOTO·FACTS·DESIGN) |
 | `LlmJson.java` | AI 답에서 JSON 꺼내기 (코드블록·앞뒤 설명 제거, 여러 개면 마지막 완결 객체, 문자열 속 줄바꿈 같은 제어 문자는 실패 뒤 한 번 너그럽게 다시 읽음) |
 | `LlmCall.java · LlmResult.java · LlmImage.java · LlmException.java · LlmClient.java` | 호출·결과·사용량(원가 기록)·이미지·실패 종류·인터페이스 |
-| `AiUsages.java` · `LlmClient.completeRecorded` | 부르고 사용량 줄 모으기. 성공이면 `LlmResult.usages()`(예비로 넘기기 전 실패한 시도 + 답), 실패면 `LlmException.usages()`(실패한 시도들, 라우터를 거치지 않았으면 한 줄). `LlmException`은 shared의 `UsageCarrying`이라 업무 계층이 `UsageCarrying.of(예외)`로 꺼낸다 |
+| `AiUsages.java` · `LlmClient.completeRecorded` | 부르고 사용량 줄 모으기. 성공이면 `LlmResult.usages()`(예비로 넘기기 전 실패한 시도 + 답), 실패면 `LlmException.usages()`(실패한 시도들, 라우터·`ChatLlmClient`를 거치지 않았으면 한 줄). `ChatLlmClient`도 모델 후보마다·사용자 키 실패마다 줄(`failed:모델`, 제공자)을 남긴다. `LlmException`은 shared의 `UsageCarrying`이라 업무 계층이 `UsageCarrying.of(예외)`로 꺼낸다 |
 
 ## 규칙·주의
 
@@ -44,7 +44,7 @@
 
 ## 테스트
 
-- `platform/ai/ChatLlmClientTest`: 인증 헤더, 예비 모델 전환, 한도·장애 건너뛰기, Gemini 짧은 단계의 가벼운 모델 먼저, 모두 붐빌 때 한 번 쉬고 다시, 제공자별 요청, 모든 단계·단계별 모델 지정
+- `platform/ai/ChatLlmClientTest`: 인증 헤더, 예비 모델 전환(실패한 후보의 사용량 줄), 한도·장애 건너뛰기, Gemini 짧은 단계의 가벼운 모델 먼저, 모두 붐빌 때 한 번 쉬고 다시, 제공자별 요청, 모든 단계·단계별 모델 지정
 - `platform/ai/LlmJsonTest`: 코드블록·설명 제거, 마지막 완결 JSON 선택, 문자열 속 줄바꿈, 잘못된 응답 처리
 - `architecture/ArchitectureTest` A8·`architecture/ModuleCycleTest`: 의존 방향·새 순환 방지
 
@@ -69,13 +69,13 @@ LlmUsage·Stage는 [shared/domain/ai](../../shared/domain/ai)에 있다. 이 폴
 
 | 파일 | 역할 |
 | --- | --- |
-| `LlmRouter.java` | `LlmClient` 구현 (routed일 때만 생기고, 그때는 `ChatLlmClient`보다 먼저 쓰인다). 사용자 OpenRouter 키 경로 먼저 → 경로표의 1순위 → 예비 한 번. 실패한 시도는 사용량 줄(모델 `failed:<모델>`, provider 없음)로 결과나 예외에 담고, 청구 금액은 지출 한도에 따로 센다 (`ProviderSpend`에 다시 들지 않음). 설정 안 된 제공자·이미지를 못 받는 제공자·한도를 다 쓴 제공자는 부르지 않고 건너뛴다. 한도·인증·잔액 실패는 15분, 장애는 2분 그 제공자를 뒤로 미룬다. 시작 로그에 제공자 상태와 단계별 경로를 남긴다 |
+| `LlmRouter.java` | `LlmClient` 구현 (routed일 때만 생기고, 그때는 `ChatLlmClient`보다 먼저 쓰인다). 사용자 OpenRouter 키 경로 먼저 → 경로표의 1순위 → 예비 한 번. 실패한 시도는 사용량 줄(모델 `failed:<모델>`, 부른 provider)로 결과나 예외에 담는다. 청구 금액은 그 줄이 기록되면 `ProviderSpend` 합으로 한도에 든다 (따로 세지 않음). 설정 안 된 제공자·이미지를 못 받는 제공자·한도를 다 쓴 제공자는 부르지 않고 건너뛴다. 한도·인증·잔액 실패는 15분, 장애는 2분 그 제공자를 뒤로 미룬다. 시작 로그에 제공자 상태와 단계별 경로를 남긴다 |
 | `LlmRoutes.java` | 경로표 읽기: `model_config`의 등급 `GVC` 줄 + 환경 변수 덮어쓰기 |
 | `RoutedProvider.java` | 경로가 부르는 제공자 하나의 모양 (설정됐는지·기본 모델·이미지 지원·호출) |
 | `AnthropicLlmClient.java` | Claude: 공식 Java SDK(Messages API). temperature·생각 끄기·강제 tool_choice·답 미리 채우기는 보내지 않는다. 생각 깊이는 `output_config.effort`, JSON은 스키마가 있으면 구조화 출력, 지시문에는 `cache_control`, `COPY`·`DESIGN`은 스트리밍. `stop_reason`이 refusal이면 `REFUSED`, max_tokens면 `BAD_RESPONSE` |
 | `ChatRoutedProvider.java` | OpenAI·자체 GPU: 기존 `ChatHttpTransport`(chat/completions)를 그대로 쓴다. OpenAI는 스키마가 있으면 `response_format` json_schema, 자체 GPU는 설정에 따라 JSON 모드 또는 글 |
 | `ModelPrices.java` | 모델별 단가표로 비용 계산 (응답에 cost가 없을 때). 기본 표는 Claude만, 그 밖은 `LLM_PRICES`. 모르는 모델은 null, 자체 GPU는 0 |
-| `ProviderBudget.java` · `ProviderSpend.java` | 제공자별 월 지출 한도. 이번 달(UTC) `ai_usage.cost_usd` 합을 1분 기억한다. 80%면 양 많은 단계를 자체 GPU 먼저, 100%면 그 제공자를 건너뜀. `ProviderSpend`는 모든 사용자의 합을 읽는 운영자 조회라 `UserScopeGuardTest` 허용 목록에 있다 |
+| `ProviderBudget.java` · `ProviderSpend.java` | 제공자별 월 지출 한도. 이번 달(UTC) `ai_usage.cost_usd` 합(실패 줄 포함)을 1분 기억한다. 서버 기억 속 따로 세는 값은 없다. 80%면 양 많은 단계를 자체 GPU 먼저, 100%면 그 제공자를 건너뜀. `ProviderSpend`는 모든 사용자의 합을 읽는 운영자 조회라 `UserScopeGuardTest` 허용 목록에 있다 |
 | `LlmSchema.java` | 답의 모양(JSON 스키마). `LlmCall.withSchema`로 붙인다. 지원하지 않는 제공자는 무시한다 |
 
 ### 설정
@@ -101,7 +101,7 @@ LlmUsage·Stage는 [shared/domain/ai](../../shared/domain/ai)에 있다. 이 폴
 ### 테스트 (실제 호출 없음)
 
 - `AnthropicLlmClientTest`: 가짜 HTTP 서버로 요청 본문(모델·effort·temperature 없음·스키마·cache_control·스트리밍)과 응답(정상·refusal·max_tokens·401·402·403·429·5xx) 변환, 캐시 토큰·비용
-- `LlmRouterTest`: 단계별 제공자, 사진 유무 갈림, 건너뛰기, 예비 전환, 쉬기, 덮어쓰기, 지출 80%·100%, 사용자 키 경로 우선, 실패한 시도의 사용량 줄과 지출 한도에 한 번만 세기
+- `LlmRouterTest`: 단계별 제공자, 사진 유무 갈림, 건너뛰기, 예비 전환, 쉬기, 덮어쓰기, 지출 80%·100%, 사용자 키 경로 우선, 실패한 시도의 사용량 줄과 지출 한도에 한 번만 세기·다시 띄워도 남기, 사용자 키 실패 줄(서비스 한도에 안 듦)
 - `FailedAttemptUsageTest`(app.adcheck): 모든 AI 호출부가 실패한 시도의 줄을 잃지 않는지
 - `ChatRoutedProviderTest`: OpenAI json_schema·비용, 자체 GPU의 글 받기·JSON 모드·비용 0
 - `ModelPricesTest`, `AiRoutingDbTest`(V31 경로표·새 칸 저장·조회·API·지출 합·routed가 아니면 꺼짐), `LlmRouterWiringTest`(routed로 띄운 서버의 배선·설정 묶기)
