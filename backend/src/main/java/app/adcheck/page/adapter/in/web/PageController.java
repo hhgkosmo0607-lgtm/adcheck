@@ -143,6 +143,12 @@ public class PageController {
 		return view(queries.detail(user, editor.changePhoto(user, id, index, body.photoId())));
 	}
 
+	/** 글은 그대로 두고 지금 사실로 규칙 검수를 다시 한다 (원본을 바로잡은 뒤). 다 만들어지지 않은 글은 409. AI·크레딧을 쓰지 않는다 */
+	@PostMapping("/api/pages/{id}/check")
+	PageView recheck(UserId user, @PathVariable UUID id) {
+		return view(queries.detail(user, editor.recheck(user, id)));
+	}
+
 	/** 실패한 글을 다시 만든다 */
 	@PostMapping("/api/pages/{id}/retry")
 	@ResponseStatus(HttpStatus.ACCEPTED)

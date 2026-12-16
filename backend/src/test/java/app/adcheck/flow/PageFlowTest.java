@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
@@ -69,6 +70,9 @@ class PageFlowTest extends ApiTest {
 
 	@Autowired
 	AiUsageStore usage;
+
+	@Autowired
+	JdbcClient jdbc;
 
 	final List<PagePainter.Sheet> painted = new ArrayList<>();
 
@@ -415,6 +419,46 @@ class PageFlowTest extends ApiTest {
 		JsonNode mine = json(getAs(owner, "/api/pages/{id}", id).andExpect(status().isOk()));
 		assertThat(mine.path("status").asString()).isEqualTo("DONE");
 		assertThat(mine.toString()).doesNotContain("남이 고친 글");
+	}
+
+	/** 원본(금지 표현·사실)을 바로잡은 뒤 글은 그대로 두고 지금 사실로 다시 검수한다. AI도 크레딧도 쓰지 않는다 */
+	@Test
+	void storedFailureCanBeRecheckedAfterTheSourceIsFixed() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "재검수");
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product)).path("id").asString();
+		// 다 만들어지지 않은 글은 다시 검수할 수 없다
+		postAs(u, "/api/pages/{id}/check", Map.of(), id).andExpect(status().isConflict());
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("report").path("passed").asBoolean()).isTrue();
+
+		// 만든 뒤 금지 표현이 생기면 내보낼 때 걸리고, 그 실패가 저장된다
+		setForbidden(product, "[\"보온\"]");
+		getAs(u, "/api/pages/{id}/export?format=md", id).andExpect(status().isConflict());
+		JsonNode stored = json(getAs(u, "/api/pages/{id}", id));
+		assertThat(stored.path("report").path("passed").asBoolean()).isFalse();
+		// 금지 표현을 지워도 저장된 실패 때문에 막혀 있다
+		setForbidden(product, "[]");
+		getAs(u, "/api/pages/{id}/export?format=md", id).andExpect(status().isConflict());
+
+		int usageBefore = usage.list(new UserId(u.id()), null, null).size();
+		int usedBefore = json(getAs(u, "/api/me/credits")).path("used").asInt();
+		JsonNode rechecked = json(postAs(u, "/api/pages/{id}/check", Map.of(), id).andExpect(status().isOk()));
+		assertThat(rechecked.path("id").asString()).isEqualTo(id);
+		assertThat(rechecked.path("report").path("passed").asBoolean()).isTrue();
+		// 글 내용은 그대로다
+		assertThat(rechecked.path("sections").toString()).isEqualTo(stored.path("sections").toString());
+		getAs(u, "/api/pages/{id}/export?format=md", id).andExpect(status().isOk());
+		assertThat(usage.list(new UserId(u.id()), null, null)).hasSize(usageBefore);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(usedBefore);
+
+		// 남의 글은 404
+		postAs(newUser(), "/api/pages/{id}/check", Map.of(), id).andExpect(status().isNotFound());
+	}
+
+	private void setForbidden(String product, String terms) {
+		jdbc.sql("update brands set forbidden_terms = cast(:terms as jsonb) where id = (select brand_id from products where id = :p)")
+				.param("terms", terms).param("p", UUID.fromString(product)).update();
 	}
 
 	private String productWithFacts(User u, String brand) throws Exception {

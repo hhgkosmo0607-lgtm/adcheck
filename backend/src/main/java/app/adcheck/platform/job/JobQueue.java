@@ -123,6 +123,20 @@ public class JobQueue {
 				""").param("secs", olderThan.toSeconds()).query(JobQueue::map).list();
 	}
 
+	/**
+	 * 실패로 끝났는데 쓴 제작 크레딧을 아직 돌려주지 않은 작업 (실패 기록과 환급 사이에 서버가 꺼졌거나 환급이 실패한 경우).
+	 * 크레딧을 쓰지 않은 작업(크레딧 기능 이전 작업 포함)은 credit_spends 줄이 없어 나오지 않는다.
+	 */
+	public List<Job> failedWithUnrefundedCredit(int limit) {
+		return jdbc.sql("""
+				select j.* from jobs j
+				join credit_spends c on c.job_id = j.id and c.user_id = j.user_id
+				where j.status = 'FAILED' and c.refunded_at is null
+				order by j.updated_at
+				limit :limit
+				""").param("limit", limit).query(JobQueue::map).list();
+	}
+
 	public Optional<Job> latestFor(UserId user, UUID requestId, JobKind kind) {
 		return scoped.sql(user, """
 				select * from jobs where user_id = :userId and request_id = :requestId and kind = :kind

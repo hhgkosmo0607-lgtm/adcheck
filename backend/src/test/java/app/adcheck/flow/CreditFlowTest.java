@@ -197,6 +197,32 @@ class CreditFlowTest extends ApiTest {
 				.isEqualTo(3);
 	}
 
+	/** 실패 기록과 환급 사이에 서버가 꺼져 못 돌려준 크레딧은 recover 주기에 찾아 한 번만 돌려준다 */
+	@Test
+	void missedRefundOfFailedJobIsGivenBackByRecover() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "놓친 환급");
+		doThrow(new PermanentJobFailure("상세페이지를 그리지 못했습니다", null)).when(painter).paint(any());
+		String failed = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", failed)).path("status").asString()).isEqualTo("FAILED");
+		fakePainter();
+		postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product).andExpect(status().isAccepted());
+		drain();
+		// 실패 기록은 남았는데 환급 전에 꺼진 상태를 만든다 (쓴 수 2, 돌려준 표시 없음)
+		jdbc.sql("update credit_spends set refunded_at = null where user_id = :u").param("u", u.id()).update();
+		setUsed(u, 2);
+
+		worker.recover();
+		// 실패한 작업 하나만 돌려준다. 성공한 작업은 그대로
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		assertThat(jdbc.sql("select count(*) from credit_spends where user_id = :u and refunded_at is not null").param("u", u.id())
+				.query(Integer.class).single()).isEqualTo(1);
+		// 다시 돌려도 두 번 돌려주지 않는다
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+	}
+
 	private void setUsed(User u, int used) {
 		jdbc.sql("""
 				insert into credit_months (user_id, month, used) values (:u, :m, :used)

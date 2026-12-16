@@ -17,7 +17,7 @@ const hooks = vi.hoisted(() => {
     },
   };
 });
-const repository = vi.hoisted(() => ({ export: vi.fn() }));
+const repository = vi.hoisted(() => ({ export: vi.fn(), get: vi.fn() }));
 const browser = vi.hoisted(() => ({ copyText: vi.fn(), copyRich: vi.fn(), saveText: vi.fn(), saveUrl: vi.fn() }));
 vi.mock("react", () => hooks);
 vi.mock("@/application/repositories", () => ({ useRepositories: () => ({ page: repository, browser }) }));
@@ -32,6 +32,7 @@ function elements(node: unknown): Element[] {
   return [e, ...elements(e.props.children)];
 }
 function render(page: PageView) {
+  shown = page;
   hooks.render();
   const all = elements(PageExport({ page }));
   const buttons = all.filter(e => e.type === "button");
@@ -41,7 +42,7 @@ function render(page: PageView) {
     click: (label: string) => (buttons.find(b => b.props.children === label)!.props.onClick as () => void)(),
   };
 }
-async function settle() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
+async function settle() { for (let i = 0; i < 12; i++) await Promise.resolve(); }
 const blog: PageView = {
   id: "p1", productId: "prod", kind: "BLOG", status: "DONE", title: "텀블러 이야기",
   sections: [{ kind: "INTRO", blocks: [{ type: "TEXT", text: "가벼워요." }] }], report: { passed: true, findings: [] },
@@ -52,7 +53,11 @@ beforeEach(() => {
   browser.copyText.mockImplementation(async (text: string | Promise<string>) => { await text; });
   browser.copyRich.mockImplementation(async (html: Promise<string>) => { await html; });
   browser.saveUrl.mockResolvedValue(undefined);
+  // 재검수를 통과한 뒤 다시 읽는 서버의 글. 기본은 화면의 글과 같다
+  repository.get.mockImplementation(async () => shown);
 });
+/** 마지막으로 그린 화면의 글 */
+let shown: PageView;
 
 test("검수를 통과하지 못하면 단추를 모두 막고 이유를 보여 준다", async () => {
   const failed = render({ ...blog, report: { passed: false, findings: [] } });
@@ -71,13 +76,15 @@ test("통과한 블로그는 글 복사·서식 포함 복사·md 내려받기�
   expect(open.texts).not.toContain(EXPORT_BLOCKED);
   open.click("글 복사");
   await settle();
-  expect(browser.copyText).toHaveBeenCalledWith("텀블러 이야기\n\n가벼워요.");
+  // 글 복사도 서버가 지금 사실로 다시 검수한 뒤에 복사한다 (누른 순간 시작하도록 약속째 넘긴다)
+  expect(repository.export).toHaveBeenLastCalledWith({ id: "p1", format: "md" });
+  expect(await browser.copyText.mock.calls[0][0]).toBe("텀블러 이야기\n\n가벼워요.");
   expect(render(blog).texts).toContain("글을 복사했어요");
   render(blog).click("서식 포함 복사");
   await settle();
   expect(repository.export).toHaveBeenLastCalledWith({ id: "p1", format: "html" });
   expect(await browser.copyRich.mock.calls[0][0]).toBe("<h2>제목</h2>");
-  expect(browser.copyRich.mock.calls[0][1]).toBe("텀블러 이야기\n\n가벼워요.");
+  expect(await browser.copyRich.mock.calls[0][1]).toBe("텀블러 이야기\n\n가벼워요.");
   render(blog).click(".md 내려받기");
   await settle();
   expect(repository.export).toHaveBeenLastCalledWith({ id: "p1", format: "md" });
@@ -89,6 +96,8 @@ test("상세페이지는 이미지를 순서대로 내려받고 HTML을 글로 �
   expect(render(detail).buttons.map(b => b.props.children)).toEqual(["이미지 내려받기", "HTML 복사"]);
   render(detail).click("이미지 내려받기");
   await settle();
+  // 이미지는 이미 그려진 파일이라, 서버 재검수를 통과한 뒤에만 내려받는다
+  expect(repository.export).toHaveBeenCalledWith({ id: "p1", format: "html" });
   expect(browser.saveUrl.mock.calls).toEqual([["https://example.invalid/1.png", "텀블러 이야기-01.png"], ["https://example.invalid/2.png", "텀블러 이야기-02.png"]]);
   render(detail).click("HTML 복사");
   await settle();
@@ -130,4 +139,46 @@ test("막혔을 때 고칠 곳 보기를 이유 바로 옆에 두고, 통과하�
   hooks.render();
   const open = elements(PageExport({ page: blog, onShowFixes })).filter(e => e.type === "button");
   expect(open.map(b => b.props.children)).not.toContain("고칠 곳 보기");
+});
+
+test("글 복사·서식 포함 복사·이미지 내려받기도 서버가 409를 주면 복사·저장하지 않고 막는다", async () => {
+  repository.export.mockRejectedValue(new ApiError("검수를 통과하지 못했습니다", 409));
+  browser.copyText.mockImplementation(async (text: string | Promise<string>) => { await text; });
+  const refused = vi.fn();
+  for (const [page, label] of [[blog, "글 복사"], [blog, "서식 포함 복사"], [detail, "이미지 내려받기"]] as const) {
+    hooks.reset();
+    hooks.render();
+    shown = page;
+    const view = PageExport({ page, onRefused: refused });
+    const button = elements(view).find(e => e.type === "button" && e.props.children === label)!;
+    (button.props.onClick as () => void)();
+    await settle();
+    const after = render(page);
+    expect(after.texts).toContain(EXPORT_BLOCKED);
+    expect(after.buttons.every(b => b.props.disabled)).toBe(true);
+  }
+  expect(refused).toHaveBeenCalledTimes(3);
+  // 복사할 글(평문 포함)은 거절된 약속이라 클립보드에 아무것도 쓰이지 않는다
+  await expect(browser.copyText.mock.calls[0][0]).rejects.toBeInstanceOf(ApiError);
+  await expect(browser.copyRich.mock.calls[0][1]).rejects.toBeInstanceOf(ApiError);
+  expect(browser.saveUrl).not.toHaveBeenCalled();
+});
+
+test("재검수를 통과하면 서버에서 다시 읽은 글로 복사·내려받기를 한다 (다른 탭에서 고친 글)", async () => {
+  repository.export.mockImplementation(async ({ format }: { format: string }) => ({ format, content: "<h2>새 제목</h2>" }));
+  const newer: PageView = { ...blog, title: "새 제목", sections: [{ kind: "INTRO", blocks: [{ type: "TEXT", text: "새 글" }] }] };
+  repository.get.mockResolvedValue(newer);
+  render(blog).click("글 복사");
+  await settle();
+  expect(repository.get).toHaveBeenCalledWith({ id: "p1" });
+  expect(await browser.copyText.mock.calls[0][0]).toBe("새 제목\n\n새 글");
+  render(blog).click("서식 포함 복사");
+  await settle();
+  expect(await browser.copyRich.mock.calls[0][1]).toBe("새 제목\n\n새 글");
+
+  hooks.reset();
+  repository.get.mockResolvedValue({ ...detail, title: "새 상세", images: ["https://example.invalid/new.png"] });
+  render(detail).click("이미지 내려받기");
+  await settle();
+  expect(browser.saveUrl.mock.calls).toEqual([["https://example.invalid/new.png", "새 상세-01.png"]]);
 });

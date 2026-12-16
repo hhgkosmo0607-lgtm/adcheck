@@ -106,7 +106,7 @@ public final class FactLock {
 
 	/**
 	 * 검수에 걸린 곳을 뺀다: 블록은 지우고, 구역 제목은 비우고, 제목은 대신 쓸 제목으로 바꾼다.
-	 * 다시 쓰게 해도 걸린 블록을 정리할 때 쓴다.
+	 * 다시 쓰게 해도 걸린 블록을 정리할 때 쓴다. 코드가 채운 구역은 건드리지 않는다.
 	 */
 	public static Locked dropFailed(PageDraft draft, PageReport report, String fallbackTitle) {
 		var dropped = new ArrayList<Dropped>();
@@ -120,6 +120,11 @@ public final class FactLock {
 		}
 		for (int s = 0; s < draft.sections().size(); s++) {
 			Section section = draft.sections().get(s);
+			if (section.kind().filledByCode()) {
+				// 코드가 옮긴 구역은 빼지 않는다. 걸린 지적은 실패로 남아 셀러가 원본이나 금지 표현을 고친다
+				sections.add(section);
+				continue;
+			}
 			int at = s;
 			var kept = new ArrayList<Block>();
 			for (int b = 0; b < section.blocks().size(); b++) {

@@ -86,21 +86,23 @@ public class MakePage {
 				materials.photoIds());
 		draft = keep(lock.lock(draft, materials.grounds(), fallbackTitle), dropped);
 		PageReport report = materials.check(draft, page.locale());
-		List<Finding> onBlocks = report.failures().stream().filter(Finding::onBlock).toList();
+		// 코드가 채운 구역(전성분·상세 정보 등)은 AI에 다시 쓰게 하지 않는다. 걸리면 실패로 남겨 셀러가 원본을 고치게 한다
+		PageDraft locked = draft;
+		List<Finding> onBlocks = report.failures().stream().filter(f -> f.onBlock() && !locked.filledByCode(f.sectionIndex())).toList();
 		if (!onBlocks.isEmpty()) {
 			// 걸린 블록만 한 번 다시 쓰게 한다. 다시 쓴 글도 사실 잠금을 거친다
 			var repaired = ai.repair(ctx, draft, onBlocks);
 			usages.addAll(repaired.usages());
 			for (var fix : repaired.fixes()) {
 				boolean wasFailing = onBlocks.stream().anyMatch(f -> f.sectionIndex() == fix.sectionIndex() && f.blockIndex() == fix.blockIndex());
-				if (wasFailing && draft.block(fix.sectionIndex(), fix.blockIndex()).isPresent())
+				if (wasFailing && !draft.filledByCode(fix.sectionIndex()) && draft.block(fix.sectionIndex(), fix.blockIndex()).isPresent())
 					draft = draft.withBlock(fix.sectionIndex(), fix.blockIndex(), fix.block());
 			}
 			draft = keep(lock.lock(draft, materials.grounds(), fallbackTitle), dropped);
 			report = materials.check(draft, page.locale());
 		}
 		if (!report.passed()) {
-			// 그래도 걸린 곳은 뺀다
+			// 그래도 걸린 곳은 뺀다 (코드가 채운 구역은 빼지 않으므로 그 지적은 실패로 남는다)
 			draft = keep(FactLock.dropFailed(draft, report, fallbackTitle), dropped);
 			report = materials.check(draft, page.locale());
 		}

@@ -96,4 +96,17 @@ class FactLockTest {
 		assertThat(cleaned.draft().sections().getFirst().blocks()).extracting(Block::text).containsExactly("좋은 글");
 		assertThat(cleaned.dropped()).singleElement().satisfies(d -> assertThat(d.reason()).contains("작업 메모"));
 	}
+
+	@Test
+	void codeFilledSectionsAreNotDroppedEvenWhenTheyFail() {
+		var draft = new PageDraft("크림", List.of(new Section(SectionKind.HERO, null, null, List.of(text("향료가 은은해요"))),
+				new Section(SectionKind.INGREDIENT_LIST, "전성분", null, List.of(text("정제수, 향료")))));
+		var report = new PageReport(List.of(Finding.fail(Rule.FORBIDDEN, 0, 0, "향료", null, "금지"),
+				Finding.fail(Rule.FORBIDDEN, 1, 0, "향료", null, "금지")));
+		var cleaned = FactLock.dropFailed(draft, report, "크림");
+		// AI가 쓴 블록은 빼고, 코드가 옮긴 전성분은 그대로 둔다 (셀러가 원본이나 금지어를 고치게 한다)
+		assertThat(cleaned.draft().sections()).extracting(Section::kind).containsExactly(SectionKind.INGREDIENT_LIST);
+		assertThat(cleaned.draft().sections().getFirst().blocks()).extracting(Block::text).containsExactly("정제수, 향료");
+		assertThat(cleaned.dropped()).extracting(Dropped::text).containsExactly("향료가 은은해요");
+	}
 }

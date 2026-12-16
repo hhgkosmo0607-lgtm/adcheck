@@ -23,7 +23,7 @@ public final class PageAssembly {
 	 * 코드가 채우는 구역의 재료.
 	 *
 	 * @param price 화면에 보일 가격 글 ("29,000원"). 없을 수 있다
-	 * @param facts 글에 쓰는 사실. 화장품의 전성분 구역은 "전성분"으로 시작하는 사실을 그대로 옮긴다
+	 * @param facts 글에 쓰는 사실. 화장품의 전성분 구역은 전성분 목록인 사실을 그대로 옮긴다 ({@link #ingredientList})
 	 */
 	public record Product(String name, String price, String salesUrl, ProductSpecs specs, List<Fact> facts) {
 		public Product {
@@ -40,7 +40,10 @@ public final class PageAssembly {
 	private static final List<String> SIZE_WORDS = List.of("사이즈", "치수", "총장", "기장", "가슴", "어깨", "허리", "엉덩이", "허벅지",
 			"밑위", "밑단", "소매", "암홀", "팔길이", "둘레", "단면", "모델");
 	private static final String INGREDIENT_WORD = "전성분";
-	private static final Pattern INGREDIENT_HEAD = Pattern.compile("^" + INGREDIENT_WORD + "\\s*[:：\\-]?\\s*");
+	/** 구분자 없이 이런 말이 들어 있으면 성분 목록이 아니라 전성분에 대한 말이다 ("전성분 검사 완료") */
+	private static final List<String> NOT_INGREDIENT_WORDS = List.of("검사", "확인", "완료", "공개", "표기", "무첨가");
+	/** "전성분" 뒤에 구분자가 있으면 그 뒤가 목록이다 */
+	private static final Pattern INGREDIENT_SEPARATED = Pattern.compile("^\\s*[:：\\-]\\s*(.*)$", Pattern.DOTALL);
 
 	/** 일반 구성으로 정리한다 */
 	public static PageDraft arrange(PageKind kind, PageDraft written, Product product, boolean includePrice, List<UUID> photos) {
@@ -62,15 +65,17 @@ public final class PageAssembly {
 		}
 		if (kind.rendered()) {
 			var sizes = new ArrayList<ProductSpecs.SpecLine>();
-			var ingredients = new ArrayList<ProductSpecs.SpecLine>();
 			var rest = new ArrayList<ProductSpecs.SpecLine>();
 			for (var line : product.specs().lines()) {
 				if (layout.allows(kind, SectionKind.SIZE) && sizeLine(line.label())) sizes.add(line);
-				else if (layout.allows(kind, SectionKind.INGREDIENT_LIST) && line.label().contains(INGREDIENT_WORD)) ingredients.add(line);
-				else rest.add(line);
+				else if (!(layout.allows(kind, SectionKind.INGREDIENT_LIST) && ingredientLabel(line.label()))) rest.add(line); // 전성분 줄은 전성분 구역으로 간다
 			}
 			if (!sizes.isEmpty()) sections.add(table(SectionKind.SIZE, sizes));
-			if (layout.allows(kind, SectionKind.INGREDIENT_LIST)) ingredientList(product.facts(), ingredients).ifPresent(sections::add);
+			if (layout.allows(kind, SectionKind.INGREDIENT_LIST)) {
+				var list = ingredientList(product);
+				if (!list.isEmpty())
+					sections.add(new Section(SectionKind.INGREDIENT_LIST, SectionKind.INGREDIENT_LIST.label(), null, list));
+			}
 			if (!rest.isEmpty()) sections.add(table(SectionKind.SPECS, rest));
 			sections.add(purchase(product, includePrice));
 		}
@@ -90,21 +95,39 @@ public final class PageAssembly {
 	}
 
 	/**
-	 * 전성분 구역:사실 목록에서 "전성분"으로 시작하는 첫 사실을 고치지 않고 옮긴다 (그 사실 번호를 단다).
-	 * 그런 사실이 없으면 상세 정보의 "전성분" 줄을 쓴다. 둘 다 없으면 구역을 만들지 않는다.
+	 * 전성분 구역의 블록: 사실 목록에서 전성분 목록인 첫 사실을 고치지 않고 옮긴다 (그 사실 번호를 단다).
+	 * 그런 사실이 없으면 상세 정보의 "전성분" 줄을 쓴다. 둘 다 없으면 비어 있다 (구역을 만들지 않는다).
+	 * 만들 때와 검수할 때 같은 이 함수로 목록을 만든다.
 	 */
-	private static Optional<Section> ingredientList(List<Fact> facts, List<ProductSpecs.SpecLine> lines) {
-		for (Fact fact : facts) {
-			String content = fact.content().strip();
-			if (!content.startsWith(INGREDIENT_WORD)) continue;
-			String list = INGREDIENT_HEAD.matcher(content).replaceFirst("").strip();
-			if (list.isEmpty()) continue;
-			return Optional.of(new Section(SectionKind.INGREDIENT_LIST, SectionKind.INGREDIENT_LIST.label(), null,
-					List.of(Block.text(list, List.of(fact.code())))));
+	public static List<Block> ingredientList(Product product) {
+		for (Fact fact : product.facts()) {
+			var list = ingredientsOf(fact.content());
+			if (list.isPresent()) return List.of(Block.text(list.get(), List.of(fact.code())));
 		}
-		if (lines.isEmpty()) return Optional.empty();
-		return Optional.of(new Section(SectionKind.INGREDIENT_LIST, SectionKind.INGREDIENT_LIST.label(), null,
-				lines.stream().map(line -> Block.text(line.value())).toList()));
+		return product.specs().lines().stream().filter(line -> ingredientLabel(line.label())).map(line -> Block.text(line.value()))
+				.toList();
+	}
+
+	/**
+	 * 전성분 목록으로 볼 사실이면 "전성분" 머리를 뗀 목록. "전성분" 뒤에 구분자(: ： -)가 있으면 목록이다.
+	 * 구분자가 없으면 성분이 아닌 말(검사·확인·완료·공개·표기·무첨가)이 들어 있을 때만 뺀다 ("전성분 정제수"는 목록, "전성분 검사 완료"는 아니다).
+	 */
+	static Optional<String> ingredientsOf(String content) {
+		String text = content == null ? "" : content.strip();
+		if (!text.startsWith(INGREDIENT_WORD)) return Optional.empty();
+		String rest = text.substring(INGREDIENT_WORD.length());
+		var separated = INGREDIENT_SEPARATED.matcher(rest);
+		String list = separated.matches() ? separated.group(1).strip() : aboutIngredients(rest) ? "" : rest.strip();
+		return list.isEmpty() ? Optional.empty() : Optional.of(list);
+	}
+
+	/** 상세 정보에서 전성분 구역으로 옮길 줄인지. "전성분 검사"처럼 전성분에 대한 항목은 상세 정보에 남긴다 */
+	static boolean ingredientLabel(String label) {
+		return label.contains(INGREDIENT_WORD) && !aboutIngredients(label);
+	}
+
+	private static boolean aboutIngredients(String text) {
+		return NOT_INGREDIENT_WORDS.stream().anyMatch(text::contains);
 	}
 
 	/**

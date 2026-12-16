@@ -9,8 +9,8 @@ export interface BrowserFeatures {
   onKeyDown(listener: (event: KeyboardEvent) => void): () => void;
   /** 글 복사. 서버에서 받아 올 글은 약속으로 넘겨 누른 순간에 복사를 시작한다 */
   copyText(text: string | Promise<string>): Promise<void>;
-  /** 서식(html)과 서식 없는 글을 함께 복사 */
-  copyRich(html: Promise<string>, plain: string): Promise<void>;
+  /** 서식(html)과 서식 없는 글을 함께 복사. 둘 다 서버 검수를 거친 뒤에 오도록 약속으로 받는다 */
+  copyRich(html: Promise<string>, plain: Promise<string>): Promise<void>;
   /** 글을 파일로 내려받기 */
   saveText(filename: string, content: string, type: string): void;
   /** 이 탭에서만 기억할 글 (적던 내용 되살리기). null이면 지운다. 저장이 막혀 있어도 오류를 내지 않는다 */

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheet.RetiredFact;
+import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Grounds;
 import app.adcheck.page.domain.PageAssembly;
@@ -57,8 +58,10 @@ public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.
 			if (facts.stream().noneMatch(f -> f.code().equals(r.old().code()))) facts.add(new Fact(r.old().code(), now.content(), now.evidence()));
 		}
 		var old = retired.stream().map(r -> new RetiredValue(r.old().content(), r.current() == null ? null : r.current().content())).toList();
-		return new PageMaterials(narrowed, new Grounds(facts, texts, old, options.notices()),
-				new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs(), facts));
+		var product = new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs(), facts);
+		// 전성분 구역은 만들 때와 같은 코드로 지금 목록을 만들어 대조한다 (사실을 바꾸거나 지웠으면 예전 목록이 걸린다)
+		var ingredients = PageAssembly.ingredientList(product).stream().map(Block::text).toList();
+		return new PageMaterials(narrowed, new Grounds(facts, texts, old, options.notices(), ingredients), product);
 	}
 
 	public List<UUID> photoIds() {

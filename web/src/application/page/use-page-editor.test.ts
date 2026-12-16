@@ -13,7 +13,7 @@ const hooks = vi.hoisted(() => {
     },
   };
 });
-const repository = vi.hoisted(() => ({ patchBlock: vi.fn(), reorderSections: vi.fn(), removeSection: vi.fn(), changeSectionPhoto: vi.fn() }));
+const repository = vi.hoisted(() => ({ patchBlock: vi.fn(), reorderSections: vi.fn(), removeSection: vi.fn(), changeSectionPhoto: vi.fn(), recheck: vi.fn() }));
 vi.mock("react", () => hooks);
 vi.mock("../repositories", () => ({ useRepositories: () => ({ page: repository }) }));
 import { usePageEditor } from "./use-page-editor";
@@ -37,6 +37,7 @@ beforeEach(() => {
   repository.reorderSections.mockResolvedValue(fixed);
   repository.removeSection.mockResolvedValue(fixed);
   repository.changeSectionPhoto.mockResolvedValue(fixed);
+  repository.recheck.mockResolvedValue(fixed);
 });
 
 test("검수 제안은 블록 글의 틀린 낱말을 바꿔 PATCH하고 응답으로 화면을 바꾼다", async () => {
@@ -91,4 +92,11 @@ test("구역 지우기와 사진 바꾸기는 구역 번호로 보낸다. 지금
   expect(repository.changeSectionPhoto).toHaveBeenLastCalledWith({ id: "p1", index: 1 }, null);
   expect(await editor().changePhoto(0, "ph1")).toBe(true);
   expect(repository.changeSectionPhoto).toHaveBeenLastCalledWith({ id: "p1", index: 0 }, "ph1");
+});
+
+test("다시 검수는 글을 고치지 않고 서버에 재검수를 부탁해 새 결과로 화면을 바꾼다", async () => {
+  expect(await editor().recheck()).toBe(true);
+  expect(repository.recheck).toHaveBeenCalledWith({ id: "p1" });
+  expect(repository.patchBlock).not.toHaveBeenCalled();
+  expect(changed).toHaveBeenCalledWith(fixed);
 });

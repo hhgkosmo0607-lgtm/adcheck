@@ -36,7 +36,7 @@
 | `account.application.MonthlyCredits` | 포트 구현. 이번 달 계산, 요금제 한도, 남은 크레딧 조회 |
 | `account.adapter.out.persistence.CreditRepository` | DB. 쓰기는 `used < 한도 + extra`일 때만 1 늘리는 UPDATE 한 문장 |
 | `page.application.PageRequests`, `ad.application.request.SubmitAd` | 작업을 등록할 때 `spend`. 등록이 실패하거나 크레딧이 없으면 같은 트랜잭션이 함께 되돌려진다 |
-| `platform.job.JobWorker` | 작업이 실패로 끝나는 모든 길(영구 실패, 재시도 소진, 멈춘 작업)에서 `refund` |
+| `platform.job.JobWorker` | 작업이 실패로 끝나는 모든 길(영구 실패, 재시도 소진, 멈춘 작업)에서 실패 기록과 `refund`를 한 트랜잭션으로 한다. 돌려주기가 실패하면 실패 기록만 따로 남긴다(작업이 처리 중으로 남지 않게). `recover`(5분마다)는 `FAILED`인데 `credit_spends.refunded_at`이 빈 작업을 찾아(`JobQueue.failedWithUnrefundedCredit`) 다시 `refund`한다. 크레딧을 쓰지 않은 작업은 `credit_spends` 줄이 없어 대상이 아니다 |
 | `GET /api/me/credits` | 이번 달 요금제·한도·더 받은 수·쓴 수·남은 수 |
 | `V34__credits.sql` | `credit_plans`(요금제), `credit_months`(달마다 쓴 수·더 받은 수), `credit_spends`(쓴 작업, 돌려준 때) |
 

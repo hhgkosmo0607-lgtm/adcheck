@@ -13,6 +13,8 @@ export interface PageRepository {
   removeSection(params: { id: string; index: number }): Promise<PageView>;
   /** 구역 사진 바꾸기 (상세페이지만). photoId가 null이면 사진을 뺀다 */
   changeSectionPhoto(params: { id: string; index: number }, photoId: string | null): Promise<PageView>;
+  /** 글은 그대로 두고 지금 사실로 규칙 검수를 다시 한다 (원본을 바로잡은 뒤). 다 만들어지지 않은 글은 409 */
+  recheck(params: { id: string }): Promise<PageView>;
   retry(params: { id: string }): Promise<PageId>;
   /** 검수를 통과하지 못했으면 409 ApiError */
   export(params: { id: string; format: ExportFormat }): Promise<PageExport>;

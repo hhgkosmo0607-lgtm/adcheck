@@ -85,3 +85,9 @@ it("상세페이지 구성 선택지는 서버가 이름·설명과 함께 보�
   await expect(pageRepository.categories()).resolves.toEqual(options);
   expect(where(sent())).toEqual(["GET", "/api/pages/categories"]);
 });
+
+it("다시 검수는 글 아래 check에 POST하고 새 결과를 받는다", async () => {
+  fetchMock.mockResolvedValue(json({ id: "page", report: { passed: true } }));
+  await expect(pageRepository.recheck({ id: "page" })).resolves.toMatchObject({ report: { passed: true } });
+  expect(where(sent())).toEqual(["POST", "/api/pages/page/check"]);
+});

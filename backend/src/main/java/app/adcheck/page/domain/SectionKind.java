@@ -51,6 +51,11 @@ public enum SectionKind {
 		return filledByCode;
 	}
 
+	/** 전성분 목록을 옮기는 구역인지. 검수가 지금 사실로 만든 목록과 대조한다 */
+	public boolean copiesIngredients() {
+		return this == INGREDIENT_LIST;
+	}
+
 	/** 사진을 붙이는 구역인지. 대표 구역이 첫 사진을, 특징 구역이 남은 사진을 차례로 받는다 */
 	public boolean takesPhoto() {
 		return forDetail && !filledByCode && this != HOWTO && this != CARE;

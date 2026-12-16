@@ -21,6 +21,11 @@ public record PageDraft(String title, List<Section> sections) {
 		return blockIndex < 0 || blockIndex >= blocks.size() ? Optional.empty() : Optional.of(blocks.get(blockIndex));
 	}
 
+	/** 그 구역이 코드가 채운 구역인지 (상세 정보·구매 안내·사이즈·전성분). 없는 구역이면 false */
+	public boolean filledByCode(int sectionIndex) {
+		return section(sectionIndex).map(s -> s.kind().filledByCode()).orElse(false);
+	}
+
 	public Optional<Section> section(int sectionIndex) {
 		return sectionIndex < 0 || sectionIndex >= sections.size() ? Optional.empty() : Optional.of(sections.get(sectionIndex));
 	}

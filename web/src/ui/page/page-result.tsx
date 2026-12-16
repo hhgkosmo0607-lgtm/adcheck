@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePageEditor } from "@/application/page/use-page-editor";
 import { firstFixTarget, reportCounts } from "@/domain/page/review";
 import type { PageView } from "@/domain/page/types";
-import { Card, Chip, ErrorText } from "@/ui/shared";
+import { Button, Card, Chip, ErrorText } from "@/ui/shared";
 import { PageBody } from "./page-body";
 import { PageExport } from "./page-export";
 import { PageReport } from "./page-report";
@@ -42,6 +42,13 @@ export function PageResult({ page, onChanged }: { page: PageView; onChanged: (pa
             {counts.checks > 0 && <Chip tone="warn">확인 권장 {counts.checks}</Chip>}
             {!counts.passed && counts.fails === 0 && <Chip tone="bad">실패</Chip>}
           </div>
+          {!counts.passed && (
+            <div className="mt-3">
+              <p className="text-sm text-muted">자료나 금지 표현을 바로잡았다면, 글은 그대로 두고 지금 자료로 다시 검수할 수 있어요.</p>
+              <Button variant="secondary" size="sm" className="mt-2" disabled={editor.busy !== null} busy={editor.busy === "recheck"}
+                onClick={() => void editor.recheck()}>다시 검수</Button>
+            </div>
+          )}
           <div className="mt-4 border-t border-line pt-4">
             <PageExport page={page} onShowFixes={showFixes} onRefused={() => void editor.refresh()} />
           </div>

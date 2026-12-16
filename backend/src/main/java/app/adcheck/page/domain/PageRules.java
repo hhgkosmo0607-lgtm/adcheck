@@ -51,6 +51,7 @@ public final class PageRules {
 			if (section.blocks().isEmpty())
 				out.add(Finding.fail(Rule.EMPTY, s, Finding.NONE, null, null, section.kind().label() + " 구역에 내용이 없습니다"));
 			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), grounds.facts(), grounds, known, banned, medical);
+			if (section.kind().copiesIngredients()) ingredients(out, s, section, grounds);
 			for (int b = 0; b < section.blocks().size(); b++) {
 				Block block = section.blocks().get(b);
 				// 요청한 고지를 그대로 담은 안내 블록은 사용자가 넣으라고 한 글이라 숫자·낱말을 보지 않는다
@@ -94,6 +95,27 @@ public final class PageRules {
 	/** AI 의미 검수를 하지 못했다는 표시. 숨기지 않고 사람이 한 번 더 보게 한다 */
 	public static Finding reviewSkipped() {
 		return Finding.check(Rule.MEANING, Finding.NONE, Finding.NONE, null, "AI 의미 검수를 하지 못했습니다. 뜻이 사실과 같은지 직접 확인해주세요");
+	}
+
+	/** 전성분 구역의 글이 지금 사실로 만든 목록과 같은지. 다르면 지금 목록을 바꿀 값으로 준다 */
+	private static void ingredients(List<Finding> out, int s, Section section, Grounds grounds) {
+		List<String> want = grounds.ingredients();
+		if (want == null) return;
+		if (want.isEmpty()) {
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, Finding.NONE, null, null,
+					"전성분 사실이 없어졌습니다. 전성분 사실을 다시 넣거나 이 구역을 지워주세요"));
+			return;
+		}
+		var blocks = section.blocks();
+		for (int b = 0; b < blocks.size(); b++) {
+			String now = b < want.size() ? want.get(b) : null;
+			String text = blocks.get(b).text().strip();
+			if (now != null && squash(now).equals(squash(text))) continue;
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, b, text, now, now == null ? "지금 전성분에 없는 줄입니다: " + text
+					: "전성분이 지금 사실과 다릅니다 (지금 전성분: " + now + ")"));
+		}
+		for (int b = blocks.size(); b < want.size(); b++)
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, Finding.NONE, null, null, "전성분에서 빠진 줄이 있습니다: " + want.get(b)));
 	}
 
 	private void unknownFacts(List<Finding> out, int s, int b, Block block, Grounds grounds) {

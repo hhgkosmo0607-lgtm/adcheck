@@ -17,7 +17,7 @@ import app.adcheck.shared.domain.error.ConflictException;
 import app.adcheck.shared.domain.error.NotFoundException;
 
 /**
- * 다 만든 글 고치기: 블록 하나 고치기·지우기, 구역 순서 바꾸기·지우기·사진 바꾸기.
+ * 다 만든 글 고치기: 블록 하나 고치기·지우기, 구역 순서 바꾸기·지우기·사진 바꾸기, 글은 그대로 두고 다시 검수하기.
  * 고칠 때마다 규칙 검수를 다시 돌리고, 상세페이지는 이미지도 다시 그린다.
  */
 public class EditPage {
@@ -86,6 +86,15 @@ public class EditPage {
 		if (photoId != null && catalog.sheet(user, page.productId()).photos().stream().noneMatch(p -> p.id().equals(photoId)))
 			throw new BadRequestException("이 제품의 사진이 아니에요");
 		return save(user, page, page.draft().withSection(sectionIndex, section.withPhoto(photoId)));
+	}
+
+	/**
+	 * 글은 그대로 두고 지금 사실·금지 표현으로 규칙 검수를 다시 한다. 셀러가 원본을 바로잡은 뒤 저장된 실패를 풀 때 쓴다.
+	 * AI를 부르지 않고 크레딧도 쓰지 않는다 (상세페이지는 다시 그린다).
+	 */
+	public Page recheck(UserId user, UUID id) {
+		Page page = editable(user, id);
+		return save(user, page, page.draft());
 	}
 
 	private Page editable(UserId user, UUID id) {

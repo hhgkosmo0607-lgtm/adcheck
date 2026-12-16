@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { canExport } from "@/domain/page/review";
 import { type ExportChoice, fileBase, imageFileName, plainText } from "@/domain/page/export";
-import type { PageView } from "@/domain/page/types";
+import type { ExportFormat, PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
 import { ApiError } from "../shared/api-error";
 
-/** 내보내기: 복사·내려받기. 검수를 통과하지 못했거나 서버가 409를 주면 막힌 것으로 본다. */
+/** 내보내기: 복사·내려받기. 어느 것이든 서버 재검수를 먼저 거친다. 검수를 통과하지 못했거나 서버가 409를 주면 막힌 것으로 본다. */
 export function usePageExport(page: PageView, onRefused?: () => void) {
   const { page: pages, browser } = useRepositories();
   const [busy, setBusy] = useState<string | null>(null);
@@ -17,19 +17,33 @@ export function usePageExport(page: PageView, onRefused?: () => void) {
   const [refusedPage, setRefusedPage] = useState<PageView | null>(null);
   const blocked = !canExport(page) || refusedPage === page;
 
-  const content = (choice: ExportChoice) => pages.export({ id: page.id, format: choice.format! }).then(r => r.content);
+  // 서버가 지금 사실로 다시 검수한다. 걸리면 409로 거절한다 (네 가지 내보내기가 모두 이것을 먼저 거친다)
+  const content = (format: ExportFormat) => pages.export({ id: page.id, format }).then(r => r.content);
+  // 검수를 통과한 뒤 서버에서 글을 다시 읽는다: 다른 탭에서 고쳤어도 서버가 검수한 그 글을 쓴다
+  const fresh = (checked: Promise<unknown>) => checked.then(() => pages.get({ id: page.id }));
+  // 복사할 평문. 거절되면 이 약속도 거절된다
+  const checkedPlain = (checked: Promise<unknown>) => {
+    const plain = fresh(checked).then(plainText);
+    plain.catch(() => {}); // 복사가 먼저 실패해도 처리 안 된 거절이 남지 않게 한다
+    return plain;
+  };
   const actions: Record<ExportChoice["action"], (choice: ExportChoice) => Promise<void>> = {
-    COPY_TEXT: () => browser.copyText(plainText(page)),
-    // 복사는 누른 순간에 시작해야 하므로 서버 응답을 기다리지 않고 약속째 넘긴다
-    COPY_RICH: (choice) => browser.copyRich(content(choice), plainText(page)),
-    COPY_HTML: (choice) => browser.copyText(content(choice)),
-    DOWNLOAD_MD: async (choice) => browser.saveText(`${fileBase(page)}.md`, await content(choice), "text/markdown"),
+    // 복사는 누른 순간에 시작해야 하므로(사파리) 서버 응답을 기다리지 않고 약속째 넘긴다
+    COPY_TEXT: () => browser.copyText(checkedPlain(content("md"))),
+    COPY_RICH: (choice) => {
+      const html = content(choice.format!);
+      return browser.copyRich(html, checkedPlain(html));
+    },
+    COPY_HTML: (choice) => browser.copyText(content(choice.format!)),
+    DOWNLOAD_MD: async (choice) => browser.saveText(`${fileBase(page)}.md`, await content(choice.format!), "text/markdown"),
     DOWNLOAD_IMAGES: async () => {
-      const images = page.images ?? [];
+      // 이미지는 이미 그려진 파일이다: 서버 재검수를 통과했을 때만, 다시 읽은 글의 이미지를 내려받는다
+      const latest = await fresh(content("html"));
+      const images = latest.images ?? [];
       let failed = 0;
       for (let i = 0; i < images.length; i++) {
         try {
-          await browser.saveUrl(images[i], imageFileName(page, images[i], i));
+          await browser.saveUrl(images[i], imageFileName(latest, images[i], i));
         } catch {
           failed++;
         }

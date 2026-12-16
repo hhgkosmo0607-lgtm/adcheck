@@ -53,10 +53,10 @@ export const browserFeatures: BrowserFeatures = {
     await writeItem({ "text/plain": later(text, "text/plain") }, text);
   },
   async copyRich(html, plain) {
-    if (typeof ClipboardItem === "undefined") { await html; return navigator.clipboard.writeText(plain); }
+    if (typeof ClipboardItem === "undefined") { await html; return navigator.clipboard.writeText(await plain); }
     await writeItem({
       "text/html": later(html, "text/html"),
-      "text/plain": new Blob([plain], { type: "text/plain" }),
+      "text/plain": later(plain, "text/plain"),
     }, html);
   },
   saveText(filename, content, type) {

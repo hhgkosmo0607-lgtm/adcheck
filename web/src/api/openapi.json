@@ -1009,6 +1009,33 @@
         }
       }
     },
+    "/api/pages/{id}/check" : {
+      "post" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "recheck",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/delete" : {
       "post" : {
         "tags" : [ "me-controller" ],

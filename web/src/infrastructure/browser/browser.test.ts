@@ -53,7 +53,7 @@ it("서식 포함 복사는 서버 응답을 기다리지 않고 html·글을 �
   vi.stubGlobal("ClipboardItem", class { constructor(readonly parts: Record<string, Blob | Promise<Blob>>) {} });
   vi.stubGlobal("navigator", { clipboard: { write } });
   let answer!: (html: string) => void;
-  const copied = browserFeatures.copyRich(new Promise<string>(resolve => { answer = resolve; }), "제목");
+  const copied = browserFeatures.copyRich(new Promise<string>(resolve => { answer = resolve; }), Promise.resolve("제목"));
   expect(write).toHaveBeenCalledOnce();
   answer("<h2>제목</h2>");
   await copied;
@@ -67,7 +67,7 @@ it("복사할 글을 서버가 거절하면 그 오류를 그대로 알린다", 
   vi.stubGlobal("navigator", { clipboard: { write: vi.fn(async () => { throw new DOMException("복사 실패", "NotAllowedError"); }) } });
   const refused = new Error("검수를 통과하지 못했어요");
   await expect(browserFeatures.copyText(Promise.reject(refused))).rejects.toBe(refused);
-  await expect(browserFeatures.copyRich(Promise.reject(refused), "글")).rejects.toBe(refused);
+  await expect(browserFeatures.copyRich(Promise.reject(refused), Promise.reject(refused))).rejects.toBe(refused);
 });
 
 it("글 내려받기는 지정한 이름의 파일로 저장한다", () => {

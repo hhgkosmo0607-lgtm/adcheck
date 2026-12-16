@@ -6,6 +6,8 @@ import { editPatch, suggestionPatch } from "@/domain/page/review";
 import type { BlockPatch, PageFinding, PageView } from "@/domain/page/types";
 import { useRepositories } from "../repositories";
 
+const RECHECK_KEY = "recheck";
+
 /** 블록 글 고치기·지우기·검수 제안 적용, 구역 순서·지우기·사진 바꾸기. 서버가 다시 검수한 결과로 화면을 바꾼다. */
 export function usePageEditor(page: PageView, onChanged: (page: PageView) => void) {
   const repositories = useRepositories();
@@ -56,6 +58,10 @@ export function usePageEditor(page: PageView, onChanged: (page: PageView) => voi
     async changePhoto(sectionIndex: number, photoId: string | null) {
       if ((page.sections?.[sectionIndex]?.photoId ?? null) === photoId) return true;
       return run(blockKey(sectionIndex, null), () => repositories.page.changeSectionPhoto({ id: page.id, index: sectionIndex }, photoId));
+    },
+    /** 글은 그대로 두고 지금 사실·금지 표현으로 다시 검수한다 (원본을 바로잡은 뒤 막힌 글을 풀 때) */
+    recheck() {
+      return run(RECHECK_KEY, () => repositories.page.recheck({ id: page.id }));
     },
     /** 서버에 저장된 글과 검수 결과를 다시 읽는다 (내보내기가 다시 검수해 막았을 때) */
     async refresh() {
