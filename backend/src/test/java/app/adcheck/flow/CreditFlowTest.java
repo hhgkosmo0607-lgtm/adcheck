@@ -164,6 +164,28 @@ class CreditFlowTest extends ApiTest {
 		assertThat(json(getAs(u, "/api/pages/{id}", second)).path("status").asString()).isEqualTo("FAILED");
 	}
 
+	/** 인스타 광고: 남은 횟수가 없으면 요청 문장을 AI로 읽기 전에, 아무것도 저장하지 않고 같은 말로 거절한다 */
+	@Test
+	void emptyMonthRefusesAdBeforeAiAndSavesNothing() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "광고 크레딧");
+		setUsed(u, 1000);
+		String before = json(getAs(u, "/api/products/{id}", product)).toString();
+		String brands = json(getAs(u, "/api/brands")).toString();
+		// 요청 문장이 있어 AI가 읽어야 하는 요청
+		var withText = json(postAs(u, "/api/requests", Map.of("productId", product, "text", "텀블러 광고 만들어줘",
+				"target", "새 대상", "genre", "FASHION")).andExpect(status().isConflict()));
+		assertThat(withText.path("detail").asString()).isEqualTo(EMPTY);
+		// 문장 없이 바로 제작에 들어갈 수 있는 요청
+		var complete = json(postAs(u, "/api/requests", Map.of("productId", product, "goal", "PURCHASE", "template", "PRODUCT_INTRO",
+				"keyFactId", "fact_01")).andExpect(status().isConflict()));
+		assertThat(complete.path("detail").asString()).isEqualTo(EMPTY);
+		assertThat(json(getAs(u, "/api/requests")).size()).isZero();
+		assertThat(jdbc.sql("select count(*) from ai_usage where user_id = :u").param("u", u.id()).query(Integer.class).single()).isZero();
+		assertThat(json(getAs(u, "/api/products/{id}", product)).toString()).isEqualTo(before);
+		assertThat(json(getAs(u, "/api/brands")).toString()).isEqualTo(brands);
+	}
+
 	/** 잠금 범위가 다른 요청(글·인스타)이 동시에 와도 DB 한 문장으로 세므로 남은 수만큼만 쓴다 */
 	@Test
 	void parallelSpendsNeverGoPastTheLimit() throws Exception {

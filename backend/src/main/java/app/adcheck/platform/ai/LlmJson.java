@@ -20,6 +20,19 @@ public final class LlmJson {
 		return s.substring(start, end + 1);
 	}
 
+	/**
+	 * res의 답을 읽는다. 읽지 못하면 그 예외에 res의 사용량 줄(앞선 실패한 시도 + 이번 답)을 실어 던진다:
+	 * 답을 받은 호출도 요금이 나갔으므로 실패 기록에 남아야 한다. completeRecorded로 받은 답에 쓴다.
+	 * 사용량을 따로 모으는 호출부(AiUsages.call)는 이미 줄을 모았으므로 문자열 parse를 쓴다 (두 번 남지 않게).
+	 */
+	public static <T> T parse(JsonMapper mapper, LlmResult res, Class<T> type) {
+		try {
+			return parse(mapper, res.text(), type);
+		} catch (LlmException e) {
+			throw e.withUsages(res.usages());
+		}
+	}
+
 	public static <T> T parse(JsonMapper mapper, String text, Class<T> type) {
 		// AI가 JSON을 쓰다가 "Wait, ..." 같은 혼잣말 뒤에 고친 JSON을 한 번 더 쓰는 경우가 있다: 마지막 완결된 객체가 최종 답
 		List<String> objects = objects(text);

@@ -237,6 +237,21 @@ class ChatLlmClientTest {
 		});
 	}
 
+	/** 빈 답이어도 요금은 나갔다: 응답의 토큰·비용을 실패 줄에 남긴다 */
+	@Test
+	void blankAnswerKeepsItsTokensAndCostInTheFailedRow() throws Exception {
+		var client = client(model -> new Object[] { 200, "{\"model\":\"" + model + "\",\"choices\":[{\"message\":{\"content\":\"  \"}}],"
+				+ "\"usage\":{\"prompt_tokens\":30,\"completion_tokens\":7,\"cost\":0.004}}" }, "openrouter");
+		assertThatThrownBy(() -> client.completeRecorded(LlmCall.json(Stage.COPY, "sys", "user"))).isInstanceOf(LlmException.class)
+				.satisfies(e -> assertThat(((LlmException) e).usages()).hasSize(2).allSatisfy(u -> {
+					assertThat(u.model()).startsWith("failed:");
+					assertThat(u.provider()).isEqualTo("OPENROUTER");
+					assertThat(u.promptTokens()).isEqualTo(30);
+					assertThat(u.completionTokens()).isEqualTo(7);
+					assertThat(u.costUsd()).isEqualByComparingTo("0.004");
+				}));
+	}
+
 	@Test
 	void oneModelForEveryStageWithItsOwnFallback() throws Exception {
 		var llm = new LlmProperties("openrouter", "anthropic/claude-haiku-5.5", "google/gemini-3.8-flash", null);

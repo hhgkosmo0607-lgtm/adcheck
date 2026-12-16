@@ -59,9 +59,6 @@ final class ChatHttpTransport {
 
     private LlmResult result(LlmCall call, String model, JsonNode res, long ms, String apiKey) {
 		String text = res.path("choices").path(0).path("message").path("content").asString("");
-		if (text.isBlank()) {
-			throw new LlmException(LlmException.Kind.BAD_RESPONSE, "빈 응답 (" + model + ")");
-		}
 		JsonNode usage = res.path("usage");
 		String answered = withoutKey(res.path("model").asString(model), apiKey);
 		int prompt = usage.path("prompt_tokens").asInt(0);
@@ -75,6 +72,8 @@ final class ChatHttpTransport {
 				usage.path("completion_tokens_details").path("reasoning_tokens").asInt(0), cost, ms, provider.name(), cached);
 		log.info("{} stage={} model={} in={} out={} cost={} ms={}", provider.label(), u.stage(), u.model(),
 				u.promptTokens(), u.completionTokens(), u.costUsd(), ms);
+		// 빈 답도 요금은 나갔을 수 있다: 읽은 토큰·비용을 실패 줄에 남긴다
+		if (text.isBlank()) throw LlmException.spent(LlmException.Kind.BAD_RESPONSE, "빈 응답 (" + model + ")", u);
 		return new LlmResult(withoutKey(text, apiKey), u);
 	}
 

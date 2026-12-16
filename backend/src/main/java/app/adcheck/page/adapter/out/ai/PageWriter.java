@@ -21,7 +21,7 @@ import app.adcheck.platform.ai.LlmJson;
 
 /**
  * PageWriterAi 구현. AI 답(JSON)을 글 값으로 옮기기만 한다.
- * 호출이 실패하면 LlmException이 실패한 시도의 사용량 줄을 지닌 채 올라간다 (completeRecorded). 답을 읽지 못한 실패는 그 줄이 없다.
+ * 호출이 실패하면 LlmException이 실패한 시도의 사용량 줄을 지닌 채 올라간다 (completeRecorded). 답을 읽지 못한 실패는 이번 답까지의 줄을 지닌다 (LlmJson.parse).
  * 답을 믿을지는 여기서 정하지 않는다: 사실 잠금과 규칙 검수가 application·domain에서 걸러 낸다.
  */
 @Component
@@ -61,7 +61,7 @@ public class PageWriter implements PageWriterAi {
 	@Override
 	public Written write(PageKind kind, ProductSheet context, PageOptions options) {
 		var res = llm.completeRecorded(prompts.write(kind, context, options));
-		WriteDto dto = LlmJson.parse(mapper, res.text(), WriteDto.class);
+		WriteDto dto = LlmJson.parse(mapper, res, WriteDto.class);
 		var sections = new ArrayList<Section>();
 		for (SectionDto s : orEmpty(dto.sections())) {
 			if (s == null) continue;
@@ -75,7 +75,7 @@ public class PageWriter implements PageWriterAi {
 	@Override
 	public Repaired repair(ProductSheet context, PageDraft draft, List<Finding> failed) {
 		var res = llm.completeRecorded(prompts.repair(context, draft, failed));
-		RepairDto dto = LlmJson.parse(mapper, res.text(), RepairDto.class);
+		RepairDto dto = LlmJson.parse(mapper, res, RepairDto.class);
 		var fixes = new ArrayList<Fix>();
 		for (FixDto f : orEmpty(dto.blocks())) {
 			if (f == null || f.sectionIndex() == null || f.blockIndex() == null || f.text() == null || f.text().isBlank()) continue;
@@ -89,7 +89,7 @@ public class PageWriter implements PageWriterAi {
 	@Override
 	public Reviewed review(ProductSheet context, PageDraft draft) {
 		var res = llm.completeRecorded(prompts.review(context, draft));
-		ReviewDto dto = LlmJson.parse(mapper, res.text(), ReviewDto.class);
+		ReviewDto dto = LlmJson.parse(mapper, res, ReviewDto.class);
 		return new Reviewed(orEmpty(dto.findings()).stream().filter(r -> r != null).map(r -> new Remark(r.sentence(), r.problem())).toList(),
 				res.usages());
 	}

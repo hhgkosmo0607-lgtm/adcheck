@@ -20,6 +20,12 @@ public interface OutputCredits {
 	 */
 	UUID spend(UserId user, Supplier<UUID> enqueue);
 
+	/**
+	 * 남은 크레딧이 없으면 spend와 같은 말로 ConflictException을 던진다. 아무것도 바꾸지 않는다.
+	 * AI를 부르거나 저장하기 전에 안내용으로 먼저 본다. 동시에 온 요청은 spend가 막는다.
+	 */
+	void requireLeft(UserId user);
+
 	/** 이 작업에 쓴 크레딧을 돌려준다. 크레딧을 쓰지 않은 작업이거나 이미 돌려줬으면 아무것도 하지 않는다. */
 	void refund(UserId user, UUID jobId);
 }

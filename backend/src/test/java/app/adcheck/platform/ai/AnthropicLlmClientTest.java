@@ -150,6 +150,11 @@ class AnthropicLlmClientTest {
 					assertThat(((LlmException) e).kind()).isEqualTo(LlmException.Kind.REFUSED);
 					// 같은 모델에 다시 묻지 않는다 (작업 재시도 대상이 아니다)
 					assertThat(((LlmException) e).temporary()).isFalse();
+					// 요금이 나간 답이므로 실패 줄에 토큰과 청구액이 남는다
+					var row = ((LlmException) e).usage(Stage.PLAN, "claude-opus-5-5", "ANTHROPIC", 1);
+					assertThat(row.promptTokens()).isEqualTo(10);
+					assertThat(row.completionTokens()).isEqualTo(3);
+					assertThat(row.costUsd()).isNotNull();
 				})
 				.hasMessageNotContaining("읽으면 안 되는 내용");
 	}

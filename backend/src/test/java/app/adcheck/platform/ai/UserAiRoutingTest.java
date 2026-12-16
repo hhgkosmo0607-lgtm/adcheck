@@ -151,6 +151,24 @@ class UserAiRoutingTest {
         assertThat(AiCaller.USER.isBound()).isFalse();
     }
 
+    /** 한 사용자 키의 한도 초과(429) 쉬는 시간은 그 키에만. 다른 사용자, 바꾼 새 키는 그 모델을 그대로 부른다 */
+    @Test void rateLimitOnOneUsersKeySkipsTheModelOnlyForThatKey() {
+        keys.keys.put(other, new UserAiKeys.Key("other-user-key", "other-revision"));
+        userStatus = 429; fallbackWorks = true;
+        assertThat(call(owner, Stage.REVIEW).usage().model()).isEqualTo("openai/fallback");
+        userStatus = 200;
+        seen.clear();
+        call(owner, Stage.REVIEW);
+        assertThat(seen).containsExactly("/user/chat/completions Bearer fake-user-key openai/fallback");
+        seen.clear();
+        call(other, Stage.REVIEW);
+        assertThat(seen).containsExactly("/user/chat/completions Bearer other-user-key google/REVIEW");
+        seen.clear();
+        keys.keys.put(owner, new UserAiKeys.Key("new-user-key", "new-revision"));
+        call(owner, Stage.REVIEW);
+        assertThat(seen).containsExactly("/user/chat/completions Bearer new-user-key google/REVIEW");
+    }
+
     static class MemoryKeys implements UserAiKeys {
         final Map<UserId, Key> keys = new ConcurrentHashMap<>();
         final List<UserId> used = new ArrayList<>(), attention = new ArrayList<>();

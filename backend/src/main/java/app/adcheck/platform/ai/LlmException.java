@@ -24,6 +24,8 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 
 	private final Kind kind;
 	private final BigDecimal billed;
+	/** 답은 못 썼지만 받은 호출의 사용량 (토큰·비용). 실패 줄에 토큰도 남긴다. 모르면 null */
+	private final LlmUsage spent;
 	/** 실패한 시도들의 사용량 줄. null이면 아직 모름 (completeRecorded가 한 줄로 채운다) */
 	private volatile List<LlmUsage> usages;
 
@@ -35,9 +37,23 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	 * @param billed 답은 못 썼지만 요금은 나간 호출의 비용 (거절·길이 초과·빈 답). 사용량 줄(usage)의 비용이 되어 기록되면 지출 한도 합에 든다
 	 */
 	public LlmException(Kind kind, String message, BigDecimal billed) {
+		this(kind, message, billed, null);
+	}
+
+	private LlmException(Kind kind, String message, BigDecimal billed, LlmUsage spent) {
 		super(message);
 		this.kind = kind;
 		this.billed = billed;
+		this.spent = spent;
+	}
+
+	/**
+	 * 답을 받았지만 쓸 수 없는 실패 (거절·길이 초과·빈 답). 그 답의 토큰과 비용(청구 금액)이 실패 줄에 남는다.
+	 *
+	 * @param spent 받은 답의 사용량. 비용이 청구 금액이 된다
+	 */
+	public static LlmException spent(Kind kind, String message, LlmUsage spent) {
+		return new LlmException(kind, message, spent == null ? null : spent.costUsd(), spent);
 	}
 
 	/** 요금이 나간 실패면 그 비용, 아니면 null */
@@ -49,7 +65,7 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	public static final String FAILED_MODEL = "failed";
 
 	/**
-	 * 실패한 호출의 사용량 줄: 토큰 0, 비용은 청구 금액(없으면 null). 모델·제공자를 모를 때 (라우터·한 제공자 경로를 거치지 않은 실패).
+	 * 실패한 호출의 사용량 줄: 토큰은 받은 답의 것(spent, 없으면 0), 비용은 청구 금액(없으면 null). 모델·제공자를 모를 때 (라우터·한 제공자 경로를 거치지 않은 실패).
 	 * provider가 없으므로 지출 한도 합(ProviderSpend, provider별)에는 들지 않는다.
 	 */
 	public LlmUsage usage(Stage stage, long durationMs) {
@@ -61,7 +77,12 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	 * @param provider 부른 제공자 이름(ANTHROPIC 등). 성공한 줄과 같이 지출 한도 합(ProviderSpend)에 청구 금액이 든다
 	 */
 	public LlmUsage usage(Stage stage, String model, String provider, long durationMs) {
-		return new LlmUsage(stage, model == null ? FAILED_MODEL : FAILED_MODEL + ":" + model, 0, 0, 0, billed, durationMs, provider, null);
+		String name = model == null ? FAILED_MODEL : FAILED_MODEL + ":" + model;
+		if (spent != null) {
+			return new LlmUsage(stage, name, spent.promptTokens(), spent.completionTokens(), spent.reasoningTokens(), billed, durationMs,
+					provider, spent.cacheReadTokens());
+		}
+		return new LlmUsage(stage, name, 0, 0, 0, billed, durationMs, provider, null);
 	}
 
 	/** 실패한 시도들의 사용량 줄 (시도 순서). 시도하지 않았거나 아직 모르면 빈 목록 */

@@ -110,11 +110,14 @@ public class CreateAd {
 		String text = assembly.requestText();
 		BriefReaderAi.Read read = null;
 		if (!text.isEmpty()) {
+			// AI가 읽어야 완성되는지 알 수 있으므로, 비용이 나가기 전에 남은 횟수를 먼저 본다
+			submission.checkAvailable(user);
 			// 고르지 않은 항목만 요청 문장에서 추론하고, 참고 사항(피할 것·분위기)을 뽑는다
 			read = normalizer.extract(text, ctx);
 			draft = BriefResolver.applyExtraction(draft, read.value(), ctx);
 		}
 		draft = BriefResolver.resolve(draft, ctx, today());
+		if (text.isEmpty() && draft.isComplete()) submission.checkAvailable(user);
 		if (target != null && !target.equals(product.target())) catalogWriter.setTarget(user, product.id(), target);
 		catalogWriter.rememberLook(user, product.brandId(), assembled.tone(), assembled.look());
 		if (in.genre() != null && !assembled.genre().name().equals(product.genre()))
@@ -143,6 +146,7 @@ public class CreateAd {
 		assembly.validateCreative(ctx, today());
 		BriefDraft assembled = assembly.subjectDraft(ctx, today());
 		BriefDraft draft = BriefResolver.resolve(assembled, ctx, today());
+		if (draft.isComplete()) submission.checkAvailable(user);
 		String text = assembly.requestText();
 		UUID id = requests.insert(user, text, draft, AdRequest.Phase.NEEDS_INPUT);
 		for (var product : ctx.products()) catalogWriter.touch(user, product.id());

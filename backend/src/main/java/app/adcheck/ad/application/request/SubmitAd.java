@@ -33,6 +33,12 @@ public class SubmitAd {
 		this.credits = credits;
 	}
 
+	/** 안내용으로 먼저 본다 (AI를 부르거나 저장하기 전). 실제로 막는 것은 등록할 때의 차감이다 */
+	void checkAvailable(UserId user) {
+		requireDailyLeft(user);
+		credits.requireLeft(user);
+	}
+
 	void submitIfComplete(UserId user, UUID id, BriefDraft draft) {
 		if (!draft.isComplete()) return;
 		work.locked(user, "generate", () -> {
@@ -49,15 +55,19 @@ public class SubmitAd {
 		});
 	}
 
+	private void requireDailyLeft(UserId user) {
+		if (jobs.countToday(user, JobKind.GENERATE) >= dailyLimit) {
+			throw new ConflictException("오늘 만들 수 있는 횟수(" + dailyLimit + "번)를 모두 썼습니다. 내일 다시 시도해주세요");
+		}
+	}
+
 	private void register(UserId user, UUID requestId) {
 		var last = jobs.latestFor(user, requestId, JobKind.GENERATE);
 		if (last.isPresent() && (last.get().status() == JobStatus.QUEUED
 				|| last.get().status() == JobStatus.RUNNING)) {
 			throw new ConflictException("이미 만들고 있습니다");
 		}
-		if (jobs.countToday(user, JobKind.GENERATE) >= dailyLimit) {
-			throw new ConflictException("오늘 만들 수 있는 횟수(" + dailyLimit + "번)를 모두 썼습니다. 내일 다시 시도해주세요");
-		}
+		requireDailyLeft(user);
 		credits.spend(user, () -> scheduler.enqueue(user, requestId, JobKind.GENERATE, null));
 	}
 }

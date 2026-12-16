@@ -5,11 +5,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.awt.Color;
+import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+
+import app.adcheck.platform.ai.ProviderSpend;
 
 import app.adcheck.support.ApiTest;
 import app.adcheck.support.IntegrationTest;
@@ -56,5 +66,45 @@ class AccountDeletionTest extends ApiTest {
 		// 다른 사용자는 그대로
 		assertThat(json(getAs(other, "/api/brands")).size()).isEqualTo(1);
 		getAs(other, "/api/products/{id}", kept).andExpect(status().isOk());
+	}
+
+	@Autowired
+	JdbcClient jdbc;
+
+	@Autowired
+	ProviderSpend spend;
+
+	/** 탈퇴해도 이번 달 제공자 지출 합(지출 한도 판단)은 줄지 않는다. 남는 것은 제공자·달별 합뿐이고 사용자 번호는 없다 */
+	@Test
+	void deletedUsersSpendStaysInTheProviderTotal() throws Exception {
+		// 지출 한도와 같은 달 경계 (ProviderBudget: UTC 1일 0시)
+		Instant month = YearMonth.now(ZoneOffset.UTC).atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+		String provider = "TEST_" + UUID.randomUUID();
+		User u = newUser();
+		getAs(u, "/api/brands").andExpect(status().isOk());
+		usage(u, provider, "0.25", OffsetDateTime.now(ZoneOffset.UTC));
+		usage(u, provider, "0.50", OffsetDateTime.now(ZoneOffset.UTC));
+		// 지난달 기록은 이번 달 합에 들지 않는다
+		usage(u, provider, "9", month.atOffset(ZoneOffset.UTC).minusSeconds(1));
+		assertThat(spend.since(month).get(provider)).isEqualByComparingTo("0.75");
+
+		postAs(u, "/api/me/delete", Map.of("confirm", true)).andExpect(status().isNoContent());
+		assertThat(jdbc.sql("select count(*) from ai_usage where provider = :p").param("p", provider).query(Integer.class).single()).isZero();
+		assertThat(spend.since(month).get(provider)).isEqualByComparingTo("0.75");
+		// 다시 불러도 두 번 더하지 않는다
+		postAs(u, "/api/me/delete", Map.of("confirm", true)).andExpect(status().isNoContent());
+		assertThat(spend.since(month).get(provider)).isEqualByComparingTo("0.75");
+		assertThat(spend.since(month.atOffset(ZoneOffset.UTC).minusMonths(1).toInstant()).get(provider)).isEqualByComparingTo("9.75");
+		// 남는 표에는 사용자를 가리키는 칸이 없다
+		assertThat(jdbc.sql("""
+				select column_name from information_schema.columns where table_name = 'deleted_user_spend'
+				""").query(String.class).list()).doesNotContain("user_id").noneMatch(c -> c.contains("user") || c.contains("email"));
+	}
+
+	private void usage(User u, String provider, String cost, OffsetDateTime at) {
+		jdbc.sql("""
+				insert into ai_usage (user_id, stage, model, cost_usd, duration_ms, outcome, provider, created_at)
+				values (:u, 'COPY', 'm', :cost, 1, 'SUCCEEDED', :p, :at)
+				""").param("u", u.id()).param("cost", new BigDecimal(cost)).param("p", provider).param("at", at).update();
 	}
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -37,6 +38,7 @@ import app.adcheck.ad.domain.look.Look;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.domain.error.BadRequestException;
+import app.adcheck.shared.domain.error.ConflictException;
 import app.adcheck.support.Samples;
 
 /** 거절된 브리프가 카탈로그 기본값을 바꾸지 않는지 확인한다. */
@@ -167,6 +169,7 @@ class CreateAdTest {
 		var context = ArgumentCaptor.forClass(AdContext.class);
 		var draft = ArgumentCaptor.forClass(BriefDraft.class);
 		var order = inOrder(normalizer, writer, requests, submission);
+		order.verify(submission).checkAvailable(user);
 		order.verify(normalizer).extract(eq("추가 요청"), context.capture());
 		order.verify(writer).setTarget(user, Samples.PRODUCT_ID, "새 대상");
 		order.verify(writer).rememberLook(user, Samples.BRAND_ID, "말투", Look.NONE);
@@ -201,5 +204,40 @@ class CreateAdTest {
 		order.verify(writer).touch(user, Samples.PRODUCT_ID);
 		order.verify(writer).touchBrand(user, Samples.BRAND_ID);
 		order.verifyNoMoreInteractions();
+	}
+
+	/** 남은 횟수·하루 한도가 없으면 요청 문장을 AI로 읽기 전에 거절하고 아무것도 저장하지 않는다 */
+	@Test
+	void noCreditLeftRefusesBeforeAiAndWritesNothing() {
+		product();
+		doThrow(new ConflictException("다 썼어요")).when(submission).checkAvailable(user);
+		assertThatThrownBy(() -> create.create(user, input(4, null, Look.NONE, "새 대상", "추가 요청")))
+				.isInstanceOf(ConflictException.class).hasMessage("다 썼어요");
+		verifyNoInteractions(normalizer, writer, requests);
+	}
+
+	/** 문장이 없어도 바로 제작에 들어갈 요청이면 저장 전에 거절한다 */
+	@Test
+	void noCreditLeftRefusesCompleteRequestBeforeSaving() {
+		product();
+		doThrow(new ConflictException("다 썼어요")).when(submission).checkAvailable(user);
+		assertThatThrownBy(() -> create.create(user, new CreateAd.NewAd(Samples.PRODUCT_ID, "", app.adcheck.ad.domain.Goal.PURCHASE,
+				TemplateType.PRODUCT_INTRO, "fact_01", "새 대상", null, Look.NONE, Genre.GOODS, 4)))
+				.isInstanceOf(ConflictException.class);
+		verifyNoInteractions(normalizer, writer, requests);
+	}
+
+	/** 여러 제품·주제 광고도 저장 전에 거절한다 */
+	@Test
+	void noCreditLeftRefusesCompleteTopicBeforeSaving() {
+		var subject = new AdSubject(AdSubject.Mode.TOPIC, "정리하는 법", "정리 자료", List.of(), List.of());
+		var context = new AdContext(ctx.brand(), null,
+				List.of(new AdFact(UUID.randomUUID(), "topic_01", "정리하는 법", "정리 자료")), List.of());
+		when(catalog.context(user, Samples.BRAND_ID, null, subject)).thenReturn(context);
+		doThrow(new ConflictException("다 썼어요")).when(submission).checkAvailable(user);
+		var in = new CreateAd.NewAd(null, "", app.adcheck.ad.domain.Goal.PURCHASE, null, null, null, null, null,
+				null, 4, Samples.BRAND_ID, subject);
+		assertThatThrownBy(() -> create.create(user, in)).isInstanceOf(ConflictException.class);
+		verifyNoInteractions(normalizer, writer, requests);
 	}
 }

@@ -95,7 +95,7 @@ public class ChatLlmClient implements LlmClient {
 		} catch (LlmException e) {
 			throw e.withUsages(failed);
 		}
-		return complete(call, settings, candidates, transport, settings.apiKey(), failed);
+		return complete(call, settings, candidates, transport, settings.apiKey(), null, failed);
 	}
 
 	/**
@@ -119,7 +119,9 @@ public class ChatLlmClient implements LlmClient {
 		var selected = key.get();
 		// 서비스의 Gemini 전용 모델 이름을 사용자 OpenRouter 경로에 섞지 않는다.
 		try {
-			var result = complete(call, userSettings, userCandidates, userTransport, selected.value(), new ArrayList<>());
+			// 한도 초과(429)는 이 사용자의 이 키에만 쉬는 시간을 둔다 (키 값이 아니라 지문으로 가린다)
+			var scope = ChatModelCandidates.KeyScope.of(user, selected.revision());
+			var result = complete(call, userSettings, userCandidates, userTransport, selected.value(), scope, new ArrayList<>());
 			userKeys.used(user, selected);
 			return new UserAttempt(result, List.of());
 		} catch (LlmException e) {
@@ -130,11 +132,14 @@ public class ChatLlmClient implements LlmClient {
 		}
 	}
 
-	/** @param failed 이 호출에서 앞서 실패한 시도들의 사용량 줄. 실패할 때마다 더하고, 답이나 예외에 싣는다 */
+	/**
+	 * @param key 사용자 키로 부르면 그 키의 이름표 (쉬는 시간을 키마다 나눈다), 서비스 키면 null
+	 * @param failed 이 호출에서 앞서 실패한 시도들의 사용량 줄. 실패할 때마다 더하고, 답이나 예외에 싣는다
+	 */
 	private LlmResult complete(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey,
-			List<LlmUsage> failed) {
+			ChatModelCandidates.KeyScope key, List<LlmUsage> failed) {
 		try {
-			return round(call, route, choices, http, apiKey, failed);
+			return round(call, route, choices, http, apiKey, key, failed);
 		} catch (LlmException e) {
 			if (e.kind() != LlmException.Kind.UNAVAILABLE) throw e;
 			log.warn("{} stage={} 모든 모델이 붐빔, {}초 쉬고 한 번 더", route.provider().label(), call.stage(), BUSY_WAIT.toSeconds());
@@ -144,15 +149,15 @@ public class ChatLlmClient implements LlmClient {
 				Thread.currentThread().interrupt();
 				throw e;
 			}
-			return round(call, route, choices, http, apiKey, failed);
+			return round(call, route, choices, http, apiKey, key, failed);
 		}
 	}
 
 	/** 후보를 차례로 한 번씩 부른다. 실패한 후보마다 사용량 줄(모델 "failed:모델", 제공자, 청구 금액)을 남긴다 */
 	private LlmResult round(LlmCall call, ChatProviderSettings route, ChatModelCandidates choices, ChatHttpTransport http, String apiKey,
-			List<LlmUsage> failed) {
+			ChatModelCandidates.KeyScope key, List<LlmUsage> failed) {
 		LlmException last = null;
-		for (String model : choices.candidates(call.stage())) {
+		for (String model : choices.candidates(call.stage(), key)) {
 			long started = System.nanoTime();
 			try {
 				return http.once(call, model, apiKey).after(failed);
@@ -160,7 +165,7 @@ public class ChatLlmClient implements LlmClient {
 				last = e;
 				failed.add(e.usage(call.stage(), model, route.provider().name(), (System.nanoTime() - started) / 1_000_000));
 				e.withUsages(failed);
-				choices.failed(model, e.kind());
+				choices.failed(model, e.kind(), key);
 				boolean tryNext = e.kind() == LlmException.Kind.UNAVAILABLE || e.kind() == LlmException.Kind.RATE_LIMIT
 						|| e.kind() == LlmException.Kind.BAD_RESPONSE;
 				if (!tryNext) throw e;

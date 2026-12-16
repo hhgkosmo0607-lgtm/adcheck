@@ -70,7 +70,7 @@ public class DocumentFactExtractor implements DocumentFactAi, ImageTextAi {
 	@Override
 	public Extracted extract(String productName, String fileName, List<DocumentFacts.Page> pages) {
 		var res = llm.completeRecorded(call(productName, fileName, pages));
-		Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
+		Dto dto = LlmJson.parse(mapper, res, Dto.class);
 		var proposals = (dto.facts() == null ? List.<Item>of() : dto.facts()).stream().filter(Objects::nonNull)
 				.map(i -> new DocumentFacts.Proposal(i.statement(), i.quote(), i.locator())).toList();
 		return new Extracted(proposals, res.usages());
@@ -79,7 +79,7 @@ public class DocumentFactExtractor implements DocumentFactAi, ImageTextAi {
 	@Override
 	public Sorted sort(String brandName, List<String> products, String fileName, List<DocumentFacts.Page> pages) {
 		var res = llm.completeRecorded(sortCall(brandName, products, fileName, pages));
-		Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
+		Dto dto = LlmJson.parse(mapper, res, Dto.class);
 		var placed = (dto.facts() == null ? List.<Item>of() : dto.facts()).stream().filter(Objects::nonNull)
 				.map(i -> new Placed(i.product(), new DocumentFacts.Proposal(i.statement(), i.quote(), i.locator()))).toList();
 		return new Sorted(placed, res.usages());
@@ -95,7 +95,7 @@ public class DocumentFactExtractor implements DocumentFactAi, ImageTextAi {
 	@Override
 	public Read read(String fileName, String locator, byte[] image, String contentType) {
 		var res = llm.completeRecorded(transcribeCall(fileName, locator, image, contentType));
-		TextDto dto = LlmJson.parse(mapper, res.text(), TextDto.class);
+		TextDto dto = LlmJson.parse(mapper, res, TextDto.class);
 		return new Read(dto.text() == null ? "" : dto.text(), res.usages());
 	}
 

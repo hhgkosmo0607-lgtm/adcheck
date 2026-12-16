@@ -57,6 +57,12 @@ public class MonthlyCredits implements OutputCredits {
 	}
 
 	@Override
+	public void requireLeft(UserId user) {
+		CreditMonth now = balance(user);
+		if (now.empty()) throw new ConflictException(now.emptyMessage());
+	}
+
+	@Override
 	public void refund(UserId user, UUID jobId) {
 		store.refund(user, jobId);
 	}

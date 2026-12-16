@@ -147,4 +147,29 @@ class FailedAttemptUsageTest {
 		assertThatThrownBy(() -> new DocumentFactExtractor(ROUTER_FAILS, mapper).sort("브랜드", List.of(), "a.pdf", pages))
 				.satisfies(e -> assertThat(UsageCarrying.of(e)).hasSize(2));
 	}
+
+	/** 답은 왔는데 JSON으로 읽지 못하면, 앞선 실패와 이번 답의 비용 줄이 예외에 실린다 (한 번씩만) */
+	@Test
+	void unreadableAnswerCarriesEarlierFailuresAndThisAnswer() {
+		LlmClient garbage = fallbackAnswers(c -> "JSON이 아닌 답");
+		var writer = new PageWriter(garbage, new PagePrompts(), mapper);
+		var draft = new app.adcheck.page.domain.PageDraft("제목", List.of());
+		for (Runnable call : List.<Runnable>of(
+				() -> writer.write(PageKind.BLOG, Samples.sheet(), PageOptions.defaults()),
+				() -> writer.repair(Samples.sheet(), draft, List.of()),
+				() -> writer.review(Samples.sheet(), draft))) {
+			assertThatThrownBy(call::run).isInstanceOf(LlmException.class)
+					.satisfies(e -> assertThat(models(UsageCarrying.of(e))).containsExactly("failed:first", "backup"));
+		}
+		var pages = List.of(new DocumentFacts.Page("1쪽", "무게 320g"));
+		var reader = new DocumentFactExtractor(garbage, mapper);
+		byte[] photo = Samples.photo(java.awt.Color.WHITE, java.awt.Color.BLACK);
+		for (Runnable call : List.<Runnable>of(
+				() -> reader.extract("가방", "a.pdf", pages),
+				() -> reader.sort("브랜드", List.of(), "a.pdf", pages),
+				() -> reader.read("a.png", "1쪽", photo, "image/jpeg"))) {
+			assertThatThrownBy(call::run).isInstanceOf(LlmException.class)
+					.satisfies(e -> assertThat(models(UsageCarrying.of(e))).containsExactly("failed:first", "backup"));
+		}
+	}
 }
