@@ -446,4 +446,56 @@ class LlmRouterTest {
 				.satisfies(e -> assertThat(((LlmException) e).usages()).extracting(LlmUsage::model).containsExactly("failed:google/BRIEF"));
 	}
 
+
+	// --- 운영 시작 검사: 단계마다 부를 수 있는 제공자가 있는지 (V31 배정표 기준) ---
+
+	@Test
+	void gpuAloneLeavesWritingAndPhotoStagesWithNobodyToCall() {
+		claude.configured = false;
+		openAi.configured = false;
+		var unreachable = router().unreachableStages();
+		assertThat(unreachable).anySatisfy(s -> assertThat(s).startsWith("PLAN:"))
+				.anySatisfy(s -> assertThat(s).startsWith("COPY:"))
+				.anySatisfy(s -> assertThat(s).startsWith("PHOTO:"))
+				.anySatisfy(s -> assertThat(s).startsWith("PHOTO_KIND:"))
+				// 글만 있는 사실 뽑기는 GPU가 먼저 받지만, 사진이 오면 받을 곳이 없다
+				.anySatisfy(s -> assertThat(s).startsWith("FACTS:"))
+				.noneSatisfy(s -> assertThat(s).startsWith("SPECS:"))
+				.noneSatisfy(s -> assertThat(s).startsWith("BRIEF:"))
+				// 카드 디자인은 실패하면 기본 틀로 그리므로 시작을 막지 않는다
+				.noneSatisfy(s -> assertThat(s).startsWith("DESIGN:"));
+		assertThatThrownBy(() -> router().requireReachable("production"))
+				.isInstanceOf(IllegalStateException.class).hasMessageContaining("PLAN").hasMessageContaining("ANTHROPIC_MODEL")
+				.hasNoCause();
+	}
+
+	@Test
+	void everyStageReachableWhenTheAssignedProvidersAreSet() {
+		assertThat(router().unreachableStages()).isEmpty();
+		router().requireReachable("production");
+	}
+
+	@Test
+	void photoStagesNeedAProviderThatTakesImages() {
+		claude.configured = false;
+		openAi.images = false;
+		assertThat(router().unreachableStages()).anySatisfy(s -> assertThat(s).startsWith("PHOTO:").contains("사진"));
+	}
+
+	/** MATERIALS는 비용 기록에만 쓰는 이름이고 실제 호출은 FACTS로 간다. 그 경로에 부를 곳이 없어도 시작을 막지 않는다 */
+	@Test
+	void costOnlyStageIsNotRequired() {
+		claude.configured = false;
+		gpu.configured = false;
+		var routing = new LlmRoutingProperties(Map.of("MATERIALS", "gpu"), null, null);
+		assertThat(router(routing, Map.of()).unreachableStages()).isEmpty();
+	}
+
+	@Test
+	void developmentDoesNotStopOnMissingStages() {
+		claude.configured = false;
+		openAi.configured = false;
+		router().requireReachable("");
+		router().requireReachable(null);
+	}
 }

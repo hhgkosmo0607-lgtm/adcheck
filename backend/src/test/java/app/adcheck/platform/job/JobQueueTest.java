@@ -1,6 +1,7 @@
 package app.adcheck.platform.job;
 
 import app.adcheck.shared.domain.JobKind;
+import app.adcheck.shared.domain.JobStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
@@ -36,6 +37,25 @@ class JobQueueTest {
 		queue.progress(id, "OTHER_MODULE_STAGE");
 		Job job = jdbc.sql("select * from jobs where id = :id").param("id", id).query(JobQueue::map).single();
 		assertThat(job.stage()).isEqualTo("OTHER_MODULE_STAGE");
+	}
+
+	/** 종료 중에 가져온 작업을 되돌리면 대기로 돌아가고, 돌리지 않은 시도는 세지 않는다. 다른 상태는 바꾸지 않는다 */
+	@Test
+	void releasePutsAClaimedJobBackWithoutCountingTheAttempt() {
+		UserId user = new UserId(UUID.randomUUID());
+		jdbc.sql("insert into users (id, email) values (:id, 'release@test')").param("id", user.value()).update();
+		UUID id = queue.enqueue(user, null, JobKind.GENERATE, null);
+		jdbc.sql("update jobs set status = 'RUNNING', attempts = 1, locked_at = now() where id = :id").param("id", id).update();
+		queue.release(id);
+		Job job = jdbc.sql("select * from jobs where id = :id").param("id", id).query(JobQueue::map).single();
+		assertThat(job.status()).isEqualTo(JobStatus.QUEUED);
+		assertThat(job.attempts()).isZero();
+		assertThat(jdbc.sql("select locked_at is null and run_after <= now() from jobs where id = :id").param("id", id)
+				.query(Boolean.class).single()).isTrue();
+
+		jdbc.sql("update jobs set status = 'DONE' where id = :id").param("id", id).update();
+		queue.release(id);
+		assertThat(jdbc.sql("select status from jobs where id = :id").param("id", id).query(String.class).single()).isEqualTo("DONE");
 	}
 
 	@Test

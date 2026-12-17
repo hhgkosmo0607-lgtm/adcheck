@@ -8,6 +8,15 @@ spring:
   threads:
     virtual:
       enabled: true
+  # 종료할 때 (배포·재시작): 웹 요청은 새로 받지 않고 하던 요청을 마친다 (server.shutdown). 단계마다 최대 30초.
+  # 대기열 작업(@Scheduled 안에서 도는 JobWorker)도 30초까지 기다린다. 그보다 긴 AI 작업은 끊기고, 멈춘 작업 회수가 나중에 다시 돌린다 (docs/deploy.md)
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
   datasource:
     url: ${DATABASE_URL:}
     username: ${DATABASE_USER:}
@@ -21,6 +30,7 @@ spring:
     locations: classpath:db/migration
 
 server:
+  shutdown: graceful
   error:
     include-message: never
 
@@ -29,6 +39,8 @@ springdoc:
     path: /v3/api-docs
 
 adcheck:
+  # production이면 시작할 때 운영 설정을 검사하고, 빠졌거나 개발용이면 멈춘다 (ProductionSettings). 비우면 개발
+  env: ${ADCHECK_ENV:}
   web-origin: ${WEB_ORIGIN:http://localhost:3000}
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
   auth:

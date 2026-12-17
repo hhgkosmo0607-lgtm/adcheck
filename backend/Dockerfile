@@ -1,6 +1,8 @@
 # 백엔드 배포 이미지: Spring Boot + 카드 렌더링용 크로미움(Playwright)
 # 빌드: docker build -t adcheck-backend backend
-# 실행: docker run -p 8080:8080 --env-file backend.env adcheck-backend  (환경 변수는 README "실제 서비스로 띄울 때")
+# 실행: docker run -p 8080:8080 --env-file backend.env adcheck-backend  (환경 변수·순서: docs/deploy.md)
+# 운영은 ADCHECK_ENV=production 으로 띄운다: 꼭 필요한 설정이 빠졌으면 이름을 알려 주고 시작하지 않는다.
+# 상태 확인: GET /api/public/health (DB에 닿으면 200, 아니면 503). 멈출 때 SIGTERM을 받으면 하던 요청을 마치고 끈다(최대 30초씩)
 
 FROM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /src

@@ -11,6 +11,7 @@
 | [`crypto/`](crypto) | 인스타 토큰 암호화 (AES-256-GCM, 키 버전) |
 | [`storage/`](storage) | 비공개 파일 저장소(로컬·Supabase), 서명 주소, 공개 파일 주소 |
 | [`job/`](job) | PostgreSQL 작업 대기열, 작업 처리기 실행·재시도·복구 |
+| [`health/`](health) | 상태 확인 `GET /api/public/health` (로그인 없이, DB에 닿으면 200·아니면 503) |
 
 [image/](image)의 ImageShrink는 광고와 catalog가 함께 쓰는 사진 줄이기다.
 

@@ -1,6 +1,6 @@
 # catalog/adapter/in/job — 사진 분석 시작
 
-`PhotoAnalysisWorker.java`는 2초마다 DB의 분석 전 사진을 `PhotoAnalysis`에 넘긴다. 분석 완료를 기다리지 않는다. 광고의 `platform/job` 큐와 실행기를 공유하지 않는다.
+`PhotoAnalysisWorker.java`는 2초마다 DB의 분석 전 사진을 `PhotoAnalysis`에 넘긴다. 분석 완료를 기다리지 않는다. 종료 신호를 받으면 새 사진을 더 꺼내지 않는다. `PhotoAnalysis.poll`은 실행기에 넘기기 직전에도 한 번 더 본다 (`PhotoAnalysisWorkerTest`, `PhotoAnalysisTest`). 광고의 `platform/job` 큐와 실행기를 공유하지 않는다.
 
 - `adcheck.photo-analysis.enabled`: 자동 분석 여부. 생략하면 `adcheck.worker.enabled`를 따르며 기본은 true.
 - `adcheck.photo-analysis.poll-interval`: 조회 간격, 기본 2s.

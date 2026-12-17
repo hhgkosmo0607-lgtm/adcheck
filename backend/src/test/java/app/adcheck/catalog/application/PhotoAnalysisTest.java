@@ -138,6 +138,27 @@ class PhotoAnalysisTest {
         }
     }
 
+    /** 대기 사진을 DB에서 읽는 사이에 종료가 시작되면, 읽은 사진도 실행기에 넘기지 않는다 (사진은 대기로 남는다) */
+    @Test void shutdownWhileReadingPendingPhotosSubmitsNothing() {
+        var photo = pending();
+        var analysis = new PhotoAnalysis(new PhotoAnalysisStore() {
+            public List<Pending> pending(int limit) {
+                var found = store.pending(limit);
+                stopper[0].stopPolling();
+                return found;
+            }
+            public Optional<Asset> pendingPhoto(UserId owner, UUID id) { return store.pendingPhoto(owner, id); }
+            public void complete(UserId owner, Asset analyzed) { store.complete(owner, analyzed); }
+        }, brands, files, kinds, 1);
+        stopper[0] = analysis;
+        analysis.poll();
+        analysis.close();
+        verify(kinds, never()).analyzeWithFallback(any(), any(), any(), any(), any());
+        assertThat(store.photos.get(photo.id()).needsAnalysis()).isTrue();
+    }
+
+    final PhotoAnalysis[] stopper = new PhotoAnalysis[1];
+
     @Test void invalidConcurrencyIsRejected() {
         for (int count : new int[]{0, 3}) assertThatThrownBy(() -> runner(count)).isInstanceOf(IllegalArgumentException.class);
     }

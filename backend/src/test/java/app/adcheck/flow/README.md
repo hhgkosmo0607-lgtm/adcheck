@@ -39,3 +39,7 @@
 `StoreFlowTest.java`: 내 저장소 흐름(docs/store-flow.md)의 API 전체. 가짜 AI(`DemoDocumentAi`·`DemoPageAi`)와 가짜 `PagePainter`로 ① 문서 202 → 작업 → 확정 대기 사실(출처·위치·인용) → 확정 대기는 글에 못 씀(400·사실 수·글의 사실 목록) → 확정·409와 clashes → adopt → 이전 값이 든 받은 글·만든 글의 RETIRED_VALUE와 suggest → restore → 삭제로 버리기 ② 문서 삭제 시 확정한 사실까지 삭제·원본 파일 삭제, 받지 않는 형식 400·30MB 초과 413·깨진 PDF는 FAILED ③ 필수 고지 저장, 고른 사실만 든 블로그와 NOTICE 블록, 지우면 MISSING_NOTICE, 상세페이지 구매 안내의 고지와 그림 ④ 받은 글 검수(숫자·최상급·작업 메모·광고 표시, 2만 자·빈 글 400) ⑤ 판매 페이지 후보의 출처 저장 ⑥ 새 API 전부 다른 사용자 404.
 
 `PhotoUploadLimitTest.photoOver15MbIsRejectedEvenThoughDocumentsMayBeLarger`: multipart 한도를 문서에 맞춰 30MB로 올린 뒤에도 사진은 15MB에서 413인지 확인한다.
+
+`SupabaseDirectAccessTest.java`: Supabase처럼 auth 스키마·anon·authenticated 역할과 "새 표는 두 역할에 허용" 기본 권한을 흉내 낸 별도 PostgreSQL에, 슈퍼유저가 아닌 마이그레이션 역할로 V1부터 끝까지 적용한다. V35 뒤에 다른 역할이 가진 표를 public에 만들어 두고, V36이 그 표를 건드리지 않고 성공하는지, 우리 표가 V36 목록에서 빠지지 않았는지(V36까지만 적용했을 때 열린 표·RLS가 꺼진 표가 없는지), 로그인한 사용자(authenticated)로 주요 표의 select·insert·update·delete와 나중에 만든 표·시퀀스가 모두 거절되는지 본다. V36 뒤 마이그레이션이 두 역할에 정책·권한을 다시 열면 실패한다.
+
+`RestoreRunbookTest.java`: docs/deploy.md 6장 "되살리기"의 SQL을 문서에서 그대로 꺼내 V1부터 끝까지 적용한 DB에서 돌린다. 게시·광고 만들기를 멈추고 자동 게시를 끈 뒤, 이미 올라간 게시만 닫고, 나머지는 원래 실행 시각으로 되돌리고, 자동 게시를 원래대로 켜는지 본다.

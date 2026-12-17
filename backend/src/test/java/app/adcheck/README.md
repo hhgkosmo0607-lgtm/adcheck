@@ -7,6 +7,8 @@
 | 파일 | 역할 |
 | --- | --- |
 | `flow/DbCommentsTest.java` | 내장 PostgreSQL에 Flyway를 적용한 뒤 모든 업무 표·칸의 설명 누락·빈 설명을 검사 |
+| `flow/SupabaseDirectAccessTest.java` | Supabase를 흉내 낸 별도 DB에서 로그인한 사용자가 표를 직접 읽고 쓰지 못하는지 (V36) |
+| `flow/RestoreRunbookTest.java` | 배포 안내서의 DB 되살리기 SQL을 문서에서 꺼내 실제로 돌려 본다 |
 | `support/` | 공통 도구: `Samples`(예시 브랜드·카피), `ScriptedLlmClient`(정해 둔 답을 주는 가짜 AI), `DemoLlmClient`, `EmbeddedDatabase`·`TestDatabaseConfig`(내장 DB 연결), `ApiTest`·`IntegrationTest`(API 통합), `TestTokens`(시험용 로그인 토큰) |
 | `dev/` | 로컬 개발 서버(`./gradlew bootTestRun`): 내장 DB·가짜 로그인·가짜 AI, OpenAPI 내보내기 |
 | `flow/RequestToPreviewFlowTest.java` | 한 줄 요청 → 되묻기 → 미리보기 → 문장 고치기·카드 사진 바꾸기·버전까지 전체 흐름, 광고 옵션, 예전 광고의 태그 8개 편집·내려받기 제한·직접 입력 초과 거절 |

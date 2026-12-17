@@ -6,6 +6,7 @@ Flyway가 서버 시작 때 순서대로 적용한다. 이미 적용된 파일�
 
 | 파일 | 역할 |
 | --- | --- |
+| `V36__close_direct_access.sql` | Supabase Data API로 직접 붙는 길 닫기. 우리 표(V1~V35가 만든 28개, 파일에 이름을 적음)만 다룬다: anon·authenticated 정책 지우기(V2·V4·V5·V15·V17·V30·V32·V34가 만든 것), RLS 켜기, 두 역할이 있으면 그 표와 그 표가 가진 시퀀스의 권한 거두기, 실행 역할이 이 스키마에 앞으로 만들 표·시퀀스의 기본 권한 거두기. 같은 스키마의 남의 표와 함수 권한은 건드리지 않는다. 역할이 없는 DB(내장 PostgreSQL)에서도 돈다. `flyway_schema_history`는 docs/deploy.md의 SQL로 한다. 표를 더하는 마이그레이션은 RLS를 스스로 켜고, 두 역할에 정책·권한을 만들지 않는다 (`flow/SupabaseDirectAccessTest`) |
 | `V32__store_flow.sql` | 자료 문서 표(`product_documents`: 이름·저장 경로·상태·단계·못 읽은 쪽 수, RLS·설명), 사실의 상태·출처 칸(`brand_facts.status`·`source_kind`·`source_name`·`source_locator`·`quote`·`document_id`·`replaced_by`), 브랜드의 필수 고지(`brands.required_notices`), `jobs`·`pages.options` 설명 고침 |
 | `V30__pages.sql` | 블로그 글·상세페이지(`pages`: 종류·언어·상태·단계·제목·옵션·초안·검수 결과·뺀 글·이미지 경로), RLS 정책, 표·칸 설명. 제품·브랜드·회원을 지우면 함께 지워진다. `jobs.kind`·`payload`·`progress` 설명에 PAGE 작업을 더함 |
 | `V29__ai_connect.sql` | oauth_states.code_verifier와 주석, AI 연결 CONNECTED·NEEDS_ATTENTION 상태 설명 |

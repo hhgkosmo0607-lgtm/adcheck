@@ -9,7 +9,7 @@
 | `FileStorage.java` | 저장소 인터페이스 (경로는 `{userId}/...`). `deleteAll(prefix)`는 계정 삭제 때 그 사용자 폴더를 통째로 지운다 (저장소 전체는 못 지움) |
 | `LocalFileStorage.java` | 로컬 개발용 (디스크) |
 | `SupabaseFileStorage.java` | Supabase Storage 비공개 버킷 |
-| `StorageConfig.java` | `adcheck.storage.type`(local / supabase)으로 고르기 |
+| `StorageConfig.java` | `adcheck.storage.type`(local / supabase)으로 고르기. 빈 값은 local, 그 밖의 값(앞뒤 공백 포함)은 조용히 로컬로 떨어지지 않고 시작을 멈춘다 (`StorageConfigTest`). 빈 `STORAGE_BUCKET`은 기본 버킷 `adcheck` |
 | `SignedUrls.java` | 서명 주소 만들기·검증. 브라우저용(`browser-base-url`)과 인스타용(`public-base-url`) 주소 |
 | `ImageBaseUrl.java` | 요청 호스트를 비교해서 화면용 주소 선택. 요청 읽기도 이 클래스 안에서만 한다 |
 | `PublicFileController.java` | `GET /api/public/files/**` 서명이 맞을 때만 파일을 준다 |

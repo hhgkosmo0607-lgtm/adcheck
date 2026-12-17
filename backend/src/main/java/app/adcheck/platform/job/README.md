@@ -7,7 +7,7 @@
 | 파일 | 역할 |
 | --- | --- |
 | `JobQueue.java` | 등록·가져가기(`FOR UPDATE SKIP LOCKED`로 같은 작업 두 번 처리 방지)·완료·실패·미루기, 진행 단계 기록 |
-| `JobWorker.java` | 주기적으로 작업을 꺼내 작업 사용자로 AiCaller 범위를 열고 종류별 처리기에 넘김, 서버가 죽어 멈춘 작업 복구, 일시 오류 재시도 |
+| `JobWorker.java` | 주기적으로 작업을 꺼내 작업 사용자로 AiCaller 범위를 열고 종류별 처리기에 넘김, 서버가 죽어 멈춘 작업 복구, 일시 오류 재시도. 종료 신호(컨텍스트 닫기 시작)를 받으면 하던 작업만 마치고 새 작업·회수를 하지 않는다. 가져오는 사이에 종료가 시작되면 그 작업은 돌리지 않고 `JobQueue.release`로 되돌린다 |
 | `JobHandler.java` | 작업 종류별 처리기 인터페이스 (`ad/adapter/in/job/GenerateJob`, `publishing/adapter/in/job/PublishJob`, `page/adapter/in/job/PageJob`) |
 | `Job.java` | 작업 한 건. 상태는 `shared.domain.JobStatus`, 진행 단계는 처리기가 알린 문자열 |
 | `DeferJob.java` | 지금은 안 되지만 나중엔 되는 작업 (인스타 게시 한도 → 1시간 뒤) |
@@ -28,6 +28,7 @@
 ## 테스트
 
 - `JobQueueTest`: 동시 가져가기·모르는 진행 단계 문자열 보존
+- `JobWorkerShutdownTest`: 종료가 시작되면 새 작업을 가져가지 않고, 하던 작업은 마치고, 가져오는 중에 종료되면 되돌린다
 - `JobWorkerTest`: AI 오류 종류별 재시도·횟수 제한·실패 문구·다른 모듈의 실패 계약·작업별 사용자 문맥 분리
 - `InstagramFlowTest` (멈춘 게시·제작 작업 복구)
 

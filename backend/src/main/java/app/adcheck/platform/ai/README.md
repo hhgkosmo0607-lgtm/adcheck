@@ -7,7 +7,7 @@
 | 설정 | 값·뜻 |
 | --- | --- |
 | `UserAiKeys.java` | 사용자 OpenRouter 키 조회·문제 표시·사용 시각 기록 포트. 계정 모듈을 참조하지 않음 |
-| `GEMINI_API_KEY` | 운영 Gemini API 키. 로컬은 `backend/.env`, 배포는 `deploy/backend.env`에 둔다 |
+| `GEMINI_API_KEY` | 운영 Gemini API 키. 로컬은 `backend/.env`, 운영은 환경 변수로 넣는다 (docs/deploy.md) |
 | `LLM_PROVIDER` | `gemini`로 지정 |
 | 기본 모델 | `gemini-3.6-flash` (`GeminiProperties.model`) |
 | 예비 모델 | `gemini-3.5-flash-lite` (`GeminiProperties.fallbackModel`). 답이 짧은 단계(`Stage.light`: 요청 해석·사진 종류·상세 후보·후기 찾기)는 이 모델을 먼저, 기본 모델을 예비로 (`LLM_MODEL`로 모든 단계 모델을 정하면 이 나눔은 없음) |

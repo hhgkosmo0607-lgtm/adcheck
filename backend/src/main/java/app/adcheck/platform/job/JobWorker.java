@@ -9,6 +9,8 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -36,6 +38,8 @@ public class JobWorker {
 	private final boolean enabled;
 	private final OutputCredits credits;
 	private final TransactionOperations tx;
+	/** 종료 신호를 받았는지. 받은 뒤로는 하던 작업만 마치고 새 작업을 가져가지 않는다 */
+	private volatile boolean stopping;
 
 	/** recover 한 번에 다시 돌려줄 작업 수 */
 	static final int REFUND_BATCH = 100;
@@ -58,9 +62,18 @@ public class JobWorker {
 	@Scheduled(fixedDelayString = "${adcheck.worker.poll-interval:2s}", initialDelayString = "5s")
 	public void poll() {
 		if (!enabled) return;
-		while (runOnce()) {
-			// 쌓인 작업을 연달아 처리
+		while (!stopping && runOnce()) {
+			// 쌓인 작업을 연달아 처리 (종료가 시작되면 지금 작업까지만)
 		}
+	}
+
+	/**
+	 * 서버가 꺼지기 시작하면(종료 신호 → 컨텍스트 닫기 시작) 새 작업을 가져가지 않는다.
+	 * 스케줄러는 그 뒤에 하던 작업을 30초까지 기다린다 (application.yml). 대기열에 남은 작업은 다음 서버가 가져간다.
+	 */
+	@EventListener(ContextClosedEvent.class)
+	public void stopTakingNewJobs() {
+		stopping = true;
 	}
 
 	/** 이만큼 생존 신호(locked_at)가 없으면 처리하던 서버가 죽은 것으로 본다. 단계마다 신호를 갱신한다. */
@@ -68,6 +81,7 @@ public class JobWorker {
 
 	@Scheduled(fixedDelayString = "5m", initialDelayString = "1m")
 	public void recover() {
+		if (stopping) return;
 		for (Job job : queue.takeStale(STALE_AFTER)) {
 			JobHandler handler = handlers.get(job.kind());
 			// 시도 횟수를 넘긴 작업은 되돌리지 않는다. 서버를 죽이는 입력이 끝없이 다시 돌지 않게 한다
@@ -100,6 +114,12 @@ public class JobWorker {
 		var claimed = queue.claim();
 		if (claimed.isEmpty()) return false;
 		Job job = claimed.get();
+		if (stopping) {
+			// 가져오는 사이에 종료가 시작됐다. 돌리지 않고 대기열로 되돌린다 (다음 서버가 가져간다)
+			queue.release(job.id());
+			log.info("종료 중이라 작업을 되돌림 id={} kind={}", job.id(), job.kind());
+			return false;
+		}
 		JobHandler handler = handlers.get(job.kind());
 		try {
 			if (handler == null) throw new PermanentJobFailure("처리기가 없는 작업 종류: " + job.kind(), null);

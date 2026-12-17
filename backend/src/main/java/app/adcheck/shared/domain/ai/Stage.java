@@ -41,4 +41,19 @@ public enum Stage {
 	public boolean extraction() {
 		return this == FACTS || this == MATERIALS;
 	}
+
+	/** 사진을 보내는 단계 (사진 고르기·사진 종류·사진이 있을 때의 사실 뽑기). 사진을 받는 제공자가 있어야 한다 */
+	public boolean seesPhotos() {
+		return this == PHOTO || this == PHOTO_KIND || this == FACTS;
+	}
+
+	/** 실제로 AI를 부르는 단계인지. MATERIALS는 비용 기록에만 쓰는 이름이고 호출은 FACTS 경로로 간다 */
+	public boolean called() {
+		return this != MATERIALS;
+	}
+
+	/** AI가 실패하면 AI 없이 기본 틀로 넘어가는 단계 (카드 디자인 → card.css). 부를 곳이 없어도 서비스는 돈다 */
+	public boolean fallsBackWithoutAi() {
+		return this == DESIGN;
+	}
 }

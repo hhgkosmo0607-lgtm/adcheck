@@ -24,10 +24,10 @@ npm run dev        # http://localhost:3000
 | 명령 | 하는 일 |
 | --- | --- |
 | `npm run dev` | 개발 서버 (localhost:3000) |
-| `npm run build` · `npm run start` | 배포용 빌드 · 실행 |
+| `npm run build` | 배포용 빌드 (`.next/standalone`). Supabase 값·API 주소가 비었거나 localhost면 실패한다. 확인만 할 때는 `ADCHECK_BUILD_CHECK_ONLY=1 npm run build`. 배포: [docs/deploy.md](../docs/deploy.md) |
 | `npm run lint` | ESLint·계층 의존 방향 검사 |
 | `npm test` | Vitest: domain 규칙·application 조회 훅·infrastructure 응답 계약·ui 화면 상태 검사 |
-| `npx next typegen` | TypeScript 검사에 필요한 경로 타입 생성 |
+| `ADCHECK_BUILD_CHECK_ONLY=1 npx next typegen` | TypeScript 검사에 필요한 경로 타입 생성 (typegen도 설정을 운영 빌드로 읽어 운영 값 검사에 걸리므로 확인용 변수를 준다) |
 | `npm run gen:api` | 자바 규격 → `src/api/openapi.json` → `src/api/schema.d.ts` (백엔드 규격이 바뀌면 실행) |
 
 ## 환경 변수

@@ -136,7 +136,8 @@ class ArchitectureTest {
 			.that().areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
 			.should().resideInAPackage("app.adcheck..adapter.in.web..")
 			.orShould().haveFullyQualifiedName("app.adcheck.platform.storage.PublicFileController")
-			.as("A7 업무 컨트롤러는 adapter.in.web에, platform의 PublicFileController는 예외");
+			.orShould().haveFullyQualifiedName("app.adcheck.platform.health.HealthController")
+			.as("A7 업무 컨트롤러는 adapter.in.web에, platform의 PublicFileController·HealthController는 예외");
 
 	@ArchTest
 	static final ArchRule a7_configurationsLiveInConfigOrPlatform = classes()

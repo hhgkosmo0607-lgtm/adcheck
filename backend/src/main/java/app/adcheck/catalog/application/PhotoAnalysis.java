@@ -26,6 +26,7 @@ public class PhotoAnalysis implements AutoCloseable {
     private final int concurrency;
     private final ExecutorService executor;
     private final Map<UUID, CompletableFuture<Void>> running = new HashMap<>();
+    private volatile boolean stopping;
 
     public PhotoAnalysis(PhotoAnalysisStore store, BrandStore brands, PhotoFiles files, PhotoKindFinder kinds, int concurrency) {
         if (concurrency < 1 || concurrency > 2) throw new IllegalArgumentException("사진 분석 동시 개수는 1~2여야 합니다");
@@ -39,8 +40,16 @@ public class PhotoAnalysis implements AutoCloseable {
 
     /** DB가 작업 줄이다. 재시작하면 남아 있는 분석 전 사진을 다시 찾는다. 분석을 기다리지 않는다. */
     public synchronized void poll() {
-        if (running.size() >= concurrency) return;
-        for (var photo : store.pending(concurrency)) analyze(photo.user(), photo.photoId());
+        if (stopping || running.size() >= concurrency) return;
+        for (var photo : store.pending(concurrency)) {
+            if (stopping) return; // DB를 읽는 사이에 종료가 시작됐다. 사진은 대기로 남는다
+            analyze(photo.user(), photo.photoId());
+        }
+    }
+
+    /** 종료가 시작되면 대기 사진을 더 꺼내지 않는다 (요청이 기다리는 분석은 그대로 받는다) */
+    public void stopPolling() {
+        stopping = true;
     }
 
     public void finishPending(UserId user, UUID productId) {

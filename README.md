@@ -82,6 +82,7 @@ npm run start:safe
 - [docs/ai-routing.md](docs/ai-routing.md): 코드와 AI 나누기, 제공자 배정, 실측 원가
 - [docs/store-flow.md](docs/store-flow.md): 내 저장소(자료 → 사실 → 결과물) 흐름과 API
 - [docs/page-module.md](docs/page-module.md): 블로그 글·상세페이지 모듈 설계
+- [docs/deploy.md](docs/deploy.md): 배포 순서, 환경 변수, 되돌리기·백업, 여러 대로 늘리기 전에 고칠 것
 
 ## 남은 일
 

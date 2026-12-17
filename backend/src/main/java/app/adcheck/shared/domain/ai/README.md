@@ -25,7 +25,7 @@
 `Stage.SPECS`: 판매 페이지 상세 정보 후보 찾기. 모델 설정은 V22, 비용 보고는 FACTS·REVIEWS와 함께 제품 준비 비용.
 `Stage.PHOTO_KIND`는 사진을 올릴 때 한 장의 종류를 붙이는 단계다. 광고 요청과 묶이지 않고(product_id만) 비용 보고에서는 제품 준비 비용으로 센다.
 
-`Stage.MATERIALS`는 광고 생성 중 자동 참고 재료를 추출한 사용량 기록 단계다. AI 호출은 FACTS 모델을 사용하며 MATERIALS 모델 설정 행은 필요하지 않다. 호출 사용량의 단계만 MATERIALS로 바꾸고 토큰·비용·시간은 보존한다.
+`Stage.MATERIALS`는 광고 생성 중 자동 참고 재료를 추출한 사용량 기록 단계다. AI 호출은 FACTS 모델을 사용하며 MATERIALS 모델 설정 행은 필요하지 않다. 호출 사용량의 단계만 MATERIALS로 바꾸고 토큰·비용·시간은 보존한다. `Stage.called()`가 false라 운영 시작 검사(`LlmRouter.unreachableStages`)는 이 단계를 보지 않는다.
 
 `Stage.light()`는 답이 짧고 정해진 모양이라 가벼운 모델로 충분한 단계(BRIEF·PHOTO_KIND·SPECS·REVIEWS)다. Gemini에서는 이 단계만 예비 모델을 먼저 부른다.
 

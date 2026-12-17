@@ -38,13 +38,19 @@ public record AdcheckProperties(
 			@DefaultValue("120s") Duration timeout) {
 	}
 
-	/** type: local | supabase */
+	/** type: local | supabase. 빈 값(.env에 이름만 있는 줄)은 기본값(local, ./data/storage, 버킷 adcheck)을 쓴다. 공백이 섞인 값은 고치지 않는다 (StorageConfig가 멈춘다) */
 	public record Storage(
 			@DefaultValue("local") String type,
 			@DefaultValue("./data/storage") Path localDir,
 			String supabaseUrl,
 			String serviceRoleKey,
 			@DefaultValue("adcheck") String bucket) {
+
+		public Storage {
+			type = type == null || type.isEmpty() ? "local" : type;
+			localDir = localDir == null ? Path.of("./data/storage") : localDir;
+			bucket = bucket == null || bucket.isBlank() ? "adcheck" : bucket;
+		}
 	}
 
 	/** @param appReturnUrl 앱에서 연결을 시작했을 때 끝나고 돌아갈 앱 주소 (요청에서 받지 않고 여기서만 정한다) */

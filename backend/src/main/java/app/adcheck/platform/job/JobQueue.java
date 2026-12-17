@@ -96,6 +96,14 @@ public class JobQueue {
 				""").param("error", error).param("secs", delay.toSeconds()).param("id", jobId).update();
 	}
 
+	/** 종료가 시작돼 돌리지 않은 작업을 대기로 되돌린다. 돌리지 않은 시도는 세지 않는다. 가져간 상태(RUNNING)일 때만 바꾼다 */
+	public void release(UUID jobId) {
+		jdbc.sql("""
+				update jobs set status = 'QUEUED', locked_at = null, updated_at = now(), attempts = greatest(attempts - 1, 0)
+				where id = :id and status = 'RUNNING'
+				""").param("id", jobId).update();
+	}
+
 	/** 시간이 지나야 되는 작업: 시도 횟수를 되돌리고 delay 뒤 다시 대기열로. 미룬 횟수는 payload.deferrals에 센다. */
 	public void defer(UUID jobId, String reason, Duration delay) {
 		jdbc.sql("""

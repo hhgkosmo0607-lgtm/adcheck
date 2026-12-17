@@ -287,7 +287,8 @@ const COMMANDS = {
       if ((await start("백엔드 테스트", GRADLEW, ["test", "--console=plain"], BACKEND)) !== 0) return 1;
       if ((await installIfNeeded()) !== 0) return 1;
       if ((await start("화면 린트", NPM, ["run", "lint"], FRONTEND)) !== 0) return 1;
-      return start("화면 빌드", NPM, ["run", "build"], FRONTEND);
+      // 확인만 하는 빌드라 운영 값(Supabase·API 주소) 검사를 넘긴다 (web/build-env.ts). 배포 빌드는 docs/deploy.md
+      return start("화면 빌드", NPM, ["run", "build"], FRONTEND, { ADCHECK_BUILD_CHECK_ONLY: "1" });
     },
   },
   "gen-api": {

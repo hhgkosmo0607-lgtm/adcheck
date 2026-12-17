@@ -14,6 +14,7 @@ import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -26,6 +27,7 @@ import app.adcheck.platform.config.GpuProperties;
 import app.adcheck.platform.config.LlmProperties;
 import app.adcheck.platform.config.LlmRoutingProperties;
 import app.adcheck.platform.config.OpenAiProperties;
+import app.adcheck.platform.config.ProductionSettings;
 import app.adcheck.shared.domain.ai.LlmUsage;
 import app.adcheck.shared.domain.ai.Stage;
 
@@ -63,10 +65,52 @@ public class LlmRouter implements LlmClient {
 
 	@Autowired
 	public LlmRouter(RestClient.Builder builder, ModelConfig models, ChatLlmClient chat, AnthropicProperties anthropic,
-			OpenAiProperties openAi, GpuProperties gpu, LlmProperties llm, LlmRoutingProperties routing, ProviderSpend spend) {
+			OpenAiProperties openAi, GpuProperties gpu, LlmProperties llm, LlmRoutingProperties routing, ProviderSpend spend,
+			@Value("${adcheck.env:}") String mode) {
 		this(chat::viaUserKey, new LlmRoutes(models, llm, routing), providers(builder, anthropic, openAi, gpu, new ModelPrices(routing.prices())),
 				new ProviderBudget(routing, spend, Clock.systemUTC()), Clock.systemUTC());
 		describe();
+		// 경로표(DB)를 읽은 뒤라 서버가 요청을 받기 전에 멈출 수 있다 (웹 서버는 빈을 다 만든 뒤에 뜬다)
+		requireReachable(mode);
+	}
+
+	/**
+	 * 운영(ADCHECK_ENV=production)이면 꼭 필요한 단계마다 부를 수 있는 제공자가 있어야 시작한다.
+	 * 개발에서는 시작 로그(describe)의 "설정 안 됨" 경고만 남긴다.
+	 */
+	void requireReachable(String mode) {
+		if (!ProductionSettings.isProduction(mode)) return;
+		var missing = unreachableStages();
+		if (missing.isEmpty()) return;
+		throw new IllegalStateException("운영 설정: 부를 수 있는 AI 제공자가 없는 단계가 있어 서버를 시작하지 않습니다 "
+				+ "(경로표 model_config 등급 GVC, 단계별 덮어쓰기 ADCHECK_LLM_ROUTE_<단계>, docs/deploy.md):\n - " + String.join("\n - ", missing));
+	}
+
+	/**
+	 * 부를 곳이 없는 단계: "단계: 이유(빠진 환경 변수 이름)". 1순위와 예비 중 설정된 제공자가 있어야 하고,
+	 * 글만 있는 사실 뽑기는 자체 GPU도 받는다. 사진을 보는 단계는 사진을 받는 제공자가 있어야 한다.
+	 * 실패해도 기본 틀로 넘어가는 단계(카드 디자인)는 막지 않고 경고만 남긴다.
+	 */
+	List<String> unreachableStages() {
+		var out = new ArrayList<String>();
+		for (Stage stage : Stage.values()) {
+			if (!stage.called()) continue;
+			var route = routes.of(stage);
+			var targets = new ArrayList<Target>(List.of(route.primary()));
+			if (route.fallback() != null) targets.add(route.fallback());
+			var ready = targets.stream().map(t -> providers.get(t.provider())).filter(RoutedProvider::configured).toList();
+			boolean gpuTakesText = stage.extraction() && !route.overridden() && providers.get(Provider.GPU).configured();
+			String why = ready.isEmpty() && !gpuTakesText
+					? "설정된 제공자가 없습니다 (" + String.join(", ", targets.stream().map(t -> t.provider().label() + " "
+							+ providers.get(t.provider()).missing()).toList()) + ")"
+					: stage.seesPhotos() && ready.stream().noneMatch(RoutedProvider::images)
+							? "사진을 받는 제공자가 없습니다 (" + String.join(", ", targets.stream().map(t -> t.provider().label()).toList()) + ")"
+							: null;
+			if (why == null) continue;
+			if (stage.fallsBackWithoutAi()) log.warn("AI 경로 {}: {} → 이 단계는 기본 틀로 넘어갑니다", stage, why);
+			else out.add(stage + ": " + why);
+		}
+		return out;
 	}
 
 	LlmRouter(Function<LlmCall, UserAttempt> userPath, LlmRoutes routes, Map<Provider, RoutedProvider> providers,
