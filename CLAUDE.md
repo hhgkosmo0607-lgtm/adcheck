@@ -22,7 +22,11 @@
 ## 사용자와 일하는 방식
 
 - 한국어로, 쉬운 말로 짧게 답한다. 화면에 보이는 말도 쉬운 한국어로 쓴다 ("가게"가 아니라 "브랜드").
-- 작업 나누기 (2026-11-29부터): 총괄 세션이 할 일을 정하고, 코드 작업은 터미널에서 띄운 작업 세션(`CLAUDE_CONFIG_DIR=$HOME/.claude-account2 claude --model claude-opus-5-5`)이 한다. **작업 세션은 커밋·푸시하지 않는다.** 일이 끝나면 바뀐 것과 테스트 결과를 보고하고 총괄 세션에 검토를 요청한다. 총괄 세션이 검토한 뒤 커밋·푸시한다.
+- 작업 나누기 (2026-12-18부터): 총괄 세션이 할 일을 정하고 검토·커밋·푸시한다. 코드 작업은 가급적 아래 두 작업자에게 맡긴다. 작은 일은 총괄이 직접 한다.
+  - **Claude 작업 세션**: 터미널 탭에서 기본(global) 계정으로 띄운다. `claude --model claude-opus-5-5 "<지시문>"` (`CLAUDE_CONFIG_DIR`를 주지 않는다)
+  - **Codex 작업**: `codex exec -m gpt-6.3-astra -s workspace-write --color never -o <보고 파일> - < <지시문 파일>`
+  - 한 작업자가 고친 것은 다른 쪽이 검토한다: Claude가 고치면 Codex가 읽기 전용(`-s read-only`)으로, Codex가 고치면 총괄(Claude)이 본다. 같은 파일을 두 작업자에게 동시에 맡기지 않는다.
+  - **작업자는 커밋·푸시하지 않는다.** 일이 끝나면 바뀐 것과 테스트 결과를 보고 파일에 쓰고 총괄에 검토를 요청한다. 총괄이 diff와 테스트를 직접 확인한 뒤 커밋·푸시한다.
 - 커밋은 사용자가 말할 때만. 푸시는 사용자가 원격에 올리라고 한 뒤로 `origin main`에 해 왔다. 강제 푸시는 하지 않는다.
 - 커밋 메시지: `[기능]`·`[수정]`·`[변경]`·`[문서]` 중 하나로 시작하는 한국어 제목, 빈 줄, 짧은 설명. 끝에 `Co-Authored-By:` 줄을 붙인다.
 - 비밀 값(`.env`, 키)은 읽거나 출력하거나 복사하지 않는다. 사용자 이메일 같은 개인정보를 바깥 서비스나 커밋에 넣지 않는다.
@@ -54,7 +58,8 @@
 | 이름 | 쓰임 |
 |---|---|
 | `backend-fake` | 가짜 AI. 비용 없음 |
-| `backend-claude-cli-account2` | 실제 Claude(Opus 5.5)를 구독 명령줄로 부른다. 개발 확인용이며 고객 요청에 쓰지 않는다. `CLAUDE_CONFIG_DIR=$HOME/.claude-account2`의 계정을 쓰므로, 다른 계정에서는 그 경로를 그 계정 설정 폴더로 바꾼 줄을 더해 쓴다. `ADCHECK_CLI_DUMP_DIR=data/cli-dump`에 지시문을 남겨 원가를 잰다 |
+| `backend-claude-cli` | 실제 Claude(Opus 5.5)를 기본(global) 계정의 구독 명령줄로 부른다. 개발 확인용이며 고객 요청에 쓰지 않는다. `ADCHECK_CLI_DUMP_DIR=data/cli-dump`에 지시문을 남겨 원가를 잰다 |
+| `backend-claude-cli-account2` | 위와 같지만 `CLAUDE_CONFIG_DIR=$HOME/.claude-account2` 계정을 쓴다. 기본 계정 사용량이 바닥났을 때만 쓴다 |
 | `backend-mailbox` | 질문·답 파일로 사람이(또는 세션이) 직접 답하는 개발용 경로 |
 
 - 로그인은 이메일만 넣으면 된다. 확인용 데이터는 `seller@test.local` (브랜드 모닝데이, 제품 데일리 크로스백).

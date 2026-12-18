@@ -24,7 +24,7 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd backend && FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381 --adcheck.llm.cli-model=claude/opus'"
+        "cd backend && ADCHECK_CLI_DUMP_DIR=data/cli-dump FAL_KEY= OPENROUTER_API_KEY= GEMINI_API_KEY= ./gradlew bootTestRun --console=plain --args='--server.port=8091 --adcheck.storage.type=local --adcheck.public-base-url=http://localhost:8091 --adcheck.browser-base-url=http://localhost:8091 --adcheck.cors-extra-origins=http://localhost:3011 --adcheck.dev.database-dir=data/pg-gvc --adcheck.dev.database-port=54381 --adcheck.llm.cli-model=claude/opus'"
       ],
       "port": 8091
     },

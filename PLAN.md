@@ -27,7 +27,7 @@
 - 상세페이지 업종별 구성을 실제 Claude로 확인하기 (2026-11-30에 가짜 AI로만 확인). 의류·화장품 밖의 업종 (식품 등)
 - 영어·중국어 결과물
 
-실행: `.claude/launch.json`의 `backend-fake`(8091, 가짜 AI)·`web-fake`(3011). 실제 Claude는 `backend-claude-cli-account2` (구독 명령줄, 개발 확인용). 이메일만 넣으면 로그인된다 (확인용 데이터는 `seller@test.local`).
+실행: `.claude/launch.json`의 `backend-fake`(8091, 가짜 AI)·`web-fake`(3011). 실제 Claude는 `backend-claude-cli` (기본 계정의 구독 명령줄, 개발 확인용). 이메일만 넣으면 로그인된다 (확인용 데이터는 `seller@test.local`).
 
 ## 1. 무엇을 만드나
 
