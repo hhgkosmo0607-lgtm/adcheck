@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -21,6 +22,7 @@ import app.adcheck.ad.application.port.ContentStore;
 import app.adcheck.ad.application.port.RenderException;
 import app.adcheck.ad.application.write.CopyEngine;
 import app.adcheck.ad.domain.Brief;
+import app.adcheck.ad.domain.Content;
 import app.adcheck.ad.domain.JobStage;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.CreativeMaterials;
@@ -32,6 +34,7 @@ import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.application.port.Clock;
 import app.adcheck.shared.application.port.IdGenerator;
 import app.adcheck.shared.application.port.UnitOfWork;
+import app.adcheck.shared.domain.JobLease;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
 import app.adcheck.shared.domain.ai.LlmUsage;
@@ -77,10 +80,21 @@ public class GenerateAd {
 				.orElseThrow(() -> new InvalidRequest("요청이 없습니다"));
 		if (!request.brief().isComplete()) throw new InvalidRequest("브리프가 완성되지 않았습니다");
 		Brief brief = request.brief().toBrief();
+		// 이 작업이 결과물을 이미 저장했는데(자동 게시까지 걸었을 수 있다) 완료를 적기 전에 멈춰 다시 도는 경우: 새로 만들지 않는다
+		var lease = JobLease.current();
+		var already = lease.flatMap(l -> contents.madeBy(user, l.jobId()));
+		if (already.isPresent()) {
+			// 게시는 결과물마다 한 번만 걸린다 (이미 걸렸으면 PublishService가 거절하고 false)
+			boolean autoPublished = afterGenerate.afterGenerate(user, request.brandId(), already.get().id());
+			return new Generated(already.get().id(), already.get().version(), 0, 0, autoPublished);
+		}
 		// 사진 종류는 사진 고르기·카드 구성에 쓰인다. 뒤에서 덜 끝난 사진은 여기서 마저 분석한다
-		catalog.finishPhotoAnalysis(user, brief.subject() == null ? Collections.singletonList(brief.productId()) : brief.subject().productIds());
+		List<UUID> photoProducts = brief.subject() == null ? Collections.singletonList(brief.productId()) : brief.subject().productIds();
+		catalog.finishPhotoAnalysis(user, photoProducts);
+		// 기다리는 사이 새로 올린 사진은 아직 분석 전이다: 이번 광고에는 쓰지 않는다 (종류를 모른 채 카드에 넣지 않는다)
 		AdContext ctx = CreativeMaterials.applyLookForNew(
-				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()).onlyFacts(brief.factCodes()), brief.look(), brief.subject(),
+				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()).onlyFacts(brief.factCodes())
+						.withoutAssets(catalog.unanalyzedPhotos(user, photoProducts)), brief.look(), brief.subject(),
 				Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.of("Asia/Seoul")).toLocalDate());
 		long start = clock.millis();
         ctx = ctx.withMaterials(catalog.advertisingMaterials(user, requestId, ctx));
@@ -128,6 +142,7 @@ public class GenerateAd {
 				contents.insert(user, contentId, request.id(), next, result.plan(), result.copy(), paths, usages, ms, photoPlan,
 						made.design(), result.notices());
 				for (ReviewRound r : result.reviews()) contents.insertReview(user, contentId, r);
+				lease.ifPresent(l -> contents.linkJob(user, contentId, l.jobId()));
 				return next;
 			});
 			// 간편 모드: 자동 게시를 켠 계정이고 안전하면 바로 올린다
@@ -159,6 +174,11 @@ public class GenerateAd {
 		public List<LlmUsage> usages() {
 			return usages;
 		}
+	}
+
+	/** 그 작업이 이미 저장한 결과물 (작업 회수 때 실패·환급 전에 본다) */
+	public Optional<Content> madeBy(UserId user, UUID jobId) {
+		return contents.madeBy(user, jobId);
 	}
 
 	public void failed(UserId user, UUID requestId) {

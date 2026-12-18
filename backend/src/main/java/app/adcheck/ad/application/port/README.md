@@ -51,4 +51,4 @@ CopyEngineTest·PhotoPlannerTest·CardMakerTest와 기존 API 흐름 테스트�
 
 `RequestDataEraser.java`: 소유권·진행 작업 확인과 요청 DB 삭제를 한 트랜잭션으로 묶고 지울 결과물 폴더를 반환한다. 브랜드 삭제에서도 이 포트를 사용한다.
 
-`CatalogReader.finishPhotoAnalysis`는 뒤에서 아직 분석 중인 제품 사진을 마저 분석한다. 광고 제작 작업만 부르고 화면 요청에서는 부르지 않는다 (기본은 아무것도 하지 않음).
+`CatalogReader.finishPhotoAnalysis`는 뒤에서 아직 분석 중인 제품 사진을 마저 분석한다. 광고 제작 작업만 부르고 화면 요청에서는 부르지 않는다 (기본은 아무것도 하지 않음). `unanalyzedPhotos`는 그 뒤에도 분석 전인 사진(기다리는 사이 새로 올린 사진)을 알려 주고, 광고 제작은 그 사진을 재료에서 뺀다. `ContentStore.linkJob`·`madeBy`는 결과물을 만든 작업을 적고 찾는다 (같은 작업이 다시 돌면 새로 만들지 않는다).

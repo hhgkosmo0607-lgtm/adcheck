@@ -231,32 +231,75 @@ Supabase는 DB의 `public` 표를 인터넷 API(Data API, `rest/v1`)로 열어 �
 - 사진·자료 파일은 DB가 아니라 Supabase 저장소에 있다. DB만 되살리면 파일과 어긋날 수 있다.
 - 암호화 키(`ADCHECK_ENC_KEY_V1`)는 DB 백업과 따로 안전하게 보관한다. 키가 없으면 백업의 연결 토큰을 읽을 수 없다.
 
-## 7. 서버를 여러 대로 늘리기 전에 고칠 것
+## 7. 서버를 여러 대로 늘릴 때
 
-지금은 **서버 한 대**를 기준으로 만들었다. 대기열에서 작업을 가져갈 때는 `FOR UPDATE SKIP LOCKED`라 두 서버가 같은 작업을 동시에 가져가지 않는다. 하지만 아래는 여러 대에서 문제가 된다. 늘리기 전에 고친다.
+처음에는 **서버 한 대**를 기준으로 만들었다. 2026-12-18에 아래 1)·2)와 크레딧 빈틈을 고쳤다(V37). Codex 검토로 찾은 빈틈도 같은 날 고쳤다. 이제 여러 대로 늘려도 작업·사진 분석·크레딧이 겹치지 않는다. 3)·4)는 남은 것이다.
 
-**1) 멈춘 작업 회수가 살아 있는 작업을 건드린다 (`JobWorker.recover`, `JobQueue.takeStale`)**
+**1) 멈춘 작업 회수 — 고침 (`JobQueue`, `JobWorker`, `JobLeases`, `jobs.claim_token`)**
 
-- 모든 서버가 5분마다 `recover()`를 돈다. `RUNNING`인데 생존 신호(`locked_at`)가 30분 넘게 없는 작업을, **어느 서버가 돌리고 있는지 보지 않고** 가져간다. 작업 표에는 "어느 서버가 가져갔는지"를 적는 칸이 없다.
-- 생존 신호는 작업을 가져갈 때(`claim`)와 처리기가 단계를 알릴 때(`progress`)만 갱신된다. 한 단계가 30분을 넘기면(예: AI가 느리거나 예비 모델까지 넘어갈 때) 살아 있는 작업도 멈춘 것으로 보인다.
-- 그러면 다시 시도할 수 있는 작업은 `QUEUED`로 돌아가 **다른 서버가 바로 가져가 같은 작업이 동시에 두 번 돈다** (AI 비용도 두 번). 다시 시도할 수 없거나 횟수를 다 쓴 작업은 **실패로 끝나고 크레딧을 돌려준다.**
-- 그 뒤 원래 서버가 일을 마치면 `done()`이 상태를 보지 않고(`where id = :id`만) `DONE`으로 덮어쓴다. 사용자는 결과물도 받고 크레딧도 돌려받는다. `fail()`·`retryLater()`도 마찬가지로 상태를 보지 않아, 늦게 끝난 쪽이 새로 돌던 쪽의 상태를 덮을 수 있다.
-- 한 대에서도 같은 일이 생길 수 있지만, 여러 대면 회수된 작업을 다른 서버가 곧바로 집어 가서 겹칠 일이 많아진다.
-- 고칠 것: 가져갈 때 가져간 표시(서버 ID나 시도 번호)를 적고, `done`·`fail`·`retryLater`·`progress`는 그 표시가 같고 `RUNNING`일 때만 바꾼다. 생존 신호는 단계와 따로, 도는 동안 1분쯤마다 갱신한다. 멈출 때(SIGTERM) 자기가 가진 작업을 바로 대기열로 돌려놓는다.
+- 작업을 가져갈 때마다 새 **표**(`jobs.claim_token`)를 받는다. 회수할 때도 새 표를 받는다. `done`·`fail`·`retryLater`·`defer`·`release`·`progress`·생존 신호는 **표가 같고 `RUNNING`일 때만** 바꾼다. 같은 서버가 자기 작업을 회수한 경우도 표가 달라 막힌다. `jobs.owner`(서버 번호)는 기록용이다.
+- 처리하는 동안 그 작업의 표를 범위(`JobLease.CURRENT`)에 잡아 둔다. 결과를 저장하는 곳은 **같은 트랜잭션에서 작업 줄을 잠그고 표를 다시 본다**: 글 저장(`PageRepository.save`, 한 문장), `UnitOfWork`(광고 결과·자동 게시 등록, 자료에서 뽑은 사실과 자료 상태 `ReadDocument`). 표가 바뀌었으면 `JobLeaseLost`를 던지고, 일꾼은 완료·실패·환급·뒤처리를 아무것도 하지 않는다. 그래서 회수당한 서버가 늦게 깨어나도 결과를 저장하거나 자동 게시를 하지 못한다.
+- 생존 신호(1분마다)는 **지금 돌리는 작업만** 갱신한다. 신호가 5분 끊기면 다른 서버가 회수한다.
+- 한 번의 poll은 작업 20개 또는 1분에서 돌아온다. 같은 스케줄러를 쓰는 회수 주기가 바쁜 대기열 뒤에서 굶지 않는다. 회수한 작업 하나에서 오류가 나도 나머지는 계속한다.
+- 실패 뒤처리(`onFailed`)는 `jobs.failure_handled_at` 표시와 한 트랜잭션이다. 뒤처리 전에 서버가 꺼지면 회수 주기가 마저 한다. 크레딧은 작업마다 한 번만 돌려준다.
+- 테스트: `JobQueueTest`(`reclaimedJobStillRunningRejectsTheOldClaim`, `heartbeatKeepsOnlyTheRunningJobAlive`), `JobWorkerTest`(`lostLeaseWritesNothing`, `pollReturnsAfterABatchEvenIfJobsKeepComing`, `oneBrokenReclaimDoesNotStopTheRest`), `flow/JobLeaseFlowTest`, `CreditFlowTest.crashBeforeFailureHandlerIsFinishedByRecover`.
+- 남은 아주 작은 틈: 마지막 결과 저장이 커밋된 뒤 `done`을 적기 전에 서버 전체가 5분 넘게 멈추면, 회수한 쪽이 다시 처리한다. 결과는 한 번 더 만들어지고 크레딧은 한 번만 다뤄진다. 저장할 때마다 표를 보므로 두 결과가 섞이지는 않는다.
+- 시도 횟수를 다 쓴 작업을 회수할 때는 실패·환급 전에 처리기에 결과를 이미 저장했는지 묻는다(`JobHandler.finishedResult`). 광고는 그 작업이 만든 결과물이 있으면 완료로 적고 돌려주지 않는다 (`JobWorkerTest.reclaimedJobThatAlreadySavedItsResultIsDoneWithoutRefund`, `InstagramFlowTest.reclaimedLastAttemptThatSavedItsAdEndsDone`). 이때 완료 알림은 보내지 않고, 저장과 자동 게시 등록 사이에 꺼졌으면 자동 게시도 걸리지 않는다 (사용자가 직접 올린다).
+- 자료 읽기(`ReadDocument`)도 사실·자료 상태 저장을 `UnitOfWork`로 묶어 표를 본다. 회수당한 서버는 같은 사실을 한 번 더 넣지 못한다 (`StoreFlowTest.reclaimedDocumentJobCannotSaveFacts`).
+- 상세페이지 이미지는 시도마다 새 폴더에 그린다(`StoredPageFiles.write`). 예전 이미지는 글 저장이 성공한 뒤에만 지우고, 회수당해 저장하지 못한 시도는 자기가 그린 것만 지운다(`PageImages.settle`). 늦게 깨어난 서버가 지금 글의 이미지를 지우거나 덮어쓰지 않는다 (`MakePageTest.lostLeaseDeletesOnlyItsOwnImages`).
+- 광고 결과물에는 만든 작업 번호를 적는다(`contents.job_id`). 결과물을 저장(·자동 게시)한 뒤 완료를 적기 전에 멈춰 같은 작업이 다시 돌면, 새로 만들지 않고(AI를 다시 부르지 않고) 그 결과물을 쓴다. 자동 게시는 결과물마다 한 번만 건다(`PublishService.autoPublish`): 예전 게시가 실패로 적혔어도(결과를 확인하지 못해 실패로 적혔지만 인스타에는 올라갔을 수 있다) 다시 걸지 않는다. 다시 올릴지는 사용자가 정한다 (`InstagramFlowTest.retriedGenerateJobDoesNotPostTwice`, `retriedGenerateJobDoesNotRepostAfterAnUnknownResult`, `AiUsageRecordingTest.retriedJobReusesItsContent`).
+- 업무 모듈의 `TryLater`(예: 사진 분석 기다림)는 5번까지만 미룬다. 넘으면 실패로 끝내 크레딧을 돌려준다(`JobWorker.MAX_TRY_LATER`). 처리기가 정하는 `DeferJob`(인스타 한도 등)은 처리기가 횟수를 정한다 (`JobWorkerTest.tooManyTryLatersFailTheJobAndRefund`).
 
-**2) 사진 분석이 같은 사진을 두 번 분석한다 (`PhotoAnalysis`, `PhotoAnalysisWorker`)**
+**2) 사진 분석 중복 — 고침 (`PhotoAnalysis`, `PhotoAnalysisRepository`, `assets.analysis_claim`)**
 
-- 서버마다 2초마다 `PENDING` 사진을 찾는데, 찾을 때 잠그지 않는다. 같은 사진을 여러 서버가 함께 분석해 AI를 여러 번 부르고, 늦게 끝난 결과가 남는다.
-- 고칠 것: 가져갈 때 `ANALYZING` 같은 상태로 바꾸며 `SKIP LOCKED`로 가져간다.
+- 분석하기 전에 조건부 UPDATE 한 문장으로 사진을 가져가고 표(`assets.analysis_claim`)를 받는다. 기한은 2분이고 분석하는 동안 30초마다 늘린다. 분석이 오래 걸려도 살아 있는 서버의 사진은 다른 서버가 가져가지 못한다. 서버가 꺼지면 2분 뒤 다시 가져간다.
+- 결과 저장(`complete`)은 표가 같을 때만 한다. 기한이 지나 다른 서버가 가져간 뒤 늦게 끝난 결과는 버린다.
+- 기한 늘리기는 사진마다 따로 띄운다. 한 사진의 UPDATE가 잠금에 막혀도 다른 사진의 기한은 계속 늘어난다 (`PhotoAnalysisTest.blockedRenewDoesNotStopOtherPhotosRenewing`).
+- 한 사진을 가져갈 수 있는 횟수는 3번이다(`assets.analysis_tries`). 분석 중 서버가 거듭 꺼진 사진은 그 뒤 기본 종류로 끝낸다. 분석 전으로 영영 남지 않는다 (`PhotoClaimTest.photoThatKeepsCrashingEndsWithTheDefaultKind`).
+- 기다리는 사이 새로 올린 사진(아직 분석 전)은 그 광고에 넣지 않는다. 다음 광고부터 쓴다 (`AiUsageRecordingTest.photoAddedWhileWaitingIsLeftOut`).
+- 광고 제작이 시작될 때 기다리는 사진을 다른 서버가 분석 중이면 기다린다. 그래도 끝나지 않으면 분석 전 사진으로 만들지 않고 작업을 1분 미룬다(`TryLater`). 분석 중 `Error`가 나도 기다리는 쪽에 알린다.
+- 테스트: `catalog/application/PhotoClaimTest`(`slowAnalysisKeepsItsClaimWhileRenewing`, `lateResultAfterTheClaimMovedIsDropped`), `PhotoAnalysisTest`(`photoHeldByAnotherServerDefersTheAdJob`, `errorDuringAnalysisStillEndsTheWait`).
 
-**3) 서버마다 따로 기억하는 것**
+**크레딧 빈틈 — 고침**
+
+- 마지막 크레딧: 인스타 광고 요청 문장을 AI로 읽기 전에 크레딧 1개를 DB 한 문장으로 **잡아 둔다**(`credit_spends.held_until`, 30분). 요청이 살아 있는 동안 5분마다 기한을 늘린다(`SubmitAd.keep`). 작업 등록은 **기한 안의 것만** 쓴다. 기한이 지난 것을 돌려줄 때는 돌려주는 문장 안에서 기한을 다시 본다. 그래서 쓰는 중인 크레딧이 돌려받아져 다른 요청이 또 잡는 일이 없다. 놓기에서 오류가 나도 요청 결과를 바꾸지 않는다 (못 놓은 것은 기한 뒤 회수 주기가 돌려준다).
+- 테스트: `CreditFlowTest`(`lastCreditLetsOnlyOneAdRequestCallAi`, `expiredHoldIsGivenBackOnce`, `holdKeptAliveIsNotGivenBackByALateExpiry`, `expiredHoldIsNotUsedForAJob`), `ad/application/request/SubmitAdTest`, `JobWorkerTest.expiredHoldsGoBackThroughTheRecheckingExpire`.
+- 기한이 지난 자기 몫이 아직 남아 있으면, 작업을 등록할 때 먼저 돌려받고 새로 쓴다. 마지막 크레딧에서 자기가 잡아 둔 것 때문에 거절되지 않는다 (`CreditFlowTest.expiredHoldIsNotUsedForAJob`).
+- 만드는 중에 지운 글: 작업을 실패로 끝내 크레딧을 한 번만 돌려준다 (`CreditFlowTest.pageDeletedWhileBeingMadeGivesTheCreditBackOnce`).
+- V37은 이미 실패로 끝난 작업을 "뒤처리 했음"으로 채우되, 대상이 아직 끝나지 않은 것은 비워 둔다: 글(마지막 작업이 실패했는데 대기·만드는 중), 자료(마지막 작업이 실패했는데 대기·읽는 중), 게시(그 작업의 게시가 아직 대기). 첫 회수 주기에 실패로 끝난다. 광고 만들기의 뒤처리는 알림뿐이라 채운다 (`flow/StuckPageMigrationTest`).
+- 새 표는 RLS를 켜야 한다: `flow/RlsEverywhereTest`가 우리 스키마에 RLS가 꺼진 표가 있으면 실패한다.
+
+**V37을 올리는 순서 (새 버전과 옛 버전을 섞어 돌리지 않는다)**
+
+- 옛 서버는 표를 모르므로, 새 서버와 함께 돌면 서로의 작업·사진을 가져가거나 덮어쓸 수 있다. 그래서 **바꾸면서 하나씩 올리기(rolling)는 하지 않는다.** 옛 서버의 일꾼을 모두 멈춘 뒤(새 작업을 안 가져가게 하고 하던 작업이 끝나기를 기다림) V37을 적용하고 새 서버를 띄운다.
+- V37은 `jobs`·`assets`·`credit_spends`·`contents`에 열을 더하고 `jobs`를 한 번 훑어 채운다. 표가 크면 그동안 잠긴다. 사용자가 적은 때에 한다.
+- **옛 버전으로 되돌릴 때**: V37의 열은 그대로 두어도 옛 버전이 돈다 (옛 코드는 새 열을 모른다). 단, 옛 버전은 잡아 둔 크레딧(`credit_spends.held_until`)을 돌려주지 않는다. 되돌리기 전에 새 서버를 모두 멈추고, 남은 것을 한 번 돌려준다:
+  `with back as (update credit_spends set refunded_at = now() where held_until is not null and refunded_at is null returning user_id, month), counted as (select user_id, month, count(*) as n from back group by user_id, month) update credit_months m set used = greatest(m.used - c.n, 0), updated_at = now() from counted c where m.user_id = c.user_id and m.month = c.month;`
+  작업 표·사진 표는 옛 버전이 무시하므로 정리하지 않아도 된다. 다시 새 버전으로 올릴 때도 위 순서(옛 일꾼을 모두 멈춘 뒤)를 지킨다.
+  `jobs.failure_handled_at`은 V37부터 넣을 때 채워지고 이 버전이 실패를 적을 때만 비운다. 그래서 옛 버전이 넣거나 실패로 적은 작업은 다시 올린 뒤 회수 주기가 또 뒤처리하지 않는다 (그 사이 다시 만들어 끝난 글이 실패로 바뀌지 않는다, `StuckPageMigrationTest.failureWrittenByTheOldVersionIsNotHandledAgain`). 단, 되돌리기 직전에 이 버전이 실패를 적고 뒤처리 전에 꺼진 작업은 다시 올린 뒤 뒤처리된다.
+
+**알려진 남은 문제 (Codex 3차 검토의 중간 4건, 아직 안 고침)**
+
+- 내보내기가 글을 읽은 뒤 고치기가 성공해 예전 이미지를 지우고, 내보내기 재검수가 실패하면 지운 이미지 경로와 이전 초안이 다시 저장될 수 있다 (`PageQueries`, `EditPage`).
+- 그리는 사이 글을 지우면 고치기 API가 지운 새 이미지 경로를 담은 성공 응답을 돌려준다 (`EditPage`).
+- 재료를 읽은 직후 새 사진의 분석이 끝나면 빼는 목록에서 빠져, 분석 전 기본 종류로 광고 카드에 들어갈 수 있다 (`GenerateAd`, `CatalogForAds`).
+- 상세페이지 이미지를 여러 장 저장하다 중간에 실패하면 앞에 저장한 파일이 지워지지 않고 남는다. 시도마다 새 폴더라 쌓인다 (`StoredPageFiles`, `MakePage`).
+
+**알려진 남은 문제 (Codex 4차 검토, 아직 안 고침. 배포 뒤 되돌리기를 하기 전에 다시 본다)**
+
+- V37 전부터 대기하던 작업이 옛 버전에서 실패하면 `failure_handled_at`이 비어 있어, 다시 올린 뒤 또 뒤처리될 수 있다 (끝난 글이 실패로 바뀔 수 있음).
+- 옛 버전으로 되돌린 동안 넣은 작업이 실패를 적은 직후 뒤처리 전에 꺼지면, 기본값 때문에 다시 올려도 뒤처리되지 않아 글이 "만드는 중"에 남고 다시 만들기도 막힌다 (`JobQueue`, `PageRequests`).
+- 자료 읽기의 단계 저장(`READ`·`EXTRACT`)은 작업 표를 보지 않아, 늦게 깨어난 서버가 끝난 자료를 "읽는 중"으로 되돌릴 수 있다. 사실·제품 저장은 막혀 있다 (`ReadDocument`).
+- 다른 문서 둘이 가격이 빈 같은 제품 둘을 반대 순서로 고치면 DB 교착이 나 한쪽이 처음(AI 분석)부터 다시 돈다. 데이터는 깨지지 않는다 (`ReadDocument`, `ProductRepository`).
+
+**3) 서버마다 따로 기억하는 것 — 남음**
 
 - AI 모델 설정표(`model_config`)는 서버마다 읽어 기억해 둔다(`ModelConfig`). 표를 바꾸면 모든 서버를 다시 띄워야 한다.
 - 한도·장애로 잠시 쉬는 AI 제공자 정보(`LlmRouter`)도 서버마다 따로다. 틀리지는 않지만 서버마다 한 번씩 실패를 겪는다.
 
-**4) 멈출 때 끊긴 작업**
+**4) 멈출 때 끊긴 작업 — 일부 남음**
 
-- 종료 신호를 받으면 새 작업은 가져가지 않는다 (`JobWorker.stopTakingNewJobs`, `PhotoAnalysisWorker.stopTakingNewPhotos`). 가져오는 사이에 종료가 시작되면 그 작업은 돌리지 않고 대기열로 되돌린다(`JobQueue.release`). 사진은 실행기에 넘기기 직전에 한 번 더 본다. 그래도 "다시 본 뒤 넘기기까지"의 아주 짧은 틈은 남는다 (잠금으로 막지 않았다). 그때 넘어간 일은 하던 일과 똑같이 처리된다. 하던 작업은 30초까지 기다린다. 더 긴 AI 작업은 끊기고, `RUNNING`으로 남았다가 30분 뒤 회수된다. 그동안 사용자 화면에는 "만드는 중"으로 보인다. 1)의 "멈출 때 대기열로 돌려놓기"를 고치면 함께 풀린다.
+- 종료 신호를 받으면 새 작업은 가져가지 않는다 (`JobWorker.stopTakingNewJobs`, `PhotoAnalysisWorker.stopTakingNewPhotos`). 가져오는 사이에 종료가 시작되면 그 작업은 돌리지 않고 대기열로 되돌린다(`JobQueue.release`). 사진은 실행기에 넘기기 직전에 한 번 더 본다. 그래도 "다시 본 뒤 넘기기까지"의 아주 짧은 틈은 남는다. 그때 넘어간 일은 하던 일과 똑같이 처리된다. 하던 작업은 30초까지 기다린다. 더 긴 AI 작업은 끊기고, `RUNNING`으로 남았다가 **5분 뒤** 회수된다 (예전 30분). 그동안 사용자 화면에는 "만드는 중"으로 보인다.
 
 ## 8. 사용자가 정할 것
 

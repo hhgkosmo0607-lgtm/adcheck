@@ -46,16 +46,22 @@ public class MakePage {
 		this.usage = usage;
 	}
 
-	/** @return 만든 글. 그 사이 지워졌으면 null */
+	/** @return 만든 글. 만들기 전이나 만드는 사이 지워졌으면 null (호출하는 쪽이 크레딧을 돌려준다) */
 	public Page make(UserId user, UUID pageId, Consumer<PageStage> progress) {
 		Page page = store.find(user, pageId).orElse(null);
 		if (page == null) return null;
 		var usages = new ArrayList<LlmUsage>();
 		try {
 			Page done = build(user, page, usages, progress);
-			store.save(user, done);
+			boolean kept = false;
+			try {
+				kept = store.save(user, done);
+			} finally {
+				// 회수당해 저장하지 못했으면(JobLeaseLost) 이번에 그린 것만 지운다. 지금 글의 이미지는 건드리지 않는다
+				images.settle(page.images(), done.images(), kept);
+			}
 			usage.record(user, null, null, page.productId(), usages, Outcome.SUCCEEDED);
-			return done;
+			return kept ? done : null;
 		} catch (RuntimeException e) {
 			// 쓰기·다시 쓰기 호출이 실패했으면 그 시도의 줄도 남긴다 (요금이 나갔을 수 있다)
 			usages.addAll(UsageCarrying.of(e));

@@ -92,6 +92,18 @@ public class ContentRepository implements ContentStore {
 				.query(this::map).optional();
 	}
 
+	@Override
+	public void linkJob(UserId user, UUID contentId, UUID jobId) {
+		db.sql(user, "update contents set job_id = :jobId where user_id = :userId and id = :id").param("jobId", jobId).param("id", contentId)
+				.update();
+	}
+
+	@Override
+	public Optional<Content> madeBy(UserId user, UUID jobId) {
+		return db.sql(user, "select * from contents where user_id = :userId and job_id = :jobId order by version desc limit 1")
+				.param("jobId", jobId).query(this::map).optional();
+	}
+
 	/** 버전 기록: 최신이 먼저 */
 	public List<Content> versions(UserId user, UUID requestId) {
 		return db.sql(user, "select * from contents where user_id = :userId and request_id = :requestId order by version desc")

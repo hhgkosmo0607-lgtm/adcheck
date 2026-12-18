@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.awt.Color;
@@ -18,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +33,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 
 import app.adcheck.page.application.port.PagePainter;
+import app.adcheck.platform.ai.LlmCall;
 import app.adcheck.platform.ai.LlmClient;
+import app.adcheck.platform.ai.LlmResult;
 import app.adcheck.platform.job.JobWorker;
 import app.adcheck.platform.job.PermanentJobFailure;
 import app.adcheck.shared.application.port.OutputCredits;
@@ -59,9 +63,27 @@ class CreditFlowTest extends ApiTest {
 		@Bean
 		@Primary
 		LlmClient demoLlm() {
-			return new DemoLlmClient();
+			// aiGate를 걸면 AI 호출을 세고, 풀릴 때까지(최대 10초) 기다리게 한다
+			return new DemoLlmClient() {
+				@Override
+				public LlmResult complete(LlmCall call) {
+					var gate = aiGate;
+					if (gate != null) {
+						aiCalls.incrementAndGet();
+						try {
+							gate.await(10, TimeUnit.SECONDS);
+						} catch (InterruptedException e) {
+							Thread.currentThread().interrupt();
+						}
+					}
+					return super.complete(call);
+				}
+			};
 		}
 	}
+
+	static volatile CountDownLatch aiGate;
+	static final AtomicInteger aiCalls = new AtomicInteger();
 
 	@MockitoBean
 	PagePainter painter;
@@ -243,6 +265,153 @@ class CreditFlowTest extends ApiTest {
 		// 다시 돌려도 두 번 돌려주지 않는다
 		worker.recover();
 		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+	}
+
+	/**
+	 * 마지막 크레딧에 인스타 광고 두 요청이 동시에 오면, AI를 부르기 전에 하나만 크레딧을 잡고 다른 하나는 AI 없이 거절된다.
+	 * (전에는 둘 다 "남았는지"만 보고 AI를 부른 뒤 등록할 때에야 하나가 막혔다)
+	 */
+	@Test
+	void lastCreditLetsOnlyOneAdRequestCallAi() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "마지막 크레딧");
+		setUsed(u, 999);
+		var ask = Map.of("productId", product, "text", "텀블러 광고 만들어줘", "goal", "PURCHASE", "template", "PRODUCT_INTRO",
+				"keyFactId", "fact_01");
+		aiCalls.set(0);
+		aiGate = new CountDownLatch(1);
+		try (var pool = Executors.newSingleThreadExecutor()) {
+			Future<Integer> first = pool.submit(() -> postAs(u, "/api/requests", ask).andReturn().getResponse().getStatus());
+			long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+			while (aiCalls.get() == 0 && System.nanoTime() < until) Thread.sleep(10);
+			// 첫 요청이 크레딧을 잡은 채 AI를 부르는 중이다
+			assertThat(aiCalls.get()).isEqualTo(1);
+			var second = json(postAs(u, "/api/requests", ask).andExpect(status().isConflict()));
+			assertThat(second.path("detail").asString()).isEqualTo(EMPTY);
+			assertThat(aiCalls.get()).as("두 번째 요청은 AI를 부르지 않는다").isEqualTo(1);
+			aiGate.countDown();
+			assertThat(first.get(30, TimeUnit.SECONDS)).isLessThan(300);
+		} finally {
+			aiGate = null;
+		}
+		// 잡아 둔 크레딧은 작업으로 이어졌거나 놓였다. 한도를 넘지 않는다
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isBetween(999, 1000);
+		assertThat(jdbc.sql("select count(*) from credit_spends where user_id = :u and held_until is not null and refunded_at is null")
+				.param("u", u.id()).query(Integer.class).single()).isZero();
+		drain();
+	}
+
+	/** 잡아 둔 채 서버가 꺼져 놓지 못한 크레딧은 기한이 지나면 recover가 한 번만 돌려준다 */
+	@Test
+	void expiredHoldIsGivenBackOnce() throws Exception {
+		User u = newUser();
+		createBrand(u, "잡아 둔 크레딧");
+		UserId user = new UserId(u.id());
+		UUID hold = credits.hold(user);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		jdbc.sql("update credit_spends set held_until = now() - interval '1 minute' where job_id = :h").param("h", hold).update();
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		worker.recover();
+		credits.refund(user, hold);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		// 기한이 지나 돌려받은 뒤 작업을 등록하면 새로 쓴다
+		UUID job = work.locked(user, "hold-test", () -> credits.spend(user, hold, UUID::randomUUID));
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		assertThat(jdbc.sql("select count(*) from credit_spends where job_id = :j and held_until is null").param("j", job)
+				.query(Integer.class).single()).isEqualTo(1);
+	}
+
+	/**
+	 * 쓰는 중인 잡아 둔 크레딧은 기한을 늘리므로, 회수 주기가 기한이 지난 것으로 읽은 뒤라도 돌려주지 않는다
+	 * (돌려주는 문장 안에서 기한을 다시 본다). 전에는 읽은 목록대로 돌려줘, 쓰는 중인 마지막 크레딧을 다른 요청이 또 잡을 수 있었다
+	 */
+	@Test
+	void holdKeptAliveIsNotGivenBackByALateExpiry() throws Exception {
+		User u = newUser();
+		createBrand(u, "늘린 크레딧");
+		UserId user = new UserId(u.id());
+		UUID hold = credits.hold(user);
+		jdbc.sql("update credit_spends set held_until = now() - interval '1 minute' where job_id = :h").param("h", hold).update();
+		// 회수 주기가 기한이 지난 것으로 읽은 직후, 요청이 아직 살아 있어 기한을 늘렸다
+		credits.keep(user, hold);
+		assertThat(credits.expire(user, hold)).isFalse();
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		credits.refund(user, hold);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+	}
+
+	/**
+	 * 기한이 지난 잡아 둔 크레딧으로는 작업을 등록하지 않는다 (지난 것은 돌려받고 새로 쓴다).
+	 * 전에는 기한이 지난 것도 그대로 써, 같은 때 회수 주기가 돌려주면 크레딧 하나로 작업이 등록됐다.
+	 * 마지막 크레딧이어도 자기가 잡아 둔 것 때문에 거절되지 않는다
+	 */
+	@Test
+	void expiredHoldIsNotUsedForAJob() throws Exception {
+		User u = newUser();
+		createBrand(u, "지난 크레딧");
+		UserId user = new UserId(u.id());
+		setUsed(u, 999);
+		UUID hold = credits.hold(user);
+		jdbc.sql("update credit_spends set held_until = now() - interval '1 minute' where job_id = :h").param("h", hold).update();
+		UUID job = work.locked(user, "hold-test", () -> credits.spend(user, hold, UUID::randomUUID));
+		assertThat(jdbc.sql("select count(*) from credit_spends where job_id = :h and refunded_at is not null")
+				.param("h", hold).query(Integer.class).single()).as("지난 것은 돌려받았다").isEqualTo(1);
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1000);
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1000);
+		assertThat(jdbc.sql("select count(*) from credit_spends where job_id = :j and refunded_at is null").param("j", job)
+				.query(Integer.class).single()).isEqualTo(1);
+	}
+
+	/** 만드는 중(대기 포함)에 지운 글은 받은 것이 없으니 크레딧을 한 번만 돌려준다 */
+	@Test
+	void pageDeletedWhileBeingMadeGivesTheCreditBackOnce() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "지운 글");
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product)).path("id").asString();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isEqualTo(1);
+		call(u, delete("/api/pages/{id}", id)).andExpect(status().is2xxSuccessful());
+		drain();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		assertThat(jdbc.sql("select count(*) from credit_spends where user_id = :u and refunded_at is not null").param("u", u.id())
+				.query(Integer.class).single()).isEqualTo(1);
+	}
+
+	/**
+	 * 실패를 적은 뒤 처리기의 뒤처리(글을 실패로) 전에 서버가 꺼지면 글이 "만드는 중"으로 남았다.
+	 * recover가 글을 실패로 끝내고 크레딧은 한 번만 돌려준다
+	 */
+	@Test
+	void crashBeforeFailureHandlerIsFinishedByRecover() throws Exception {
+		User u = newUser();
+		String product = productWithFacts(u, "뒤처리");
+		doThrow(new PermanentJobFailure("상세페이지를 그리지 못했습니다", null)).when(painter).paint(any());
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("status").asString()).isEqualTo("FAILED");
+		// 실패만 적고(환급도 못 하고) 꺼진 상태를 만든다: 글은 만드는 중, 작업은 실패, 뒤처리 표시 없음
+		jdbc.sql("update pages set status = 'RUNNING', error = null where id = cast(:id as uuid)").param("id", id).update();
+		jdbc.sql("""
+				update jobs set failure_handled_at = null, updated_at = now() - interval '2 minutes'
+				where user_id = :u and kind = 'PAGE'
+				""").param("u", u.id()).update();
+		jdbc.sql("update credit_spends set refunded_at = null where user_id = :u").param("u", u.id()).update();
+		setUsed(u, 1);
+
+		worker.recover();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("status").asString()).isEqualTo("FAILED");
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		worker.recover();
+		assertThat(json(getAs(u, "/api/me/credits")).path("used").asInt()).isZero();
+		// 다시 만들 수 있다 (실패한 글)
+		fakePainter();
+		postAs(u, "/api/pages/{id}/retry", Map.of(), id).andExpect(status().isAccepted());
+		drain();
+		assertThat(json(getAs(u, "/api/pages/{id}", id)).path("status").asString()).isEqualTo("DONE");
 	}
 
 	private void setUsed(User u, int used) {

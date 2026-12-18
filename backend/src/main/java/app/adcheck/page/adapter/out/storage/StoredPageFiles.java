@@ -21,10 +21,9 @@ public class StoredPageFiles implements PageFiles {
 	}
 
 	@Override
-	public List<String> replace(UserId user, UUID pageId, List<byte[]> jpegs) {
-		String folder = PageFiles.folder(user, pageId);
-		// 고친 뒤 장수가 줄면 예전 뒷장이 남으므로 폴더를 비우고 다시 쓴다
-		storage.deleteAll(folder);
+	public List<String> write(UserId user, UUID pageId, List<byte[]> jpegs) {
+		// 시도마다 새 폴더: 회수당한 서버가 늦게 그려도 지금 글의 이미지를 덮어쓰거나 지우지 않는다
+		String folder = PageFiles.folder(user, pageId) + UUID.randomUUID() + "/";
 		var paths = new ArrayList<String>();
 		for (int i = 0; i < jpegs.size(); i++) {
 			String path = "%sdetail-%02d.jpg".formatted(folder, i + 1);
@@ -32,6 +31,11 @@ public class StoredPageFiles implements PageFiles {
 			paths.add(path);
 		}
 		return paths;
+	}
+
+	@Override
+	public void delete(List<String> paths) {
+		for (String path : paths) storage.delete(path);
 	}
 
 	@Override

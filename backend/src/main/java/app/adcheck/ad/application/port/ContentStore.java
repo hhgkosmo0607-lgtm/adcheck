@@ -27,6 +27,12 @@ public interface ContentStore {
 
 	void insertReview(UserId user, UUID contentId, ReviewRound r);
 
+	/** 결과물을 만든 작업을 적는다 */
+	void linkJob(UserId user, UUID contentId, UUID jobId);
+
+	/** 그 작업이 이미 만든 결과물 (작업이 다시 돌 때 새로 만들지 않으려고) */
+	Optional<Content> madeBy(UserId user, UUID jobId);
+
 	List<ReviewRound> reviews(UserId user, UUID contentId);
 
 	Optional<Content> find(UserId user, UUID id);

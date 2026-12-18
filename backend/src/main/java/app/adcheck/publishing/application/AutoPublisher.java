@@ -41,7 +41,7 @@ public class AutoPublisher implements AfterGenerate {
 		if (content == null || !content.knowledgeConfirmed() || content.needsCheck()) return false;
 		if (!passed(contents.reviews(user, contentId))) return false;
 		try {
-			publish.publish(user, contentId, acc.id());
+			publish.autoPublish(user, contentId, acc.id());
 			accounts.event(user, acc.id(), "AUTO_PUBLISH", "content " + contentId);
 			return true;
 		} catch (RuntimeException e) {

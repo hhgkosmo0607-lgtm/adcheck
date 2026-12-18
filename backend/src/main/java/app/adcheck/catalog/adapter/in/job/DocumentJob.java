@@ -40,7 +40,7 @@ public class DocumentJob implements JobHandler {
 	@Override
 	public String handle(Job job) {
 		try {
-			var result = read.read(job.user(), documentId(job), stage -> queue.progress(job.id(), stage.name()));
+			var result = read.read(job.user(), documentId(job), stage -> queue.progress(job, stage.name()));
 			// 읽는 사이 지워진 문서면 할 일이 없다
 			if (result == null) return json.write(Map.of("deleted", true));
 			return json.write(Map.of("added", result.added(), "rejected", result.rejected(), "unreadPages", result.unreadPages(),

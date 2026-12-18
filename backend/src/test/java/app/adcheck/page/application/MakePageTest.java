@@ -59,7 +59,11 @@ class MakePageTest {
 		public void insert(UserId user, Page page) { pages.put(page.id(), page); }
 		public Optional<Page> find(UserId user, UUID id) { return Optional.ofNullable(pages.get(id)); }
 		public List<Page> list(UserId user, UUID productId) { return List.copyOf(pages.values()); }
-		public void save(UserId user, Page page) { pages.put(page.id(), page); }
+		RuntimeException saveError;
+		public boolean save(UserId user, Page page) {
+			if (saveError != null && page.done()) throw saveError; // 마지막 저장에서 회수를 알아챈다
+			return pages.computeIfPresent(page.id(), (id, old) -> page) != null;
+		}
 		public boolean delete(UserId user, UUID id) { return pages.remove(id) != null; }
 	}
 
@@ -121,15 +125,18 @@ class MakePageTest {
 	private final List<PagePainter.Sheet> painted = new ArrayList<>();
 	private final List<PageStage> stages = new ArrayList<>();
 	private MakePage make;
+	private final List<String> deleted = new ArrayList<>();
 
 	@BeforeEach
 	void setUp() {
 		ProductSheets catalog = mock(ProductSheets.class);
 		when(catalog.sheet(any(), any())).thenReturn(Samples.sheet());
 		PageFiles files = new PageFiles() {
-			public List<String> replace(UserId user, UUID pageId, List<byte[]> jpegs) {
-				return java.util.stream.IntStream.range(0, jpegs.size()).mapToObj(i -> PageFiles.folder(user, pageId) + i + ".jpg").toList();
+			public List<String> write(UserId user, UUID pageId, List<byte[]> jpegs) {
+				String folder = PageFiles.folder(user, pageId) + UUID.randomUUID() + "/";
+				return java.util.stream.IntStream.range(0, jpegs.size()).mapToObj(i -> folder + i + ".jpg").toList();
 			}
+			public void delete(List<String> paths) { deleted.addAll(paths); }
 			public byte[] photo(String storagePath) { return new byte[0]; }
 		};
 		PagePainter painter = sheet -> {
@@ -137,6 +144,38 @@ class MakePageTest {
 			return List.of(new byte[] { 1 }, new byte[] { 2 });
 		};
 		make = new MakePage(store, catalog, ai, new PageImages(painter, files), usages);
+	}
+
+	/**
+	 * 회수당해 저장하지 못한 시도(JobLeaseLost)는 자기가 그린 이미지만 지우고 지금 글의 이미지는 남긴다.
+	 * 전에는 그리기 전에 글 폴더를 통째로 비워, 늦게 깨어난 서버가 다른 서버가 만든 이미지를 지우고 덮어썼다
+	 */
+	@Test
+	void lostLeaseDeletesOnlyItsOwnImages() {
+		ai.written = new PageDraft("온기로 텀블러", List.of(
+				new Section(SectionKind.HERO, null, null, List.of(text("하루를 따뜻하게"))),
+				new Section(SectionKind.FEATURE, "가벼운 280g", null, List.of(text("가방에 넣어도 가벼워요.", "fact_02")))));
+		Page page = request(PageKind.DETAIL);
+		List<String> current = List.of("current/1.jpg", "current/2.jpg");
+		store.pages.put(page.id(), page.edited(page.draft(), page.report(), current));
+		store.saveError = new app.adcheck.shared.domain.JobLeaseLost(new app.adcheck.shared.domain.JobLease(UUID.randomUUID(), UUID.randomUUID()));
+		assertThatThrownBy(() -> make.make(USER, page.id(), stages::add)).isInstanceOf(app.adcheck.shared.domain.JobLeaseLost.class);
+		assertThat(deleted).hasSize(2).doesNotContainAnyElementsOf(current);
+		assertThat(store.pages.get(page.id()).images()).isEqualTo(current);
+	}
+
+	/** 저장하면 예전 이미지를 지운다 (고친 뒤 장수가 줄어도 예전 뒷장이 남지 않는다) */
+	@Test
+	void savedPageDeletesTheOldImages() {
+		ai.written = new PageDraft("온기로 텀블러", List.of(
+				new Section(SectionKind.HERO, null, null, List.of(text("하루를 따뜻하게"))),
+				new Section(SectionKind.FEATURE, "가벼운 280g", null, List.of(text("가방에 넣어도 가벼워요.", "fact_02")))));
+		Page page = request(PageKind.DETAIL);
+		List<String> old = List.of("old/1.jpg", "old/2.jpg", "old/3.jpg");
+		store.pages.put(page.id(), page.edited(page.draft(), page.report(), old));
+		Page done = make.make(USER, page.id(), stages::add);
+		assertThat(deleted).containsExactlyInAnyOrderElementsOf(old);
+		assertThat(done.images()).doesNotContainAnyElementsOf(old).hasSize(2);
 	}
 
 	private Page request(PageKind kind) {
@@ -268,7 +307,8 @@ class MakePageTest {
 		ProductSheets catalog = mock(ProductSheets.class);
 		when(catalog.sheet(any(), any())).thenReturn(sheet);
 		var maker = new MakePage(store, catalog, ai, new PageImages(s -> List.of(new byte[] { 1 }), new PageFiles() {
-			public List<String> replace(UserId user, UUID pageId, List<byte[]> jpegs) { return List.of("a.jpg"); }
+			public List<String> write(UserId user, UUID pageId, List<byte[]> jpegs) { return List.of("a.jpg"); }
+			public void delete(List<String> paths) { }
 			public byte[] photo(String storagePath) { return new byte[0]; }
 		}), usages);
 		ai.written = new PageDraft("수분 크림", List.of(new Section(SectionKind.HERO, null, null, List.of(text("아침에 바르기 좋아요."))),

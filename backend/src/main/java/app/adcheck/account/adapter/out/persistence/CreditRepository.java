@@ -48,6 +48,48 @@ public class CreditRepository implements CreditStore {
 	}
 
 	@Override
+	public boolean hold(UserId user, LocalDate month, int allowance, UUID hold) {
+		db.sql(user, "insert into credit_months (user_id, month) values (:userId, :month) on conflict do nothing")
+				.param("month", month).update();
+		return db.sql(user, """
+				with taken as (
+				    update credit_months set used = used + 1, updated_at = now()
+				    where user_id = :userId and month = :month and used < :allowance + extra
+				    returning month)
+				insert into credit_spends (job_id, user_id, month, held_until)
+				select :hold, :userId, month, now() + interval '30 minutes' from taken
+				""").param("month", month).param("allowance", allowance).param("hold", hold).update() == 1;
+	}
+
+	@Override
+	public boolean useHold(UserId user, UUID hold, UUID jobId) {
+		return db.sql(user, """
+				update credit_spends set job_id = :jobId, held_until = null
+				where user_id = :userId and job_id = :hold and held_until > now() and refunded_at is null
+				""").param("jobId", jobId).param("hold", hold).update() == 1;
+	}
+
+	@Override
+	public boolean keepHold(UserId user, UUID hold) {
+		return db.sql(user, """
+				update credit_spends set held_until = now() + interval '30 minutes'
+				where user_id = :userId and job_id = :hold and held_until is not null and refunded_at is null
+				""").param("hold", hold).update() == 1;
+	}
+
+	@Override
+	public boolean expireHold(UserId user, UUID hold) {
+		return db.sql(user, """
+				with back as (
+				    update credit_spends set refunded_at = now()
+				    where user_id = :userId and job_id = :hold and held_until < now() and refunded_at is null
+				    returning month)
+				update credit_months m set used = greatest(m.used - 1, 0), updated_at = now()
+				from back where m.user_id = :userId and m.month = back.month
+				""").param("hold", hold).update() == 1;
+	}
+
+	@Override
 	public void link(UserId user, UUID jobId, LocalDate month) {
 		db.sql(user, "insert into credit_spends (job_id, user_id, month) values (:jobId, :userId, :month)")
 				.param("jobId", jobId).param("month", month).update();

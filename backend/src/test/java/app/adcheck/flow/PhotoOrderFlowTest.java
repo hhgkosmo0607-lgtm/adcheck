@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.awt.Color;
 import java.net.URI;
+import java.time.Duration;
 import java.util.UUID;
 import app.adcheck.ad.application.port.CatalogReader;
 import app.adcheck.catalog.application.PhotoAnalysis;
@@ -144,9 +145,10 @@ class PhotoOrderFlowTest extends ApiTest {
 		String product = createProduct(u, "사용자 변경");
 		UUID id = UUID.fromString(upload(u, product).path("id").asString());
 		var user = new UserId(u.id());
-		Asset before = pendingPhotos.pendingPhoto(user, id).orElseThrow();
+		var claimed = pendingPhotos.claim(user, id, Duration.ofMinutes(2)).orElseThrow();
+		Asset before = claimed.photo();
 		brands.setAssetKind(user, id, Asset.Kind.SCENE);
-		pendingPhotos.complete(user, before.analyzed(Asset.Kind.DETAIL, new PhotoFocus(0.1, 0.1, 0.8, 0.8)));
+		pendingPhotos.complete(user, before.analyzed(Asset.Kind.DETAIL, new PhotoFocus(0.1, 0.1, 0.8, 0.8)), claimed.token());
 		assertThat(brands.asset(user, id).orElseThrow()).isEqualTo(before.withUserKind(Asset.Kind.SCENE));
 	}
 
@@ -161,12 +163,12 @@ class PhotoOrderFlowTest extends ApiTest {
 		UUID hidden = UUID.fromString(upload(u, product).path("id").asString());
 		jdbc.sql("update products set hidden_at = now() where id = cast(:id as uuid)").param("id", product).update();
 		assertThat(pendingPhotos.pendingPhoto(user, hidden)).isEmpty();
-		assertThat(pendingPhotos.pending(1000)).noneMatch(p -> p.photoId().equals(hidden));
+		assertThat(pendingPhotos.pending(1000, Duration.ofMinutes(2))).noneMatch(p -> p.photoId().equals(hidden));
 		String otherProduct = createProduct(u, "탈퇴");
 		UUID accountPhoto = UUID.fromString(upload(u, otherProduct).path("id").asString());
 		jdbc.sql("delete from users where id = :id").param("id", u.id()).update();
 		assertThat(pendingPhotos.pendingPhoto(user, accountPhoto)).isEmpty();
-		assertThat(pendingPhotos.pending(1000)).noneMatch(p -> p.user().equals(user));
+		assertThat(pendingPhotos.pending(1000, Duration.ofMinutes(2))).noneMatch(p -> p.user().equals(user));
 	}
 
 	@Test

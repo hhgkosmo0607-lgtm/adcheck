@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import app.adcheck.catalog.application.port.*;
 import app.adcheck.catalog.domain.Asset;
 import app.adcheck.shared.domain.PhotoFocus;
+import app.adcheck.shared.domain.TryLater;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiCaller;
 
@@ -142,13 +146,15 @@ class PhotoAnalysisTest {
     @Test void shutdownWhileReadingPendingPhotosSubmitsNothing() {
         var photo = pending();
         var analysis = new PhotoAnalysis(new PhotoAnalysisStore() {
-            public List<Pending> pending(int limit) {
-                var found = store.pending(limit);
+            public List<Pending> pending(int limit, Duration lease) {
+                var found = store.pending(limit, lease);
                 stopper[0].stopPolling();
                 return found;
             }
             public Optional<Asset> pendingPhoto(UserId owner, UUID id) { return store.pendingPhoto(owner, id); }
-            public void complete(UserId owner, Asset analyzed) { store.complete(owner, analyzed); }
+            public Optional<Claimed> claim(UserId owner, UUID id, Duration lease) { return store.claim(owner, id, lease); }
+            public boolean renew(UserId owner, UUID id, UUID token) { return store.renew(owner, id, token); }
+            public boolean complete(UserId owner, Asset analyzed, UUID token) { return store.complete(owner, analyzed, token); }
         }, brands, files, kinds, 1);
         stopper[0] = analysis;
         analysis.poll();
@@ -159,18 +165,99 @@ class PhotoAnalysisTest {
 
     final PhotoAnalysis[] stopper = new PhotoAnalysis[1];
 
+    /**
+     * 분석 중 Error(스택 넘침·메모리 부족 등)가 나도 기다리는 쪽에 알린다. 전에는 RuntimeException만 알려
+     * 광고 작업이 끝나지 않는 기다림에 빠지고 작업 생존 신호만 계속 보냈다
+     */
+    @Test void errorDuringAnalysisStillEndsTheWait() {
+        var photo = pending();
+        try (var analysis = runner(1)) {
+            doThrow(new StackOverflowError("시험")).when(kinds).analyzeWithFallback(any(), any(), any(), any(), any());
+            assertThatThrownBy(() -> analysis.analyze(user, photo.id()).get(3, TimeUnit.SECONDS))
+                    .isInstanceOf(ExecutionException.class).hasCauseInstanceOf(StackOverflowError.class);
+        }
+    }
+
+    /**
+     * 다른 서버가 가져간 사진이 기다려도 끝나지 않으면, 광고 작업은 분석 전 사진으로 만들지 않고 미룬다 (TryLater).
+     * 전에는 기다리다 그냥 진행해 기본 종류의 사진으로 광고를 만들었다
+     */
+    @Test void photoHeldByAnotherServerDefersTheAdJob() {
+        var photo = pending();
+        store.claimed.put(photo.id(), UUID.randomUUID()); // 다른 서버가 가져가 분석 중
+        try (var analysis = runner(1).waitingForOtherServers(Duration.ofMillis(200), Duration.ofMillis(20))) {
+            assertThatThrownBy(() -> analysis.finishPending(user, product)).isInstanceOf(TryLater.class);
+        }
+        verify(kinds, never()).analyzeWithFallback(any(), any(), any(), any(), any());
+    }
+
+    /**
+     * 한 사진의 기한 늘리기가 DB 잠금에 막혀도 다른 사진의 기한은 계속 늘린다.
+     * 전에는 늘리기 스레드가 하나라, 막힌 한 사진 때문에 함께 분석하던 사진의 기한도 지나 다른 서버가 AI를 또 불렀다
+     */
+    @Test void blockedRenewDoesNotStopOtherPhotosRenewing() throws Exception {
+        var first = pending();
+        var second = pending();
+        var stuck = new CountDownLatch(1);
+        var blocked = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        var renewed = new ConcurrentHashMap<UUID, AtomicInteger>();
+        var gate = new CountDownLatch(1);
+        when(kinds.analyzeWithFallback(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            gate.await(5, TimeUnit.SECONDS);
+            return new PhotoKindFinder.Found(Asset.Kind.DETAIL, null);
+        });
+        var analysis = new PhotoAnalysis(new PhotoAnalysisStore() {
+            public List<Pending> pending(int limit, Duration lease) { return store.pending(limit, lease); }
+            public Optional<Asset> pendingPhoto(UserId owner, UUID id) { return store.pendingPhoto(owner, id); }
+            public Optional<Claimed> claim(UserId owner, UUID id, Duration lease) { return store.claim(owner, id, lease); }
+            public boolean renew(UserId owner, UUID id, UUID token) {
+                renewed.computeIfAbsent(id, k -> new AtomicInteger()).incrementAndGet();
+                if (blocked.compareAndSet(null, id) || id.equals(blocked.get())) {
+                    try { stuck.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }
+                return store.renew(owner, id, token);
+            }
+            public boolean complete(UserId owner, Asset analyzed, UUID token) { return store.complete(owner, analyzed, token); }
+        }, brands, files, kinds, 2).leasing(Duration.ofSeconds(5), Duration.ofMillis(50), Duration.ofSeconds(10));
+        try (analysis) {
+            var a = analysis.analyze(user, first.id());
+            var b = analysis.analyze(user, second.id());
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (System.nanoTime() < until && renewed.entrySet().stream()
+                    .noneMatch(e -> !e.getKey().equals(blocked.get()) && e.getValue().get() >= 3))
+                Thread.sleep(20);
+            UUID other = blocked.get().equals(first.id()) ? second.id() : first.id();
+            assertThat(renewed.get(other)).as("막히지 않은 사진은 계속 늘린다").isNotNull();
+            assertThat(renewed.get(other).get()).isGreaterThanOrEqualTo(3);
+            assertThat(renewed.get(blocked.get()).get()).as("막힌 사진은 끝날 때까지 다시 띄우지 않는다").isEqualTo(1);
+            stuck.countDown();
+            gate.countDown();
+            a.get(5, TimeUnit.SECONDS);
+            b.get(5, TimeUnit.SECONDS);
+        }
+    }
+
     @Test void invalidConcurrencyIsRejected() {
         for (int count : new int[]{0, 3}) assertThatThrownBy(() -> runner(count)).isInstanceOf(IllegalArgumentException.class);
     }
 
     class MemoryStore implements PhotoAnalysisStore {
         final ConcurrentHashMap<UUID, Asset> photos = new ConcurrentHashMap<>();
-        public List<Pending> pending(int limit) {
+        public List<Pending> pending(int limit, Duration lease) {
             return photos.values().stream().filter(Asset::needsAnalysis).limit(limit).map(p -> new Pending(user, p.id())).toList();
         }
+        final ConcurrentHashMap<UUID, UUID> claimed = new ConcurrentHashMap<>();
         public Optional<Asset> pendingPhoto(UserId owner, UUID id) { return Optional.ofNullable(photos.get(id)).filter(Asset::needsAnalysis); }
-        public void complete(UserId owner, Asset analyzed) {
+        /** DB처럼: 분석 전이고 아무도 가져가지 않았을 때만 */
+        public Optional<Claimed> claim(UserId owner, UUID id, Duration lease) {
+            UUID token = UUID.randomUUID();
+            return pendingPhoto(owner, id).filter(p -> claimed.putIfAbsent(id, token) == null).map(p -> new Claimed(p, token));
+        }
+        public boolean renew(UserId owner, UUID id, UUID token) { return token.equals(claimed.get(id)); }
+        public boolean complete(UserId owner, Asset analyzed, UUID token) {
+            if (!claimed.remove(analyzed.id(), token)) return false;
             photos.computeIfPresent(analyzed.id(), (id, current) -> current.analyzed(analyzed.kind(), analyzed.focus()));
+            return true;
         }
     }
 }

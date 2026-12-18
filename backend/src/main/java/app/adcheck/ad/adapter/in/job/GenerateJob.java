@@ -1,6 +1,7 @@
 package app.adcheck.ad.adapter.in.job;
 
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,7 @@ public class GenerateJob implements JobHandler {
 
 	public String handle(Job job) {
 		try {
-			var r = generate.generate(job.user(), job.requestId(), stage -> queue.progress(job.id(), stage.name()));
+			var r = generate.generate(job.user(), job.requestId(), stage -> queue.progress(job, stage.name()));
 			return json.write(Map.of("contentId", r.contentId().toString(), "version", r.version(), "copyAttempts", r.copyAttempts(),
 				"durationMs", r.durationMs(), "autoPublished", r.autoPublished()));
 		} catch (GenerateAd.InvalidRequest e) {
@@ -44,6 +45,13 @@ public class GenerateJob implements JobHandler {
 		} catch (GenerateAd.RenderFailed e) {
 			throw new PermanentJobFailure("카드를 만들지 못했습니다: " + e.getMessage(), json.write(Map.of("usage", e.usages())));
 		}
+	}
+
+	/** 결과물을 저장한 뒤 완료를 적기 전에 멈춘 작업: 그 결과물로 완료 JSON을 만든다 */
+	@Override
+	public Optional<String> finishedResult(Job job) {
+		return generate.madeBy(job.user(), job.id())
+				.map(c -> json.write(Map.of("contentId", c.id().toString(), "version", c.version(), "recovered", true)));
 	}
 
 	public void onFailed(Job job, String reason) {

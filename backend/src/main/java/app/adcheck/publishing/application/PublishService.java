@@ -67,8 +67,21 @@ public class PublishService {
 	}
 
 	public UUID publish(UserId user, UUID contentId, UUID igAccountId) {
+		return publish(user, contentId, igAccountId, false);
+	}
+
+	/**
+	 * 자동 게시: 결과물마다 한 번만 건다. 예전 게시가 실패로 적혔어도 다시 걸지 않는다
+	 * (결과를 확인하지 못해 실패로 적혔지만 인스타에는 올라갔을 수 있다. 다시 올릴지는 사용자가 정한다)
+	 */
+	public UUID autoPublish(UserId user, UUID contentId, UUID igAccountId) {
+		return publish(user, contentId, igAccountId, true);
+	}
+
+	private UUID publish(UserId user, UUID contentId, UUID igAccountId, boolean once) {
 		return work.locked(user, "publish:" + contentId, () -> {
 			Checked c = check(user, contentId, igAccountId);
+			if (once && !posts.forContent(user, contentId).isEmpty()) throw new ConflictException("이미 게시를 걸었던 광고입니다");
 			for (var p : posts.forContent(user, contentId)) {
 				if (p.status() == Post.Status.PUBLISHED) throw new ConflictException("이미 게시한 광고입니다");
 				if (p.status() == Post.Status.QUEUED) throw new ConflictException("지금 게시하고 있습니다");

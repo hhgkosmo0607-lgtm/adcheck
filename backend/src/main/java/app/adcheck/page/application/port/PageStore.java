@@ -18,7 +18,8 @@ public interface PageStore {
 	List<Page> list(UserId user, UUID productId);
 
 	/** 상태·초안·검수 결과·뺀 글·이미지를 통째로 다시 쓴다 */
-	void save(UserId user, Page page);
+	/** @return 글이 아직 있어 저장했으면 true (그 사이 지워졌으면 false) */
+	boolean save(UserId user, Page page);
 
 	/** @return 지웠으면 true */
 	boolean delete(UserId user, UUID id);

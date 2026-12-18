@@ -57,6 +57,48 @@ public class MonthlyCredits implements OutputCredits {
 	}
 
 	@Override
+	public UUID hold(UserId user) {
+		YearMonth month = thisMonth();
+		Plan plan = plan(user);
+		LocalDate first = month.atDay(1);
+		UUID hold = UUID.randomUUID();
+		if (!store.hold(user, first, allowance(plan), hold)) {
+			var usage = store.usage(user, first);
+			throw new ConflictException(new CreditMonth(plan, month, allowance(plan), usage.extra(), usage.used()).emptyMessage());
+		}
+		return hold;
+	}
+
+	@Override
+	public UUID spend(UserId user, UUID hold, Supplier<UUID> enqueue) {
+		if (hold == null) return spend(user, enqueue);
+		UUID jobId = enqueue.get();
+		if (store.useHold(user, hold, jobId)) return jobId;
+		// 잡아 둔 것이 기한이 지났거나 돌려받았다. 기한이 지났는데 아직 안 돌려받았으면 먼저 돌려받고 새로 쓴다
+		// (그러지 않으면 자기가 잡아 둔 것 때문에 마지막 크레딧에서 거절된다). 없으면 거절되고, 호출하는 쪽 트랜잭션이 등록도 되돌린다
+		store.expireHold(user, hold);
+		YearMonth month = thisMonth();
+		Plan plan = plan(user);
+		LocalDate first = month.atDay(1);
+		if (!store.take(user, first, allowance(plan))) {
+			var usage = store.usage(user, first);
+			throw new ConflictException(new CreditMonth(plan, month, allowance(plan), usage.extra(), usage.used()).emptyMessage());
+		}
+		store.link(user, jobId, first);
+		return jobId;
+	}
+
+	@Override
+	public void keep(UserId user, UUID hold) {
+		store.keepHold(user, hold);
+	}
+
+	@Override
+	public boolean expire(UserId user, UUID hold) {
+		return store.expireHold(user, hold);
+	}
+
+	@Override
 	public void requireLeft(UserId user) {
 		CreditMonth now = balance(user);
 		if (now.empty()) throw new ConflictException(now.emptyMessage());

@@ -53,7 +53,7 @@ public class PublishJob implements JobHandler {
 	public String handle(Job job) {
 		var p = payload(job);
 		UUID postId = UUID.fromString(p.get("postId"));
-		queue.progress(job.id(), JobStage.PUBLISH.name());
+		queue.progress(job, JobStage.PUBLISH.name());
 		var result = publish.handle(job.user(), job.requestId(), postId, UUID.fromString(p.get("contentId")),
 				UUID.fromString(p.get("igAccountId")), Integer.parseInt(p.getOrDefault("deferrals", "0")));
 		return switch (result) {

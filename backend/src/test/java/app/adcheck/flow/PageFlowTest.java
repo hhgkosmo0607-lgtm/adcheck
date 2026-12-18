@@ -1,6 +1,7 @@
 package app.adcheck.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -67,6 +68,9 @@ class PageFlowTest extends ApiTest {
 
 	@Autowired
 	JobWorker worker;
+
+	@Autowired
+	app.adcheck.platform.storage.FileStorage files;
 
 	@Autowired
 	AiUsageStore usage;
@@ -205,7 +209,8 @@ class PageFlowTest extends ApiTest {
 		assertThat(page.path("report").path("passed").asBoolean()).isTrue();
 		assertThat(page.path("images").size()).isEqualTo(2);
 		String image = page.path("images").path(0).asString();
-		assertThat(image).contains("/api/public/files/" + u.id() + "/pages/" + id + "/detail-01.jpg");
+		// 시도마다 새 폴더에 그린다: {사용자}/pages/{글}/{시도}/detail-01.jpg
+		assertThat(image).contains("/api/public/files/" + u.id() + "/pages/" + id + "/").contains("/detail-01.jpg");
 		// 서명 주소로 이미지를 받을 수 있다
 		URI uri = URI.create(image);
 		mvc.perform(get(uri.getRawPath() + "?" + uri.getRawQuery())).andExpect(status().isOk());
@@ -218,6 +223,9 @@ class PageFlowTest extends ApiTest {
 		JsonNode edited = json(patchAs(u, id, Map.of("sectionIndex", 0, "blockIndex", 0, "text", "매일 곁에 두는 텀블러")).andExpect(status().isOk()));
 		assertThat(edited.path("images").size()).isEqualTo(2);
 		verify(painter, times(2)).paint(any());
+		// 저장한 뒤 예전 이미지는 지운다
+		String oldPath = URI.create(image).getRawPath().substring("/api/public/files/".length());
+		assertThatThrownBy(() -> files.get(oldPath)).as("예전 이미지").isInstanceOf(RuntimeException.class);
 		assertThat(painted.getLast().draft().sections().getFirst().blocks().getFirst().text()).isEqualTo("매일 곁에 두는 텀블러");
 
 		// 내보내기: 자사몰에 붙이는 한 덩어리 HTML (사진은 공개 주소)

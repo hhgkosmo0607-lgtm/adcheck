@@ -32,4 +32,4 @@ RequestToPreviewFlowTest·SubjectFlowTest·NotifyFlowTest: 제작·버전·자�
 
 `GenerateAd`는 광고별 자료 대조 뒤 `CatalogReader.advertisingMaterials`를 한 번 호출하고 참고 재료를 넣은 문맥으로 엔진을 실행한다. 재료가 없어도 제작은 계속한다. 테스트: `AdMaterialsFlowTest.java`.
 
-`GenerateAd.java`는 브리프를 읽은 뒤 `CatalogReader.finishPhotoAnalysis`로 그 광고 제품들의 분석 전 사진을 마저 분석하고(기다림) 재료를 읽는다. 사진 종류가 사진 고르기·카드 구성에 쓰이기 때문이다.
+`GenerateAd.java`는 브리프를 읽은 뒤 `CatalogReader.finishPhotoAnalysis`로 그 광고 제품들의 분석 전 사진을 마저 분석하고(기다림) 재료를 읽는다. 사진 종류가 사진 고르기·카드 구성에 쓰이기 때문이다. 기다리는 사이 새로 올린 사진(아직 분석 전)은 이번 재료에서 뺀다. 작업 안에서 돌면 결과물에 작업 번호를 적고, 같은 작업이 다시 돌면(저장 뒤 완료 전에 멈춤) 새로 만들지 않고 그 결과물을 쓴다 (자동 게시가 두 번 걸리지 않는다).

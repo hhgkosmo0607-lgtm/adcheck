@@ -26,6 +26,8 @@ class UserScopeGuardTest {
 	static final Set<Path> ALLOWED = Set.of(
 			Path.of("app/adcheck/platform/common/UserScopedJdbc.java"),
 			Path.of("app/adcheck/platform/job/JobQueue.java"),
+			// 작업 안에서 저장하기 전에 그 작업 줄(작업 대기열)을 잠그고 표만 확인한다. 사용자 데이터는 읽지 않는다.
+			Path.of("app/adcheck/platform/common/JobLeases.java"),
 			Path.of("app/adcheck/catalog/adapter/out/persistence/PhotoAnalysisRepository.java"),
 			Path.of("app/adcheck/platform/ai/ModelConfig.java"),
 			// 제공자별 이번 달 지출 합(지출 한도 판단). 크레딧은 서비스 전체가 함께 쓰므로 모든 사용자의 기록을 더하는

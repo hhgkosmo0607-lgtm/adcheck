@@ -71,7 +71,7 @@ class JobWorkerShutdownTest {
 		});
 		worker.poll();
 		verify(handler, never()).handle(any());
-		verify(queue).release(taken.id());
+		verify(queue).release(taken);
 		verify(queue, never()).done(any(), any());
 	}
 }

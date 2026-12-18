@@ -28,6 +28,9 @@ import app.adcheck.ad.domain.write.EngineResult;
 import app.adcheck.catalog.application.FactFinder;
 import app.adcheck.catalog.application.port.*;
 import app.adcheck.catalog.domain.Product;
+import app.adcheck.ad.domain.context.AdContext;
+import app.adcheck.ad.domain.context.AdPhoto;
+import app.adcheck.shared.domain.JobLease;
 import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.shared.domain.UserId;
@@ -46,6 +49,7 @@ class AiUsageRecordingTest {
 	final CopyEngine engine = mock(CopyEngine.class);
 	final CardMaker maker = mock(CardMaker.class);
 	final ContentStore contents = mock(ContentStore.class);
+	final AfterGenerate afterGenerate = mock(AfterGenerate.class);
 	final LlmUsage call = new LlmUsage(Stage.COPY, "test", 10, 5, 2, BigDecimal.ZERO, 3);
 
 	@Test void briefSuccess() { brief(true); }
@@ -115,6 +119,51 @@ class AiUsageRecordingTest {
 		verifyNoMoreInteractions(usage);
 	}
 
+	/**
+	 * 사진 분석을 기다리는 사이 새로 올린 사진(아직 분석 전)은 이번 광고에 넣지 않는다.
+	 * 전에는 기다림이 끝난 뒤 재료를 다시 읽어, 종류를 모르는 사진이 카드 재료로 들어갔다
+	 */
+	@Test void photoAddedWhileWaitingIsLeftOut() {
+		var generate = generate();
+		var analyzed = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "a.jpg", "image/jpeg", "a.jpg", null);
+		var late = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "b.jpg", "image/jpeg", "b.jpg", null);
+		var base = Samples.ctx();
+		when(catalog.context(eq(user), any(), any(), any()))
+				.thenReturn(new AdContext(base.brand(), base.product(), base.facts(), List.of(analyzed, late)));
+		when(catalog.unanalyzedPhotos(eq(user), any())).thenReturn(java.util.Set.of(late.id()));
+		when(engine.run(any(), any(), any())).thenThrow(new EngineFailure("멈춤", List.of(), List.of(call), List.of()));
+		assertThatThrownBy(() -> generate.generate(user, requestId, s -> {})).isInstanceOf(EngineFailure.class);
+		verify(engine).run(any(), argThat(ctx -> ctx.assets().equals(List.of(analyzed))), any());
+	}
+
+	/**
+	 * 결과물을 저장한 뒤 완료를 적기 전에 멈춰 같은 작업이 다시 돌면, 새로 만들지 않고(AI를 다시 부르지 않고) 그 결과물을 쓴다.
+	 * 자동 게시는 결과물마다 한 번만 걸린다 (PublishService가 거절한다)
+	 */
+	@Test void retriedJobReusesItsContent() throws Exception {
+		var generate = generate();
+		UUID jobId = UUID.randomUUID();
+		var made = mock(app.adcheck.ad.domain.Content.class);
+		when(made.id()).thenReturn(contentId);
+		when(made.version()).thenReturn(3);
+		when(contents.madeBy(user, jobId)).thenReturn(Optional.of(made));
+		var result = ScopedValue.where(JobLease.CURRENT, new JobLease(jobId, UUID.randomUUID())).call(() -> generate.generate(user, requestId, s -> {}));
+		assertThat(result.contentId()).isEqualTo(contentId);
+		assertThat(result.version()).isEqualTo(3);
+		verify(engine, never()).run(any(), any(), any());
+		verify(afterGenerate).afterGenerate(user, Samples.BRAND_ID, contentId);
+	}
+
+	/** 작업 안에서 만든 결과물에는 그 작업 번호를 적는다 (다시 돌 때 찾으려고) */
+	@Test void contentIsLinkedToItsJob() throws Exception {
+		var generate = generate();
+		UUID jobId = UUID.randomUUID();
+		when(engine.run(any(), any(), any())).thenReturn(new EngineResult(null, Samples.productIntro(), List.of(), List.of(call), 1));
+		when(maker.make(any(), any(), any(), any(), any(), any())).thenReturn(new CardMaker.Made(List.of(), null));
+		ScopedValue.where(JobLease.CURRENT, new JobLease(jobId, UUID.randomUUID())).call(() -> generate.generate(user, requestId, s -> {}));
+		verify(contents).linkJob(user, contentId, jobId);
+	}
+
 	GenerateAd generate() {
 		var draft = mock(BriefDraft.class);
 		when(draft.isComplete()).thenReturn(true);
@@ -129,6 +178,6 @@ class AiUsageRecordingTest {
 		when(images.photos(any())).thenReturn(List.of());
 		when(images.forCards(any(), any(), any(), anyBoolean())).thenReturn(new CardImages.CardPhotos(java.util.Map.of(), java.util.Set.of()));
 		return new GenerateAd(requests, contents, catalog, engine, maker, mock(ContentFiles.class), new PhotoPlanner(mock(PhotoPickerAi.class)), images,
-			mock(AfterGenerate.class), mock(AdNotifier.class), () -> 0L, () -> contentId, work, usage);
+			afterGenerate, mock(AdNotifier.class), () -> 0L, () -> contentId, work, usage);
 	}
 }

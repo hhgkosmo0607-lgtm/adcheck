@@ -1,6 +1,7 @@
 package app.adcheck.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -26,14 +27,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
+import app.adcheck.catalog.application.ReadDocument;
 import app.adcheck.page.application.port.PagePainter;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.job.JobWorker;
+import app.adcheck.shared.domain.JobLease;
+import app.adcheck.shared.domain.JobLeaseLost;
+import app.adcheck.shared.domain.UserId;
 import app.adcheck.support.ApiTest;
 import app.adcheck.support.DemoLlmClient;
 import app.adcheck.support.IntegrationTest;
@@ -63,6 +69,10 @@ class StoreFlowTest extends ApiTest {
 
 	@Autowired
 	JobWorker worker;
+	@Autowired
+	JdbcClient jdbc;
+	@Autowired
+	ReadDocument readDocument;
 
 	final List<PagePainter.Sheet> painted = new ArrayList<>();
 
@@ -235,6 +245,32 @@ class StoreFlowTest extends ApiTest {
 		assertThat(failed.path("status").asString()).isEqualTo("FAILED");
 		assertThat(failed.path("error").asString()).contains("문서를 열지 못했어요");
 		assertThat(failed.path("factCount").asInt()).isZero();
+	}
+
+	/**
+	 * 다른 서버가 회수해 간 자료 읽기는 사실을 넣지도, 자료 상태를 바꾸지도 못한다.
+	 * 전에는 늦게 깨어난 서버가 회수한 쪽이 끝낸 뒤에 같은 사실을 한 번 더 넣고 자료를 다시 저장했다
+	 */
+	@Test
+	void reclaimedDocumentJobCannotSaveFacts() throws Exception {
+		User u = newUser();
+		String product = createProduct(u, "회수된 자료");
+		UUID docId = UUID.fromString(json(upload(u, product, "소개서.txt", BROCHURE)).path("id").asString());
+		UUID jobId = jdbc.sql("select id from jobs where payload->>'documentId' = :d").param("d", docId.toString()).query(UUID.class).single();
+		UUID old = jdbc.sql("update jobs set status = 'RUNNING', claim_token = gen_random_uuid() where id = :id returning claim_token")
+				.param("id", jobId).query(UUID.class).single();
+		// 다른 서버가 회수했다 (표가 바뀌었다)
+		jdbc.sql("update jobs set claim_token = gen_random_uuid() where id = :id").param("id", jobId).update();
+		try {
+			assertThatThrownBy(() -> ScopedValue.where(JobLease.CURRENT, new JobLease(jobId, old))
+					.call(() -> readDocument.read(new UserId(u.id()), docId, stage -> {}))).isInstanceOf(JobLeaseLost.class);
+			JsonNode doc = json(getAs(u, "/api/products/{id}/documents", product)).path(0);
+			assertThat(doc.path("factCount").asInt()).isZero();
+			assertThat(doc.path("status").asString()).isNotEqualTo("DONE");
+		} finally {
+			// 대기열은 모든 테스트가 같이 쓰므로 끝낸다
+			jdbc.sql("update jobs set status = 'DONE' where id = :id").param("id", jobId).update();
+		}
 	}
 
 	@Test

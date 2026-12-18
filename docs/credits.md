@@ -7,7 +7,7 @@
 | 항목 | 내용 |
 |---|---|
 | 쓰는 곳 | 블로그 글·상세페이지·인스타 광고를 **요청할 때** 1개 (실패한 글 다시 만들기, 인스타 다시 만들기도 새 요청이라 1개) |
-| 돌려주는 때 | 그 작업이 **실패로 끝났을 때** 한 번만. 성공했거나, 만드는 사이 셀러가 글을 지웠으면 돌려주지 않는다 |
+| 돌려주는 때 | 그 작업이 **실패로 끝났을 때** 한 번만. 만들기 전이나 만드는 사이 셀러가 글을 지웠으면 받은 것이 없으므로 작업을 실패로 끝내 한 번 돌려준다 (2026-12-18부터). 다 만든 뒤 지운 글은 돌려주지 않는다 |
 | 쓰지 않는 곳 | 만든 뒤 문장 고치기·지우기, 구역 순서 바꾸기·사진 바꾸기, 다시 검수, 내보내기, 받은 글 검수, 자료 넣기(사실 뽑기) |
 | 한 달 | 한국 시간 1일 0시에 다시 채워진다 (`adcheck.credits.zone`, 기본 `Asia/Seoul`). 남은 것은 다음 달로 넘어가지 않는다 |
 | 한도 | 요금제(`FREE`·`PAID`)마다 설정 `adcheck.credits.monthly`. 운영자가 그 달에 더 준 수(`extra`)를 더한다 |
@@ -32,11 +32,12 @@
 
 | 곳 | 하는 일 |
 |---|---|
-| `shared.application.port.OutputCredits` | 업무 모듈이 아는 포트: `spend`(쓰고 작업 등록), `refund`(작업 번호로 돌려주기) |
+| `shared.application.port.OutputCredits` | 업무 모듈이 아는 포트: `spend`(쓰고 작업 등록), `hold`(AI 전에 1개 잡아 두기)·`spend(user, hold, …)`(잡은 것으로 등록), `refund`(작업 번호나 잡아 둔 번호로 돌려주기) |
 | `account.application.MonthlyCredits` | 포트 구현. 이번 달 계산, 요금제 한도, 남은 크레딧 조회 |
 | `account.adapter.out.persistence.CreditRepository` | DB. 쓰기는 `used < 한도 + extra`일 때만 1 늘리는 UPDATE 한 문장 |
 | `page.application.PageRequests`, `ad.application.request.SubmitAd` | 작업을 등록할 때 `spend`. 등록이 실패하거나 크레딧이 없으면 같은 트랜잭션이 함께 되돌려진다 |
-| `ad.application.request.CreateAd` → `SubmitAd.checkAvailable` → `OutputCredits.requireLeft` | 인스타 광고 요청에서 **AI를 부르거나 저장하기 전에** 하루 한도와 남은 크레딧을 먼저 본다. 요청 문장이 있으면(AI가 읽어야 완성되는지 안다) 늘, 문장이 없으면 바로 제작에 들어갈 브리프일 때. 여러 제품·주제 광고도 같다. 안내용이며 차감은 지금처럼 등록할 때 `spend` 한 곳에서만 한다 (동시 요청은 그쪽이 막는다). 되묻기 답(`AnswerQuestions`)·다시 만들기(`Regenerate`)는 AI를 부르지 않아 그대로 둔다 |
+| `ad.application.request.CreateAd` → `SubmitAd.hold` → `OutputCredits.hold` | 인스타 광고 요청 문장을 **AI로 읽기 전에** 하루 한도를 보고 크레딧 1개를 DB 한 문장으로 잡아 둔다 (`credit_spends`에 `held_until` 30분과 함께). 마지막 크레딧에 두 요청이 동시에 오면 하나만 잡고 다른 하나는 AI 없이 거절된다. 브리프가 완성되면 잡은 것으로 등록하고(`job_id`를 작업 번호로 바꿈), 되묻기로 끝나거나 오류가 나면 놓는다(`refund`). 서버가 꺼져 놓지 못한 것은 `JobWorker.recover`가 기한 뒤 돌려준다 |
+| `ad.application.request.CreateAd` → `SubmitAd.checkAvailable` → `OutputCredits.requireLeft` | AI를 부르지 않는 광고 요청(문장 없이 바로 제작에 들어갈 브리프, 여러 제품·주제 광고)은 저장하기 전에 하루 한도와 남은 크레딧을 먼저 본다. 안내용이며 차감은 등록할 때 `spend`가 한다 (동시 요청은 그쪽이 막는다. AI를 부르지 않으므로 겹쳐도 비용이 나가지 않는다). 되묻기 답(`AnswerQuestions`)·다시 만들기(`Regenerate`)는 AI를 부르지 않아 그대로 둔다 |
 | `platform.job.JobWorker` | 작업이 실패로 끝나는 모든 길(영구 실패, 재시도 소진, 멈춘 작업)에서 실패 기록과 `refund`를 한 트랜잭션으로 한다. 돌려주기가 실패하면 실패 기록만 따로 남긴다(작업이 처리 중으로 남지 않게). `recover`(5분마다)는 `FAILED`인데 `credit_spends.refunded_at`이 빈 작업을 찾아(`JobQueue.failedWithUnrefundedCredit`) 다시 `refund`한다. 크레딧을 쓰지 않은 작업은 `credit_spends` 줄이 없어 대상이 아니다 |
 | `GET /api/me/credits` | 이번 달 요금제·한도·더 받은 수·쓴 수·남은 수 |
 | `V34__credits.sql` | `credit_plans`(요금제), `credit_months`(달마다 쓴 수·더 받은 수), `credit_spends`(쓴 작업, 돌려준 때) |

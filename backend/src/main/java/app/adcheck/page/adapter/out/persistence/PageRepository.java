@@ -20,6 +20,8 @@ import app.adcheck.page.domain.PageReport;
 import app.adcheck.page.domain.PageStage;
 import app.adcheck.platform.common.Json;
 import app.adcheck.platform.common.UserScopedJdbc;
+import app.adcheck.shared.domain.JobLease;
+import app.adcheck.shared.domain.JobLeaseLost;
 import app.adcheck.shared.domain.JobStatus;
 import app.adcheck.shared.domain.UserId;
 
@@ -56,19 +58,39 @@ public class PageRepository implements PageStore {
 				.param("product", productId).query(this::map).list();
 	}
 
+	/**
+	 * 글 저장. 작업 안이면 그 작업을 아직 가졌는지 같은 문장에서 확인한다 (작업 줄을 잠그고 표를 본다).
+	 * 다른 서버가 회수해 갔으면 저장하지 않고 JobLeaseLost (늦게 끝난 처리가 회수한 쪽 결과를 덮지 않는다).
+	 * @return 글이 있어 저장했으면 true, 지워져 없으면 false
+	 */
 	@Override
-	public void save(UserId user, Page page) {
-		db.sql(user, """
-				update pages set status = :status, stage = :stage, title = :title, draft = cast(:draft as jsonb),
-				    report = cast(:report as jsonb), dropped = cast(:dropped as jsonb), images = cast(:images as jsonb),
-				    error = :error, updated_at = now()
-				where user_id = :userId and id = :id
-				""").param("id", page.id()).param("status", page.status().name())
+	public boolean save(UserId user, Page page) {
+		var lease = JobLease.current();
+		String sql = lease.isEmpty() ? "update pages set " + SET + " where user_id = :userId and id = :id" : """
+				with lease as (
+				    select id from jobs where id = :jobId and status = 'RUNNING' and claim_token = :token for update),
+				saved as (
+				    update pages set %s
+				    where user_id = :userId and id = :id and exists (select 1 from lease)
+				    returning id)
+				select (select count(*) from lease) as leased, (select count(*) from saved) as saved
+				""".formatted(SET);
+		var statement = db.sql(user, sql).param("id", page.id()).param("status", page.status().name())
 				.param("stage", page.stage() == null ? null : page.stage().name(), Types.VARCHAR).param("title", page.title())
 				.param("draft", json.write(page.draft())).param("report", json.write(page.report()))
 				.param("dropped", json.write(page.dropped())).param("images", json.write(page.images()))
-				.param("error", page.error(), Types.VARCHAR).update();
+				.param("error", page.error(), Types.VARCHAR);
+		if (lease.isEmpty()) return statement.update() > 0;
+		var saved = statement.param("jobId", lease.get().jobId()).param("token", lease.get().token())
+				.query((rs, row) -> new long[] { rs.getLong("leased"), rs.getLong("saved") }).single();
+		if (saved[0] == 0) throw new JobLeaseLost(lease.get());
+		return saved[1] > 0;
 	}
+
+	private static final String SET = """
+			status = :status, stage = :stage, title = :title, draft = cast(:draft as jsonb),
+			report = cast(:report as jsonb), dropped = cast(:dropped as jsonb), images = cast(:images as jsonb),
+			error = :error, updated_at = now()""";
 
 	@Override
 	public boolean delete(UserId user, UUID id) {

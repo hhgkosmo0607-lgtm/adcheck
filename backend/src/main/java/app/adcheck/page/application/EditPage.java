@@ -116,7 +116,12 @@ public class EditPage {
 		}
 		var paths = page.kind().rendered() ? images.draw(user, page.id(), page.kind(), draft, materials) : page.images();
 		Page edited = page.edited(draft, report.plus(carried), paths);
-		store.save(user, edited);
+		boolean saved = false;
+		try {
+			saved = store.save(user, edited);
+		} finally {
+			images.settle(page.images(), paths, saved);
+		}
 		return edited;
 	}
 }

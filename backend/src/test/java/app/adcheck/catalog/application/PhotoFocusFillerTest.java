@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import app.adcheck.ad.domain.context.AdPhoto;
 import app.adcheck.catalog.application.port.BrandStore;
@@ -22,18 +21,18 @@ class PhotoFocusFillerTest {
     @Test void waitsForAnalysisAndReadsSavedFocus() {
         var photo = photo(AdPhoto.Kind.PRODUCT, null);
         var focus = new PhotoFocus(0.2, 0.1, 0.5, 0.8);
-        when(analysis.analyze(user, photo.id())).thenReturn(CompletableFuture.completedFuture(null));
+        when(analysis.await(user, photo.id())).thenReturn(true);
         when(brands.asset(user, photo.id())).thenReturn(Optional.of(new Asset(photo.id(), photo.brandId(), photo.productId(),
                 Asset.Kind.PRODUCT, "p.jpg", "image/jpeg", "p.jpg", focus)));
         assertThat(filler.find(user, photo, new byte[]{1})).isEqualTo(focus);
         var order = inOrder(analysis, brands);
-        order.verify(analysis).analyze(user, photo.id());
+        order.verify(analysis).await(user, photo.id());
         order.verify(brands).asset(user, photo.id());
     }
 
     @Test void missingPhotoHasNoFocus() {
         var photo = photo(AdPhoto.Kind.PRODUCT, null);
-        when(analysis.analyze(user, photo.id())).thenReturn(CompletableFuture.completedFuture(null));
+        when(analysis.await(user, photo.id())).thenReturn(true);
         assertThat(filler.find(user, photo, new byte[]{1})).isNull();
     }
 

@@ -106,12 +106,22 @@ public class CreateAd {
 			withCodes.factCodes = in.factCodes();
 			assembled = withCodes.build();
 		}
-		BriefDraft draft = assembled;
 		String text = assembly.requestText();
+		// AI가 읽어야 완성되는지 알 수 있으므로, 비용이 나가기 전에 크레딧 1개를 잡아 둔다 (마지막 크레딧을 두 요청이 함께 쓰지 못한다).
+		// 완성되면 그것으로 등록하고, 아니면(되묻기) 끝에서 놓는다
+		UUID hold = text.isEmpty() ? null : submission.hold(user);
+		try (var kept = submission.keep(user, hold)) {
+			return createProduct(user, in, product, ctx, target, assembled, text, hold);
+		} finally {
+			submission.release(user, hold);
+		}
+	}
+
+	private UUID createProduct(UserId user, NewAd in, AdProduct product, AdContext ctx, String target, BriefDraft assembled,
+			String text, UUID hold) {
+		BriefDraft draft = assembled;
 		BriefReaderAi.Read read = null;
 		if (!text.isEmpty()) {
-			// AI가 읽어야 완성되는지 알 수 있으므로, 비용이 나가기 전에 남은 횟수를 먼저 본다
-			submission.checkAvailable(user);
 			// 고르지 않은 항목만 요청 문장에서 추론하고, 참고 사항(피할 것·분위기)을 뽑는다
 			read = normalizer.extract(text, ctx);
 			draft = BriefResolver.applyExtraction(draft, read.value(), ctx);
@@ -126,7 +136,7 @@ public class CreateAd {
 		if (read != null) usage.record(user, id, null, product.id(), read.usages(), read.succeeded() ? Outcome.SUCCEEDED : Outcome.FAILED);
 		catalogWriter.touch(user, product.id());
 		catalogWriter.touchBrand(user, product.brandId());
-		submission.submitIfComplete(user, id, draft);
+		submission.submitIfComplete(user, id, draft, hold);
 		return id;
 	}
 

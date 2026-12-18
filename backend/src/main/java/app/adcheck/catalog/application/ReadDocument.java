@@ -24,6 +24,7 @@ import app.adcheck.catalog.domain.Product;
 import app.adcheck.catalog.domain.ProductDocument;
 import app.adcheck.catalog.domain.ProductNames;
 import app.adcheck.shared.application.port.AiUsageStore;
+import app.adcheck.shared.application.port.UnitOfWork;
 import app.adcheck.shared.domain.RetryableFailure;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.ai.AiUsageEntry.Outcome;
@@ -37,6 +38,7 @@ import app.adcheck.shared.domain.number.KoreanNumbers;
  * 맞는 제품이 없으면 새 제품을 만든다 (사실이 하나라도 남은 이름만, 문서 하나에 최대 {@link #MAX_NEW_PRODUCTS}개).
  * 가격 칸이 빈 제품은 그 제품의 가격 사실에 적힌 금액으로 채운다.
  * 같은 문서로 다시 불려도 이미 있는 내용은 다시 넣지 않는다.
+ * 결과 저장은 UnitOfWork로 묶는다: 작업 안이면 그 작업을 아직 가졌는지 보고, 다른 서버가 회수해 갔으면 저장하지 않는다(JobLeaseLost).
  */
 public class ReadDocument {
 
@@ -51,10 +53,12 @@ public class ReadDocument {
 	private final DocumentFactAi ai;
 	private final ImageTextAi images;
 	private final AiUsageStore usage;
+	private final UnitOfWork work;
 	private final DocumentFacts rules = new DocumentFacts(new KoreanNumbers());
 
 	public ReadDocument(DocumentStore documents, BrandStore brands, ProductStore products, DocumentFiles files, DocumentReader reader,
-			DocumentFactAi ai, ImageTextAi images, AiUsageStore usage) {
+			DocumentFactAi ai, ImageTextAi images, AiUsageStore usage, UnitOfWork work) {
+		this.work = work;
 		this.documents = documents;
 		this.brands = brands;
 		this.products = products;
@@ -120,15 +124,18 @@ public class ReadDocument {
 			}
 		}
 		usage.record(user, null, null, product.id(), usages, Outcome.SUCCEEDED);
-		// 저장하는 사이 문서가 지워졌으면 넣지 않는다
-		if (documents.find(user, documentId).isEmpty()) return null;
-		for (var fact : kept) {
-			products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
-					BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
-		}
 		int unread = text.totalPages() - pagesSent;
-		documents.save(user, document.done(unread));
-		return new Result(kept.size(), rejected, unread, 0);
+		int dropped = rejected;
+		return work.locked(user, "document:" + documentId, () -> {
+			// 저장하는 사이 문서가 지워졌으면 넣지 않는다
+			if (documents.find(user, documentId).isEmpty()) return null;
+			for (var fact : kept) {
+				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
+						BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
+			}
+			documents.save(user, document.done(unread));
+			return new Result(kept.size(), dropped, unread, 0);
+		});
 	}
 
 	/** 브랜드 문서: 사실마다 제품을 정해 넣는다. 이름이 맞는 제품이 없으면 새로 만든다 */
@@ -185,35 +192,39 @@ public class ReadDocument {
 			}
 		}
 		usage.record(user, null, null, null, usages, Outcome.SUCCEEDED);
-		if (documents.find(user, document.id()).isEmpty()) return null;
-
-		int added = 0;
-		int created = 0;
-		for (var entry : kept.entrySet()) {
-			Product product = target.get(entry.getKey());
-			if (product == null) {
-				if (created >= MAX_NEW_PRODUCTS) {
-					rejected += entry.getValue().size();
-					continue;
-				}
-				UUID id = products.insert(user, brand.id(), newNames.get(entry.getKey()), null, null);
-				product = products.find(user, id).orElseThrow();
-				created++;
-			}
-			// 가격 칸이 빈 제품만 문서의 가격으로 채운다. 이미 있는 가격은 바꾸지 않는다 (다른 값은 확정 대기 사실로 비교한다)
-			if (product.price() == null || product.price().isBlank()) {
-				var price = DocumentFacts.price(entry.getValue());
-				if (price.isPresent()) products.update(user, product.id(), product.name(), price.get(), product.salesUrl(), null);
-			}
-			for (var fact : entry.getValue()) {
-				products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
-						BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
-				added++;
-			}
-		}
 		int unread = text.totalPages() - pagesSent;
-		documents.save(user, document.done(unread));
-		return new Result(added, rejected, unread, created);
+		int sortedOut = rejected;
+		return work.locked(user, "document:" + document.id(), () -> {
+			if (documents.find(user, document.id()).isEmpty()) return null;
+
+			int added = 0;
+			int created = 0;
+			int dropped = sortedOut;
+			for (var entry : kept.entrySet()) {
+				Product product = target.get(entry.getKey());
+				if (product == null) {
+					if (created >= MAX_NEW_PRODUCTS) {
+						dropped += entry.getValue().size();
+						continue;
+					}
+					UUID id = products.insert(user, brand.id(), newNames.get(entry.getKey()), null, null);
+					product = products.find(user, id).orElseThrow();
+					created++;
+				}
+				// 가격 칸이 빈 제품만 문서의 가격으로 채운다. 이미 있는 가격은 바꾸지 않는다 (다른 값은 확정 대기 사실로 비교한다)
+				if (product.price() == null || product.price().isBlank()) {
+					var price = DocumentFacts.price(entry.getValue());
+					if (price.isPresent()) products.update(user, product.id(), product.name(), price.get(), product.salesUrl(), null);
+				}
+				for (var fact : entry.getValue()) {
+					products.addFact(user, product, BrandFact.pendingDraft(fact.content(), evidence(fact, read.fromImages()),
+							BrandFact.Source.document(document.name(), fact.locator(), fact.quote())), document.id());
+					added++;
+				}
+			}
+			documents.save(user, document.done(unread));
+			return new Result(added, dropped, unread, created);
+		});
 	}
 
 	/**

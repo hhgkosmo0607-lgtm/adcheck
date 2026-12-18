@@ -100,12 +100,36 @@ class MonthlyCreditsTest {
 			return true;
 		}
 
+		public boolean hold(UserId user, LocalDate month, int allowance, UUID hold) {
+			if (!take(user, month, allowance)) return false;
+			holds.put(hold, month);
+			return true;
+		}
+
+		final Map<UUID, LocalDate> holds = new HashMap<>();
+
+		public boolean useHold(UserId user, UUID hold, UUID jobId) {
+			LocalDate month = holds.remove(hold);
+			if (month == null) return false;
+			links.put(jobId, month);
+			return true;
+		}
+
+		public boolean keepHold(UserId user, UUID hold) {
+			return holds.containsKey(hold);
+		}
+
+		public boolean expireHold(UserId user, UUID hold) {
+			return refund(user, hold);
+		}
+
 		public void link(UserId user, UUID jobId, LocalDate month) {
 			links.put(jobId, month);
 		}
 
 		public boolean refund(UserId user, UUID jobId) {
 			LocalDate month = links.remove(jobId);
+			if (month == null) month = holds.remove(jobId);
 			if (month == null) return false;
 			used.merge(month, -1, Integer::sum);
 			return true;

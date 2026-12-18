@@ -282,6 +282,73 @@ class InstagramFlowTest extends ApiTest {
 		verify(ig, org.mockito.Mockito.times(1)).publishCarousel(anyString(), anyString(), anyList(), anyString(), anyList());
 	}
 
+	/**
+	 * 결과물을 저장하고 자동 게시까지 건 뒤 완료를 적기 전에 서버가 꺼져 같은 작업이 다시 돌아도, 새 결과물을 만들어 또 올리지 않는다.
+	 * 전에는 다시 돈 작업이 새 결과물을 만들어 인스타에 두 번 올렸다
+	 */
+	@Test
+	void retriedGenerateJobDoesNotPostTwice() throws Exception {
+		connect("good-code");
+		when(ig.publishCarousel(anyString(), anyString(), anyList(), anyString(), anyList())).thenReturn("media-once");
+		when(ig.permalink("media-once", "IGAA-long-lived-secret-9876")).thenReturn("https://instagram.com/p/once");
+		putAs(u, "/api/brands/{id}/instagram/auto-publish", Map.of("enabled", true), brand).andExpect(status().isNoContent());
+		JsonNode content = makeContent();
+		drain();
+		UUID requestId = jdbc.sql("select request_id from contents where id = :c").param("c", UUID.fromString(content.path("id").asString()))
+				.query(UUID.class).single();
+		// 완료를 적기 전에 멈춘 것처럼 되돌려 다시 돌린다
+		jdbc.sql("""
+				update jobs set status = 'QUEUED', run_after = now()
+				where user_id = :u and kind = 'GENERATE' and request_id = :r
+				""").param("u", u.id()).param("r", requestId).update();
+		drain();
+		assertThat(jdbc.sql("select count(*) from contents where request_id = :r").param("r", requestId).query(Integer.class).single())
+				.isEqualTo(1);
+		verify(ig, org.mockito.Mockito.times(1)).publishCarousel(anyString(), anyString(), anyList(), anyString(), anyList());
+	}
+
+	/**
+	 * 자동 게시가 인스타에는 올라갔는데 응답이 끊겨 실패로 적힌 뒤 같은 작업이 다시 돌아도, 다시 올리지 않는다.
+	 * 전에는 실패한 게시를 중복 검사에서 빼서 다시 돈 작업이 한 번 더 올렸다 (다시 올릴지는 사용자가 정한다)
+	 */
+	@Test
+	void retriedGenerateJobDoesNotRepostAfterAnUnknownResult() throws Exception {
+		connect("good-code");
+		when(ig.publishCarousel(anyString(), anyString(), anyList(), anyString(), anyList()))
+				.thenThrow(new InstagramException(InstagramException.Kind.NETWORK, "응답 없음"));
+		putAs(u, "/api/brands/{id}/instagram/auto-publish", Map.of("enabled", true), brand).andExpect(status().isNoContent());
+		JsonNode content = makeContent();
+		drain();
+		JsonNode post = json(getAs(u, "/api/contents/{id}/posts", content.path("id").asString())).path(0);
+		assertThat(post.path("status").asString()).isEqualTo("FAILED");
+		UUID requestId = jdbc.sql("select request_id from contents where id = :c").param("c", UUID.fromString(content.path("id").asString()))
+				.query(UUID.class).single();
+		jdbc.sql("""
+				update jobs set status = 'QUEUED', run_after = now()
+				where user_id = :u and kind = 'GENERATE' and request_id = :r
+				""").param("u", u.id()).param("r", requestId).update();
+		drain();
+		verify(ig, org.mockito.Mockito.times(1)).publishCarousel(anyString(), anyString(), anyList(), anyString(), anyList());
+		assertThat(json(getAs(u, "/api/contents/{id}/posts", content.path("id").asString())).size()).isEqualTo(1);
+	}
+
+	/**
+	 * 마지막 시도에서 결과물을 저장한 직후 서버가 꺼진 작업은, 회수할 때 실패(환급)가 아니라 완료로 끝난다.
+	 * 전에는 시도 횟수를 다 쓴 작업을 결과물을 보지 않고 실패로 끝내, 광고와 환급이 함께 남았다
+	 */
+	@Test
+	void reclaimedLastAttemptThatSavedItsAdEndsDone() throws Exception {
+		JsonNode content = makeContent();
+		UUID requestId = jdbc.sql("select request_id from contents where id = :c").param("c", UUID.fromString(content.path("id").asString()))
+				.query(UUID.class).single();
+		UUID jobId = jdbc.sql("""
+				update jobs set status = 'RUNNING', attempts = max_attempts, locked_at = now() - interval '10 minutes'
+				where user_id = :u and kind = 'GENERATE' and request_id = :r returning id
+				""").param("u", u.id()).param("r", requestId).query(UUID.class).single();
+		worker.recover();
+		assertThat(jdbc.sql("select status from jobs where id = :id").param("id", jobId).query(String.class).single()).isEqualTo("DONE");
+	}
+
 	// ---- 검토에서 나온 문제들 ----
 
 	@Test

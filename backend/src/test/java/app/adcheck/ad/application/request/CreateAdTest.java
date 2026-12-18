@@ -165,11 +165,14 @@ class CreateAdTest {
 		UUID id = UUID.randomUUID();
 		when(requests.insert(eq(user), eq("추가 요청"), any(), eq(AdRequest.Phase.NEEDS_INPUT))).thenReturn(id);
 		when(normalizer.extract(eq("추가 요청"), any())).thenReturn(new BriefReaderAi.Read(BriefExtraction.none(), List.of(), true));
+		UUID hold = UUID.randomUUID();
+		when(submission.hold(user)).thenReturn(hold);
 		assertThat(create.create(user, new CreateAd.NewAd(Samples.PRODUCT_ID, "  추가 요청  ", null, template, null, "  새 대상  ", "  말투  ", Look.NONE, Genre.GOODS, template.mixed() ? null : 4))).isEqualTo(id);
 		var context = ArgumentCaptor.forClass(AdContext.class);
 		var draft = ArgumentCaptor.forClass(BriefDraft.class);
 		var order = inOrder(normalizer, writer, requests, submission);
-		order.verify(submission).checkAvailable(user);
+		// AI를 부르기 전에 크레딧을 잡아 두고, 그것으로 등록한 뒤 놓는다 (이미 썼으면 놓기는 아무것도 하지 않는다)
+		order.verify(submission).hold(user);
 		order.verify(normalizer).extract(eq("추가 요청"), context.capture());
 		order.verify(writer).setTarget(user, Samples.PRODUCT_ID, "새 대상");
 		order.verify(writer).rememberLook(user, Samples.BRAND_ID, "말투", Look.NONE);
@@ -177,7 +180,8 @@ class CreateAdTest {
 		order.verify(requests).insert(eq(user), eq("추가 요청"), draft.capture(), eq(AdRequest.Phase.NEEDS_INPUT));
 		order.verify(writer).touch(user, Samples.PRODUCT_ID);
 		order.verify(writer).touchBrand(user, Samples.BRAND_ID);
-		order.verify(submission).submitIfComplete(user, id, draft.getValue());
+		order.verify(submission).submitIfComplete(user, id, draft.getValue(), hold);
+		order.verify(submission).release(user, hold);
 		order.verifyNoMoreInteractions();
 		assertThat(context.getValue().product()).isEqualTo(ctx.product().withTarget("새 대상"));
 		assertThat(context.getValue().products()).containsExactly(ctx.product().withTarget("새 대상"));
@@ -210,7 +214,7 @@ class CreateAdTest {
 	@Test
 	void noCreditLeftRefusesBeforeAiAndWritesNothing() {
 		product();
-		doThrow(new ConflictException("다 썼어요")).when(submission).checkAvailable(user);
+		doThrow(new ConflictException("다 썼어요")).when(submission).hold(user);
 		assertThatThrownBy(() -> create.create(user, input(4, null, Look.NONE, "새 대상", "추가 요청")))
 				.isInstanceOf(ConflictException.class).hasMessage("다 썼어요");
 		verifyNoInteractions(normalizer, writer, requests);
