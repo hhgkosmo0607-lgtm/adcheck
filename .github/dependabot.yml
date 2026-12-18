@@ -9,7 +9,14 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # Node 타입은 실제로 돌리는 Node(24, CI·Dockerfile)에 맞춘다. Node를 올릴 때 같이 올린다
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # 검사에서 뺐다 (test.yml 주석). v6부터 캐시 부분이 별도 상용 약관
+      - dependency-name: "gradle/actions"
