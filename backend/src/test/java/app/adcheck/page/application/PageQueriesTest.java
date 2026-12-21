@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheets;
+import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.BlockType;
 import app.adcheck.page.domain.Page;
@@ -25,6 +27,7 @@ import app.adcheck.page.domain.Section;
 import app.adcheck.page.domain.SectionKind;
 import app.adcheck.shared.domain.UserId;
 import app.adcheck.shared.domain.error.ConflictException;
+import app.adcheck.shared.domain.error.NotFoundException;
 import app.adcheck.support.Samples;
 
 /** 내보내기는 저장해 둔 검수 결과를 믿지 않고 지금 사실로 다시 본다. */
@@ -36,11 +39,14 @@ class PageQueriesTest {
 	private final ProductSheets catalog = mock(ProductSheets.class);
 	private final PageQueries queries = new PageQueries(store, catalog);
 
-	private Page passedPage() {
-		var draft = new PageDraft("온기로 텀블러 이야기", List.of(new Section(SectionKind.BODY, "본문", null,
+	private PageDraft draft() {
+		return new PageDraft("온기로 텀블러 이야기", List.of(new Section(SectionKind.BODY, "본문", null,
 				List.of(new Block(BlockType.TEXT, "아침에 담은 커피가 12시간 뒤에도 따뜻해요.", List.of("fact_01"))))));
+	}
+
+	private Page passedPage() {
 		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.BLOG, PageOptions.defaults())
-				.finished(draft, PageReport.NONE, List.of(), List.of());
+				.finished(draft(), PageReport.NONE, List.of(), List.of());
 		store.insert(USER, page);
 		return page;
 	}
@@ -61,6 +67,43 @@ class PageQueriesTest {
 		assertThatThrownBy(() -> queries.export(USER, page.id(), "md", path -> path)).isInstanceOf(ConflictException.class);
 		assertThat(store.pages.get(page.id()).report().failures()).extracting(f -> f.rule()).contains(Rule.UNKNOWN_FACT);
 		assertThat(store.pages.get(page.id()).exportable()).isFalse();
+	}
+
+	private Page detailPage() {
+		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.DETAIL, PageOptions.defaults())
+				.finished(draft(), PageReport.NONE, List.of(), List.of("before.jpg"));
+		store.insert(USER, page);
+		return page;
+	}
+
+	@Test
+	void failedExportCannotRestoreAnOlderDraftAndImages() {
+		Page before = detailPage();
+		var edited = before.edited(new PageDraft("고친 글", before.draft().sections()), PageReport.NONE, List.of("after.jpg"));
+		var ctx = Samples.sheet();
+		when(catalog.sheet(any(), any())).thenAnswer(call -> {
+			// 내보내기가 글을 읽은 뒤 다른 요청이 고치기를 마쳤다
+			store.save(USER, edited);
+			return new ProductSheet(ctx.brand(), ctx.product(), List.of(), ctx.photos());
+		});
+		assertThatThrownBy(() -> queries.export(USER, before.id(), "html", path -> path)).isInstanceOf(ConflictException.class);
+		assertThat(store.find(USER, before.id())).contains(edited);
+	}
+
+	@Test
+	void deletedWhileDrawingReturnsNotFoundAndDiscardsNewImages() {
+		Page page = detailPage();
+		when(catalog.sheet(any(), any())).thenReturn(Samples.sheet());
+		var files = mock(PageFiles.class);
+		when(files.write(any(), any(), any())).thenReturn(List.of("new.jpg"));
+		var edit = new EditPage(store, catalog, new PageImages(sheet -> {
+			store.delete(USER, page.id());
+			return List.of(new byte[] { 1 });
+		}, files));
+		assertThatThrownBy(() -> edit.edit(USER, page.id(), 0, 0, "따뜻한 커피", false))
+				.isInstanceOf(NotFoundException.class).hasMessageContaining("글");
+		verify(files).delete(List.of("new.jpg"));
+		assertThat(store.find(USER, page.id())).isEmpty();
 	}
 
 	@Test

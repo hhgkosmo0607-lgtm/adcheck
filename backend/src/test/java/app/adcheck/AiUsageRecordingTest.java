@@ -25,8 +25,14 @@ import app.adcheck.ad.domain.brief.BriefExtraction;
 import app.adcheck.ad.domain.look.Look;
 import app.adcheck.ad.domain.write.EngineFailure;
 import app.adcheck.ad.domain.write.EngineResult;
+import app.adcheck.catalog.application.AdMaterialFinder;
+import app.adcheck.catalog.application.BrandService;
+import app.adcheck.catalog.application.CatalogForAds;
 import app.adcheck.catalog.application.FactFinder;
+import app.adcheck.catalog.application.PhotoAnalysis;
 import app.adcheck.catalog.application.port.*;
+import app.adcheck.catalog.domain.Asset;
+import app.adcheck.catalog.domain.Brand;
 import app.adcheck.catalog.domain.Product;
 import app.adcheck.ad.domain.context.AdContext;
 import app.adcheck.ad.domain.context.AdPhoto;
@@ -126,11 +132,10 @@ class AiUsageRecordingTest {
 	@Test void photoAddedWhileWaitingIsLeftOut() {
 		var generate = generate();
 		var analyzed = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "a.jpg", "image/jpeg", "a.jpg", null);
-		var late = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "b.jpg", "image/jpeg", "b.jpg", null);
+		var late = new AdPhoto(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, AdPhoto.Kind.PRODUCT, "b.jpg", "image/jpeg", "b.jpg", null, true);
 		var base = Samples.ctx();
 		when(catalog.context(eq(user), any(), any(), any()))
 				.thenReturn(new AdContext(base.brand(), base.product(), base.facts(), List.of(analyzed, late)));
-		when(catalog.unanalyzedPhotos(eq(user), any())).thenReturn(java.util.Set.of(late.id()));
 		when(engine.run(any(), any(), any())).thenThrow(new EngineFailure("멈춤", List.of(), List.of(call), List.of()));
 		assertThatThrownBy(() -> generate.generate(user, requestId, s -> {})).isInstanceOf(EngineFailure.class);
 		verify(engine).run(any(), argThat(ctx -> ctx.assets().equals(List.of(analyzed))), any());
@@ -164,12 +169,36 @@ class AiUsageRecordingTest {
 		verify(contents).linkJob(user, contentId, jobId);
 	}
 
+	@Test void photoAnalyzedJustAfterReadingMaterialsCannotUseItsDefaultKind() {
+		var brands = mock(BrandStore.class);
+		var products = mock(ProductStore.class);
+		var reader = new CatalogForAds(new BrandService(brands, products), products, brands,
+				mock(AdMaterialFinder.class), mock(PhotoAnalysis.class));
+		var pending = new Asset(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, Asset.Kind.PRODUCT,
+				"late.jpg", "image/jpeg", "late.jpg", null, Asset.AnalysisStatus.PENDING);
+		when(products.find(user, Samples.PRODUCT_ID)).thenReturn(Optional.of(
+				new Product(Samples.PRODUCT_ID, Samples.BRAND_ID, "텀블러", null, null)));
+		when(brands.find(user, Samples.BRAND_ID)).thenReturn(Optional.of(
+				new Brand(Samples.BRAND_ID, "온기로", null, null, null, List.of(), null)));
+		// 재료를 읽을 때는 분석 전이지만, 다시 조회하면 이미 사용 장면으로 분류됐다
+		when(brands.productPhotos(user, Samples.PRODUCT_ID)).thenReturn(List.of(pending))
+				.thenReturn(List.of(pending.analyzed(Asset.Kind.SCENE, null)));
+		var generate = generate(reader);
+		when(engine.run(any(), any(), any())).thenThrow(new EngineFailure("멈춤", List.of(), List.of(call), List.of()));
+		assertThatThrownBy(() -> generate.generate(user, requestId, s -> {})).isInstanceOf(EngineFailure.class);
+		verify(engine).run(any(), argThat(ctx -> ctx.assets().isEmpty()), any());
+	}
+
 	GenerateAd generate() {
+		when(catalog.context(eq(user), any(), any(), any())).thenReturn(Samples.ctx());
+		return generate(catalog);
+	}
+
+	GenerateAd generate(CatalogReader reader) {
 		var draft = mock(BriefDraft.class);
 		when(draft.isComplete()).thenReturn(true);
 		when(draft.toBrief()).thenReturn(Samples.brief(TemplateType.PRODUCT_INTRO));
 		when(requests.find(user, requestId)).thenReturn(Optional.of(new AdRequest(requestId, Samples.BRAND_ID, Samples.PRODUCT_ID, "", draft, AdRequest.Phase.SUBMITTED, null)));
-		when(catalog.context(eq(user), any(), any(), any())).thenReturn(Samples.ctx());
 		UnitOfWork work = new UnitOfWork() {
 			public <T> T locked(UserId u, String scope, Supplier<T> action) { return action.get(); }
 		};
@@ -177,7 +206,7 @@ class AiUsageRecordingTest {
 		when(images.renderInput(any(), any(), any(), any(), any())).thenCallRealMethod();
 		when(images.photos(any())).thenReturn(List.of());
 		when(images.forCards(any(), any(), any(), anyBoolean())).thenReturn(new CardImages.CardPhotos(java.util.Map.of(), java.util.Set.of()));
-		return new GenerateAd(requests, contents, catalog, engine, maker, mock(ContentFiles.class), new PhotoPlanner(mock(PhotoPickerAi.class)), images,
+		return new GenerateAd(requests, contents, reader, engine, maker, mock(ContentFiles.class), new PhotoPlanner(mock(PhotoPickerAi.class)), images,
 			afterGenerate, mock(AdNotifier.class), () -> 0L, () -> contentId, work, usage);
 	}
 }

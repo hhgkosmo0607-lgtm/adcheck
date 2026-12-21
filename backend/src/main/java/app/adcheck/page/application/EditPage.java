@@ -122,6 +122,7 @@ public class EditPage {
 		} finally {
 			images.settle(page.images(), paths, saved);
 		}
+		if (!saved) throw new NotFoundException("글");
 		return edited;
 	}
 }

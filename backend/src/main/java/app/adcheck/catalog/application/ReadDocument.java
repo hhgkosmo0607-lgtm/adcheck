@@ -1,6 +1,7 @@
 package app.adcheck.catalog.application;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -38,7 +39,7 @@ import app.adcheck.shared.domain.number.KoreanNumbers;
  * 맞는 제품이 없으면 새 제품을 만든다 (사실이 하나라도 남은 이름만, 문서 하나에 최대 {@link #MAX_NEW_PRODUCTS}개).
  * 가격 칸이 빈 제품은 그 제품의 가격 사실에 적힌 금액으로 채운다.
  * 같은 문서로 다시 불려도 이미 있는 내용은 다시 넣지 않는다.
- * 결과 저장은 UnitOfWork로 묶는다: 작업 안이면 그 작업을 아직 가졌는지 보고, 다른 서버가 회수해 갔으면 저장하지 않는다(JobLeaseLost).
+ * 단계와 결과를 저장할 때마다 UnitOfWork에서 작업 표를 확인한다. 다른 서버가 회수해 갔으면 저장하지 않는다(JobLeaseLost).
  */
 public class ReadDocument {
 
@@ -75,8 +76,7 @@ public class ReadDocument {
 	 * @param unreadPages 못 읽은 쪽 수
 	 * @param newProducts 새로 만든 제품 수 (브랜드 문서에서만)
 	 */
-	public record Result(int added, int rejected, int unreadPages, int newProducts) {
-	}
+	public record Result(int added, int rejected, int unreadPages, int newProducts) { }
 
 	/**
 	 * @return 뽑은 결과. 그 사이 문서나 제품이 지워졌으면 null
@@ -91,7 +91,6 @@ public class ReadDocument {
 
 		stage(user, document, ProductDocument.Stage.READ, progress);
 		var text = reader.read(document.name(), files.read(document.storagePath()));
-
 		stage(user, document, ProductDocument.Stage.EXTRACT, progress);
 		var usages = new ArrayList<LlmUsage>();
 		var read = pages(user, document, text, product.id(), usages);
@@ -145,7 +144,6 @@ public class ReadDocument {
 
 		stage(user, document, ProductDocument.Stage.READ, progress);
 		var text = reader.read(document.name(), files.read(document.storagePath()));
-
 		stage(user, document, ProductDocument.Stage.EXTRACT, progress);
 		var usages = new ArrayList<LlmUsage>();
 		List<Product> existing = products.list(user, brand.id());
@@ -194,13 +192,14 @@ public class ReadDocument {
 		usage.record(user, null, null, null, usages, Outcome.SUCCEEDED);
 		int unread = text.totalPages() - pagesSent;
 		int sortedOut = rejected;
+		// 다른 문서와 잠금 순서가 같도록 기존 제품은 ID순으로, 새 제품끼리는 문서에 나온 순서대로 처리한다
+		var ordered = new ArrayList<>(kept.entrySet());
+		ordered.sort(Comparator.comparing(e -> target.containsKey(e.getKey()) ? e.getKey() : "new"));
 		return work.locked(user, "document:" + document.id(), () -> {
 			if (documents.find(user, document.id()).isEmpty()) return null;
-
-			int added = 0;
-			int created = 0;
+			int added = 0, created = 0;
 			int dropped = sortedOut;
-			for (var entry : kept.entrySet()) {
+			for (var entry : ordered) {
 				Product product = target.get(entry.getKey());
 				if (product == null) {
 					if (created >= MAX_NEW_PRODUCTS) {
@@ -292,7 +291,10 @@ public class ReadDocument {
 	}
 
 	private void stage(UserId user, ProductDocument document, ProductDocument.Stage stage, Consumer<ProductDocument.Stage> progress) {
-		documents.save(user, document.running(stage));
+		work.locked(user, "document:" + document.id(), () -> {
+			documents.save(user, document.running(stage));
+			return null;
+		});
 		progress.accept(stage);
 	}
 }

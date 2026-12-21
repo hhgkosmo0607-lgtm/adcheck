@@ -2,7 +2,6 @@ package app.adcheck.ad.application.port;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import app.adcheck.ad.domain.context.AdBrand;
@@ -31,9 +30,6 @@ public interface CatalogReader {
 
     /** 뒤에서 아직 분석 중인 제품 사진을 마저 분석한다 (광고 제작 작업이 시작할 때만, 기다림). 화면 요청에서는 부르지 않는다 */
     default void finishPhotoAnalysis(UserId user, List<UUID> productIds) { }
-
-    /** 그 제품들의 아직 분석 전인 사진 (기다리는 사이 새로 올린 사진 등). 광고 제작은 이 사진을 쓰지 않는다 */
-    default Set<UUID> unanalyzedPhotos(UserId user, List<UUID> productIds) { return Set.of(); }
 
     /** 광고 한 편의 참고 재료. 수집 실패는 빈 목록으로 돌려준다. */
     default List<AdMaterial> advertisingMaterials(UserId user, UUID requestId, AdContext context) { return List.of(); }

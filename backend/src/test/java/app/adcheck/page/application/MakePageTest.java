@@ -31,6 +31,7 @@ import app.adcheck.page.domain.Page;
 import app.adcheck.page.domain.PageDraft;
 import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.PageOptions;
+import app.adcheck.page.domain.PageReport;
 import app.adcheck.page.domain.PageStage;
 import app.adcheck.page.domain.Rule;
 import app.adcheck.page.domain.Section;
@@ -63,6 +64,9 @@ class MakePageTest {
 		public boolean save(UserId user, Page page) {
 			if (saveError != null && page.done()) throw saveError; // 마지막 저장에서 회수를 알아챈다
 			return pages.computeIfPresent(page.id(), (id, old) -> page) != null;
+		}
+		public void saveReportIfUnchanged(UserId user, Page checked, PageReport report) {
+			pages.replace(checked.id(), checked, checked.edited(checked.draft(), report, checked.images()));
 		}
 		public boolean delete(UserId user, UUID id) { return pages.remove(id) != null; }
 	}

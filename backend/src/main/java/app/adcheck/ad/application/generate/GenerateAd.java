@@ -94,7 +94,7 @@ public class GenerateAd {
 		// 기다리는 사이 새로 올린 사진은 아직 분석 전이다: 이번 광고에는 쓰지 않는다 (종류를 모른 채 카드에 넣지 않는다)
 		AdContext ctx = CreativeMaterials.applyLookForNew(
 				catalog.context(user, brief.brandId(), brief.productId(), brief.subject()).onlyFacts(brief.factCodes())
-						.withoutAssets(catalog.unanalyzedPhotos(user, photoProducts)), brief.look(), brief.subject(),
+						.withoutPendingPhotos(), brief.look(), brief.subject(),
 				Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.of("Asia/Seoul")).toLocalDate());
 		long start = clock.millis();
         ctx = ctx.withMaterials(catalog.advertisingMaterials(user, requestId, ctx));

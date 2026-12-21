@@ -80,7 +80,7 @@ public class PageQueries {
 		var materials = PageMaterials.of(catalog.sheet(user, page.productId()), page.options(), catalog.retiredFacts(user, page.productId()));
 		PageReport fresh = materials.check(page.draft(), page.locale()).plus(page.report().checks());
 		if (!fresh.passed()) {
-			store.save(user, page.edited(page.draft(), fresh, page.images()));
+			store.saveReportIfUnchanged(user, page, fresh);
 			throw new ConflictException("제품 사실이 바뀌어 다시 검수했더니 걸린 곳이 있어요. 고친 뒤 내보낼 수 있어요");
 		}
 		String color = catalog.brandColor(user, page.brandId()).orElse(null);

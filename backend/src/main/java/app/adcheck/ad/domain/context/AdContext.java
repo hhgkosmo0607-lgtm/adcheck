@@ -2,7 +2,6 @@ package app.adcheck.ad.domain.context;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
 import java.util.Set;
 import java.util.Optional;
 
@@ -16,10 +15,9 @@ public record AdContext(AdBrand brand, AdProduct product, List<AdFact> facts, Li
 		this(brand, product, facts, assets, products, List.of());
 	}
 
-	/** 그 사진들을 뺀 재료 (예: 아직 분석 전인 사진) */
-	public AdContext withoutAssets(Set<UUID> ids) {
-		if (ids.isEmpty()) return this;
-		return new AdContext(brand, product, facts, assets.stream().filter(a -> !ids.contains(a.id())).toList(), products, materials);
+	/** 종류를 읽은 시점에 아직 분석 전이었던 사진은 이번 광고에서 뺀다 */
+	public AdContext withoutPendingPhotos() {
+		return new AdContext(brand, product, facts, assets.stream().filter(a -> !a.needsAnalysis()).toList(), products, materials);
 	}
 
 	public AdContext withMaterials(List<AdMaterial> materials) {

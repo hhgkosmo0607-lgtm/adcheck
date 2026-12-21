@@ -25,12 +25,21 @@ public class StoredPageFiles implements PageFiles {
 		// 시도마다 새 폴더: 회수당한 서버가 늦게 그려도 지금 글의 이미지를 덮어쓰거나 지우지 않는다
 		String folder = PageFiles.folder(user, pageId) + UUID.randomUUID() + "/";
 		var paths = new ArrayList<String>();
-		for (int i = 0; i < jpegs.size(); i++) {
-			String path = "%sdetail-%02d.jpg".formatted(folder, i + 1);
-			storage.put(path, jpegs.get(i), "image/jpeg");
-			paths.add(path);
+		try {
+			for (int i = 0; i < jpegs.size(); i++) {
+				String path = "%sdetail-%02d.jpg".formatted(folder, i + 1);
+				storage.put(path, jpegs.get(i), "image/jpeg");
+				paths.add(path);
+			}
+			return paths;
+		} catch (RuntimeException failure) {
+			try {
+				storage.deleteAll(folder);
+			} catch (RuntimeException cleanup) {
+				failure.addSuppressed(cleanup);
+			}
+			throw failure;
 		}
-		return paths;
 	}
 
 	@Override

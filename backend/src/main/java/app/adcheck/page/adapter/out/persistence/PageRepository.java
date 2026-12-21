@@ -93,6 +93,17 @@ public class PageRepository implements PageStore {
 			error = :error, updated_at = now()""";
 
 	@Override
+	public void saveReportIfUnchanged(UserId user, Page checked, PageReport report) {
+		db.sql(user, """
+				update pages set report = cast(:report as jsonb), updated_at = now()
+				where user_id = :userId and id = :id and status = :status
+				    and draft = cast(:draft as jsonb) and images = cast(:images as jsonb) and report = cast(:previous as jsonb)
+				""").param("id", checked.id()).param("status", checked.status().name())
+				.param("draft", json.write(checked.draft())).param("images", json.write(checked.images()))
+				.param("previous", json.write(checked.report())).param("report", json.write(report)).update();
+	}
+
+	@Override
 	public boolean delete(UserId user, UUID id) {
 		return db.sql(user, "delete from pages where user_id = :userId and id = :id").param("id", id).update() > 0;
 	}

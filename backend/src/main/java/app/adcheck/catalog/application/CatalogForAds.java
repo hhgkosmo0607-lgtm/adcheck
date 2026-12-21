@@ -1,8 +1,6 @@
 package app.adcheck.catalog.application;
 
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,12 +49,6 @@ public class CatalogForAds implements CatalogReader, CatalogWriter {
 	@Override
 	public void finishPhotoAnalysis(UserId user, List<UUID> productIds) {
 		productIds.stream().filter(Objects::nonNull).distinct().forEach(id -> analysis.finishPending(user, id));
-	}
-
-	@Override
-	public Set<UUID> unanalyzedPhotos(UserId user, List<UUID> productIds) {
-		return productIds.stream().filter(Objects::nonNull).distinct().flatMap(id -> brands.productPhotos(user, id).stream())
-				.filter(Asset::needsAnalysis).map(Asset::id).collect(Collectors.toSet());
 	}
 
 	@Override
@@ -118,7 +110,8 @@ public class CatalogForAds implements CatalogReader, CatalogWriter {
 	}
 
 	private static AdPhoto photo(Asset a) {
-		return new AdPhoto(a.id(), a.brandId(), a.productId(), AdPhoto.Kind.valueOf(a.kind().name()), a.storagePath(), a.contentType(), a.originalName(), a.focus());
+		return new AdPhoto(a.id(), a.brandId(), a.productId(), AdPhoto.Kind.valueOf(a.kind().name()), a.storagePath(),
+				a.contentType(), a.originalName(), a.focus(), a.needsAnalysis());
 	}
 
 	@Override
