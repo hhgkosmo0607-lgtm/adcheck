@@ -1,7 +1,7 @@
 import type { Genre, Template } from "./types";
 
 /** 가상 브랜드 광고 예시. 실물 사진은 Pexels, 문구는 예시용으로 미리 작성한다. */
-export type ExampleGenre = "GOODS" | "FASHION" | "BEAUTY" | "APP";
+export type ExampleGenre = "GOODS" | "FASHION" | "BEAUTY" | "FOOD" | "APP";
 export type ExampleCopy = { title: string; body: string; label: string };
 export type ExampleSeries = {
   brand: string;
@@ -89,6 +89,33 @@ export const AD_EXAMPLES: Record<ExampleGenre, ExampleSeries> = {
         { title: "화장품 선택 기준\n성분과 사용 기한", body: "평소 피하는 성분부터 살펴봐요", label: "제품 선택 가이드" },
         { title: "보관 안내\n직사광선 피하기", body: "볕이 들지 않는 자리에 두고 써요", label: "알아두기" },
         { title: "매일 쓰기 전\n한 번 더 확인", body: "전성분과 제품별 사용 안내를 읽어봐요", label: "제품 연결" },
+      ],
+    },
+  },
+  FOOD: {
+    brand: "볕담", product: "볶은 보리차", ink: "#593617", paper: "#fff5dc",
+    // 차를 마시는 장면에는 기존 머그 사진을 함께 쓴다.
+    photos: ["/examples/photos/goods-1.jpg", "/examples/photos/goods-2.jpg", "/examples/photos/goods-3.jpg"],
+    copies: {
+      PRODUCT_INTRO: [
+        { title: "오후에 한 잔\n볶은 보리차", body: "구수한 향이 퍼지는 동안 잠깐 쉬어요", label: "제품 소개" },
+        { title: "한 잔에\n티백 하나", body: "따뜻한 물에 넣고 3분간 우려요", label: "먹는 법" },
+        { title: "내일 마실 차를\n챙겨요", body: "한 상자에 몇 봉인지 확인해 보세요", label: "구매 안내" },
+      ],
+      FASHION_LOOK: [
+        { title: "식탁에 두 잔\n구수한 보리차", body: "볶은 보리의 향으로 아침을 열어요", label: "아침 식탁" },
+        { title: "하나씩 꺼내는\n개별 포장", body: "두 잔을 마실 때는 두 봉을 뜯어요", label: "포장" },
+        { title: "따뜻한 차가\n생각날 때", body: "한 상자씩 장바구니에 담아 보세요", label: "구매 안내" },
+      ],
+      APP_SHOWCASE: [
+        { title: "티백으로 만나는\n볶은 보리", body: "한 봉씩 뜯어 컵에 넣어요", label: "제품 소개" },
+        { title: "따뜻한 물에\n3분", body: "보리차를 우린 뒤 티백을 건져요", label: "먹는 법" },
+        { title: "책상에 두고\n마실 차", body: "포장 단위를 확인해 보세요", label: "구매 안내" },
+      ],
+      INFO: [
+        { title: "보리차를 고를 때\n살펴볼 것", body: "자주 마시는 양과 포장 단위를 비교해요", label: "선택 가이드" },
+        { title: "한 상자에\n티백 20개", body: "한 번에 한 봉씩 꺼내 우려요", label: "제품 구성" },
+        { title: "한 잔씩 우리는\n볶은 보리차", body: "제품 표시에서 원재료를 확인해 보세요", label: "제품 연결" },
       ],
     },
   },

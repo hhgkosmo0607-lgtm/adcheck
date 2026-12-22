@@ -1,6 +1,8 @@
 // 만들기 3단계(① 제품 ② 내용 구성 ③ 결과물)의 선택·요청 조립·주소. 근거: docs/store-flow.md 1·4·6장.
 // 결과물 종류에 따른 판단은 이 파일 한 곳에서 한다.
 
+import { PAGE_CATEGORIES, type PageCategory } from "../shared/page-category";
+
 export type Output = "INSTAGRAM" | "BLOG" | "DETAIL";
 /** 블로그·상세는 page API로 바로 만들고, 인스타 광고는 기존 광고 제작 흐름(/new)으로 넘긴다 */
 export type PageOutput = Exclude<Output, "INSTAGRAM">;
@@ -18,8 +20,12 @@ export function outputLabel(kind: string): string {
  * 상세페이지의 업종별 구성. 서버가 업종마다 구역과 순서를 정한다 (docs/page-module.md).
  * 선택지의 이름·설명은 서버(GET /api/pages/categories)가 보낸다. 여기는 기억해 둔 값을 되살릴 때 알아볼 종류만 둔다.
  */
-export type Category = "GENERAL" | "CLOTHING" | "COSMETICS";
-const CATEGORY_KINDS: readonly Category[] = ["GENERAL", "CLOTHING", "COSMETICS"];
+export type Category = PageCategory;
+
+export function selectedCategory(c: Composition, category: Category): boolean {
+  return c.category === category;
+}
+
 /** 상세페이지를 골랐는지 (구성 고르기를 보인다) */
 export function wantsDetail(outputs: readonly Output[]): boolean {
   return outputs.includes("DETAIL");
@@ -68,7 +74,7 @@ export function restoreComposition(raw: string | null, factCodes: readonly strin
       mustInclude: typeof c.mustInclude === "string" ? c.mustInclude : "",
       includePrice: c.includePrice !== false,
       tone: typeof c.tone === "string" ? c.tone : "",
-      category: CATEGORY_KINDS.find(kind => kind === c.category) ?? category,
+      category: PAGE_CATEGORIES.find(kind => kind === c.category) ?? category,
     };
   } catch {
     return null;

@@ -350,8 +350,8 @@ class PageFlowTest extends ApiTest {
 		assertThat(page.path("sections").findValuesAsString("label")).containsExactly("첫 화면", "특징", "특징", "특징", "핏·소재", "사이즈",
 				"상세 정보", "세탁·관리", "구매 안내");
 		JsonNode categories = json(getAs(u, "/api/pages/categories"));
-		assertThat(categories.findValuesAsString("kind")).containsExactly("GENERAL", "CLOTHING", "COSMETICS");
-		assertThat(categories.findValuesAsString("label")).containsExactly("일반", "의류", "화장품");
+		assertThat(categories.findValuesAsString("kind")).containsExactly("GENERAL", "CLOTHING", "COSMETICS", "FOOD");
+		assertThat(categories.findValuesAsString("label")).containsExactly("일반", "의류", "화장품", "식품");
 		assertThat(categories.path(1).path("hint").asString()).isEqualTo("특징 · 핏·소재 · 사이즈 표 · 세탁·관리");
 		// 치수 줄은 사이즈 표로, 나머지는 상세 정보로 (코드가 옮긴다)
 		assertThat(page.path("sections").path(5).path("blocks").findValuesAsString("text")).containsExactly("총장|68cm", "가슴단면|54cm");
@@ -390,7 +390,33 @@ class PageFlowTest extends ApiTest {
 		assertThat(blogPage.path("categoryLabel").isNull()).isTrue();
 		assertThat(blogPage.path("sections").path(0).path("label").asString()).isEqualTo("도입");
 		assertThat(blogPage.toString()).doesNotContain("전문의");
-		postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "FOOD"), product).andExpect(status().isBadRequest());
+		postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL", "category", "UNKNOWN"), product).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void rememberedFoodGenreSuppliesDetailCategoryAndFoodNotice() throws Exception {
+		User u = newUser();
+		String brand = createBrand(u, "볕담");
+		String product = json(postAs(u, "/api/brands/{id}/products", Map.of("name", "볶은 보리차", "price", "9,000원"), brand))
+				.path("product").path("id").asString();
+		addFact(u, product, "구수한 맛", "제품 포장");
+		addFact(u, product, "원재료: 보리", "제품 포장");
+		addFact(u, product, "영양성분: 열량 5kcal", "제품 포장");
+		JsonNode ad = json(postAs(u, "/api/requests", Map.of("productId", product, "goal", "PURCHASE", "keyFactId", "fact_01", "genre", "FOOD")));
+		assertThat(ad.path("brief").path("template").asString()).isEqualTo("MIXED");
+		assertThat(json(getAs(u, "/api/products/{id}", product)).path("detailCategory").asString()).isEqualTo("FOOD");
+		String id = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "DETAIL"), product)).path("id").asString();
+		drain();
+		var page = json(getAs(u, "/api/pages/{id}", id));
+		assertThat(page.path("categoryLabel").asString()).isEqualTo("식품");
+		assertThat(kinds(page)).containsSubsequence("HERO", "FEATURE", "RAW_MATERIALS", "NUTRITION", "HOWTO", "PURCHASE");
+		assertThat(page.path("sections").findValuesAsString("label")).contains("원재료", "영양정보", "먹는 법·보관");
+		int last = kinds(page).size() - 1;
+		var notice = page.path("sections").path(last).path("blocks").path(0);
+		assertThat(notice.path("type").asString()).isEqualTo("NOTICE");
+		assertThat(notice.path("text").asString()).isEqualTo("소비기한·보관 방법은 제품 표시를 확인해 주세요.");
+		assertThat(page.path("report").path("passed").asBoolean()).isTrue();
+		call(u, delete("/api/pages/{id}/sections/{index}", id, last)).andExpect(status().isBadRequest());
 	}
 
 	@Test

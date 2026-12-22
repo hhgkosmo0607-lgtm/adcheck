@@ -15,6 +15,7 @@ public enum Genre {
 	GOODS("생활용품·잡화", "제품 특징과 생활 장면, 있으면 후기·혜택까지", TemplateType.MIXED, ProductLine.GENERAL, true, null),
 	APP("프로그램·앱·서비스", "문제 → 해결 화면 → 기능 3가지 → 체험", TemplateType.APP_SHOWCASE, ProductLine.GENERAL, true, null),
 	BEAUTY("화장품", "제품 특징과 사용 장면, 후기·혜택 (화장품법 표현 검수)", TemplateType.MIXED, ProductLine.COSMETICS, true, null),
+	FOOD("식품", "맛·식감과 먹는 장면, 원재료·보관 방법 (일반 식품 표현 검수)", TemplateType.MIXED, ProductLine.FOOD, true, null),
 	MUSIC("음악", "신곡 공개 · 분위기 · 들을 곳", TemplateType.INFO, ProductLine.GENERAL, false, "음악은 제품·가격이 없는 구성이라 카드 틀을 새로 만드는 중이에요"),
 	PERSON("사람·퍼스널 브랜딩", "소개 → 이야기 → 하는 일 → 연락", TemplateType.INFO, ProductLine.GENERAL, false,
 			"사람 소개는 초상·경력 표현 검수 기준을 정하는 중이에요");

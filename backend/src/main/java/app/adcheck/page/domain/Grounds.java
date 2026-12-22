@@ -9,27 +9,27 @@ import java.util.Optional;
  * @param productTexts 사실 번호 없이 써도 되는 제품 정보 글 (이름·가격·상세 정보, 사용자가 꼭 넣으라고 적은 내용)
  * @param retired      새 값으로 바뀐 이전 값. 글에 남아 있으면 실패
  * @param notices      요청한 필수 고지. 글에 없으면 실패. 코드가 붙인 고지 블록은 숫자·낱말 검사를 하지 않는다
- * @param ingredients  지금 사실로 만든 전성분 목록 ({@link PageAssembly#ingredientList}의 글). 전성분 구역의 글이 이것과 다르면 실패.
- *                     비어 있으면 전성분이 없는 것이다. null이면 대조하지 않는다 (상세페이지가 아닌 검수)
+ * @param product      전성분·원재료·영양정보 구역을 대조할 현재 원본. 없으면 원본 대조를 생략한다
+ * @param food         일반 식품의 기능성·의약품 오인 표현도 검사할지
  */
-public record Grounds(List<Fact> facts, List<String> productTexts, List<RetiredValue> retired, List<String> notices, List<String> ingredients) {
+public record Grounds(List<Fact> facts, List<String> productTexts, List<RetiredValue> retired, List<String> notices,
+		PageAssembly.Product product, boolean food) {
 
 	public Grounds {
-		ingredients = ingredients == null ? null : List.copyOf(ingredients);
 		facts = facts == null ? List.of() : List.copyOf(facts);
 		productTexts = productTexts == null ? List.of() : productTexts.stream().filter(t -> t != null && !t.isBlank()).toList();
 		retired = retired == null ? List.of() : retired.stream().filter(r -> r != null && !r.content().isBlank()).toList();
 		notices = notices == null ? List.of() : notices.stream().filter(n -> n != null && !n.isBlank()).map(String::strip).toList();
 	}
 
-	/** 전성분을 대조하지 않는 근거 */
+	/** 구역 원본을 대조하지 않는 근거 */
 	public Grounds(List<Fact> facts, List<String> productTexts, List<RetiredValue> retired, List<String> notices) {
-		this(facts, productTexts, retired, notices, null);
+		this(facts, productTexts, retired, notices, null, false);
 	}
 
 	/** 이전 값도 고지도 없는 근거 */
 	public Grounds(List<Fact> facts, List<String> productTexts) {
-		this(facts, productTexts, null, null, null);
+		this(facts, productTexts, null, null);
 	}
 
 	public Optional<Fact> fact(String code) {

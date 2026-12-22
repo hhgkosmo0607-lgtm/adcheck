@@ -39,7 +39,7 @@ class ExamplesRefreshTest {
 	@Test
 	void allWebExampleSeriesPassCurrentCopyQuality() throws Exception {
 		var examples = examples();
-		assertThat(examples).hasSize(4);
+		assertThat(examples).hasSize(5);
 		for (var example : examples) {
 			assertThat(example.copies()).hasSize(4);
 			for (var entry : example.copies().entrySet()) {
@@ -68,7 +68,7 @@ class ExamplesRefreshTest {
 				for (var card : copy.cards()) {
 					int photo = (card.index() - 1) % 3 + 1;
 					photos.put(card.index(), new RenderInput.Image(Files.readAllBytes(ROOT.resolve(
-							"web/public/examples/photos/" + example.slug() + "-" + photo + ".jpg")), "image/jpeg"));
+							"web/public" + example.photos().get(photo - 1))), "image/jpeg"));
 				}
 				// 앱 사진은 서비스 화면이 아닌 사용 환경 사진이다. 기기 틀을 씌우지 않는다.
 				var images = renderer.render(new RenderInput(copy, example.brand(), example.product(), photos,
@@ -88,7 +88,7 @@ class ExamplesRefreshTest {
 		} finally {
 			renderer.close();
 		}
-		assertThat(output).hasSize(27); // 장르 12장 + 쇼케이스 15장
+		assertThat(output).hasSize(30); // 장르 15장 + 쇼케이스 15장
 		for (var entry : output.entrySet()) {
 			Files.createDirectories(entry.getKey().getParent());
 			Files.write(entry.getKey(), entry.getValue());
@@ -107,7 +107,7 @@ class ExamplesRefreshTest {
 	/** 화면 TypeScript의 단순한 고정값만 읽는다. 형식이 바뀌면 개수 검사에서 멈춘다. */
 	private static List<Example> examples() throws Exception {
 		var source = Files.readString(ROOT.resolve("web/src/domain/ad-create/ad-example-data.ts"));
-		var series = Pattern.compile("(?ms)^  (GOODS|FASHION|BEAUTY|APP): \\{(.*?)(?=^  [A-Z]+: \\{|^};)").matcher(source);
+		var series = Pattern.compile("(?ms)^  (GOODS|FASHION|BEAUTY|FOOD|APP): \\{(.*?)(?=^  [A-Z]+: \\{|^};)").matcher(source);
 		var creative = Files.readString(ROOT.resolve("web/src/domain/ad-create/creative-example-data.ts"));
 		var result = new ArrayList<Example>();
 		while (series.find()) {
@@ -122,7 +122,9 @@ class ExamplesRefreshTest {
 			}
 			var lifestyle = Pattern.compile("(?s)  " + series.group(1) + ": \\{.*?lifestyle: \\{(.*?)\\}").matcher(creative);
 			assertThat(lifestyle.find()).as(slug + " 생활 장면").isTrue();
-			result.add(new Example(slug, field(body, "brand"), field(body, "product"), field(body, "ink"),
+			var photos = Pattern.compile("/examples/photos/[a-z]+-[1-3]\\.jpg").matcher(body).results().map(m -> m.group()).toList();
+			assertThat(photos).as(slug + " 예시 사진").hasSize(3);
+			result.add(new Example(slug, photos, field(body, "brand"), field(body, "product"), field(body, "ink"),
 					field(lifestyle.group(1), "title"), Map.copyOf(copies)));
 		}
 		return List.copyOf(result);
@@ -146,7 +148,7 @@ class ExamplesRefreshTest {
 		}
 	}
 
-	private record Example(String slug, String name, String productName, String ink, String sceneTitle, Map<TemplateType, List<Text>> copies) {
+	private record Example(String slug, List<String> photos, String name, String productName, String ink, String sceneTitle, Map<TemplateType, List<Text>> copies) {
 		AdBrand brand() {
 			return new AdBrand(Samples.BRAND_ID, name, "예시", new AdBrand.Tone(true, false, "친근함"),
 					AdBrand.Category.GENERAL, List.of(), new AdBrand.Design(ink, null, null));

@@ -6,5 +6,5 @@ package app.adcheck.shared.domain;
  * 상수 이름은 상세페이지 구성(PageCategory) 이름과 같아서, 화면은 서버가 보낸 값을 그대로 처음 구성으로 쓴다.
  */
 public enum ProductLine {
-	GENERAL, CLOTHING, COSMETICS
+	GENERAL, CLOTHING, COSMETICS, FOOD
 }

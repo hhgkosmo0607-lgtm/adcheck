@@ -14,7 +14,7 @@ import app.adcheck.ad.domain.context.AdFact;
 import app.adcheck.shared.domain.wording.MedicalWords;
 
 /**
- * 법규 검수의 규칙 기반 부분 (공통 기준 + 화장품 장르면 화장품법 표시·광고 기준).
+ * 법규 검수의 규칙 기반 부분 (공통 기준 + 화장품·식품별 기준).
  * AI 검수 앞에서 확실한 금지 표현을 먼저 잡는다. AI가 놓쳐도 여기서 걸리므로 "금지 표현 테스트 전부 잡기"를 보장한다.
  */
 public final class ComplianceRules {
@@ -25,6 +25,11 @@ public final class ComplianceRules {
 	/** 화장품법 기준을 적용할지: 이번 광고의 장르가 화장품이거나 브랜드 품목 분류가 화장품 */
 	public static boolean cosmetics(Genre genre, AdContext ctx) {
 		return ComplianceProfile.cosmetics(genre, ctx);
+	}
+
+	/** 식품 장르 또는 일반 식품 브랜드인지. 건강기능식품 분류는 별개다. */
+	public static boolean food(Genre genre, AdContext ctx) {
+		return ComplianceProfile.food(genre, ctx);
 	}
 
 	/** 질병·치료 표현 중 문장에 든 것 (장점 후보 거르기용) */

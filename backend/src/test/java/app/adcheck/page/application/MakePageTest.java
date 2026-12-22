@@ -16,6 +16,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheets;
@@ -28,6 +30,7 @@ import app.adcheck.page.domain.BlockType;
 import app.adcheck.page.domain.Dropped;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.Page;
+import app.adcheck.page.domain.PageCategory;
 import app.adcheck.page.domain.PageDraft;
 import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.PageOptions;
@@ -302,12 +305,18 @@ class MakePageTest {
 		assertThat(usages.calls).containsExactly(2, 2);
 	}
 
-	@Test
-	void codeFilledSectionsAreNeverRewrittenOrDroppedSoTheFailureStays() {
-		// 브랜드 금지어 "향료"가 전성분 사실에 있다. 전성분 구역은 코드가 옮긴 글이므로 AI가 고치거나 자동으로 빼지 않는다
+	@ParameterizedTest
+	@CsvSource({
+			"COSMETICS, INGREDIENT_LIST, 수분 크림, '전성분: 정제수, 향료', '정제수, 향료'",
+			"FOOD, RAW_MATERIALS, 딸기 우유, '원재료: 우유, 향료', '원재료: 우유, 향료'",
+			"FOOD, NUTRITION, 딸기 우유, 영양정보: 다이어트 효과, 영양정보: 다이어트 효과"
+	})
+	void codeFilledSectionsAreNeverRewrittenOrDroppedSoTheFailureStays(PageCategory category, SectionKind target,
+			String name, String fact, String expected) {
+		// 브랜드 금지어 또는 식품 오인 표현이 코드로 옮긴 글에 있으면 AI가 고치거나 자동으로 빼지 않는다.
 		var brand = new ProductSheet.Brand(Samples.BRAND_ID, "온기로", new ProductSheet.Tone(true, false, "차분함"), List.of("향료"), "#E8A87C");
-		var product = new ProductSheet.Product(Samples.PRODUCT_ID, Samples.BRAND_ID, "수분 크림", "25000", "25,000원", null, null, null, null);
-		var sheet = new ProductSheet(brand, product, List.of(new ProductSheet.Fact(UUID.randomUUID(), "fact_01", "전성분: 정제수, 향료", "라벨")), List.of());
+		var product = new ProductSheet.Product(Samples.PRODUCT_ID, Samples.BRAND_ID, name, "25000", "25,000원", null, null, null, null);
+		var sheet = new ProductSheet(brand, product, List.of(new ProductSheet.Fact(UUID.randomUUID(), "fact_01", fact, "라벨")), List.of());
 		ProductSheets catalog = mock(ProductSheets.class);
 		when(catalog.sheet(any(), any())).thenReturn(sheet);
 		var maker = new MakePage(store, catalog, ai, new PageImages(s -> List.of(new byte[] { 1 }), new PageFiles() {
@@ -315,24 +324,24 @@ class MakePageTest {
 			public void delete(List<String> paths) { }
 			public byte[] photo(String storagePath) { return new byte[0]; }
 		}), usages);
-		ai.written = new PageDraft("수분 크림", List.of(new Section(SectionKind.HERO, null, null, List.of(text("아침에 바르기 좋아요."))),
+		ai.written = new PageDraft(name, List.of(new Section(SectionKind.HERO, null, null, List.of(text("아침에 만나요."))),
 				new Section(SectionKind.FEATURE, null, null, List.of(text("향료 냄새가 은은해요.")))));
 		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.DETAIL,
-				PageOptions.defaults().withCategory(app.adcheck.page.domain.PageCategory.COSMETICS));
+				PageOptions.defaults().withCategory(category));
 		store.insert(USER, page);
-		// AI가 전성분 블록까지 고쳐 보내도 적용하지 않는다
+		// AI가 코드로 채운 블록까지 고쳐 보내도 적용하지 않는다
 		ai.fixes = List.of(new PageWriterAi.Fix(1, 0, text("은은한 느낌이에요.")), new PageWriterAi.Fix(2, 0, text("정제수")));
 
 		Page done = maker.make(USER, page.id(), stages::add);
 
-		int at = done.draft().sections().stream().map(Section::kind).toList().indexOf(SectionKind.INGREDIENT_LIST);
-		assertThat(done.draft().sections().get(at).blocks()).extracting(Block::text).containsExactly("정제수, 향료");
+		int at = done.draft().sections().stream().map(Section::kind).toList().indexOf(target);
+		assertThat(done.draft().sections().get(at).blocks()).extracting(Block::text).containsExactly(expected);
 		// 다시 쓰기 요청에는 AI가 쓴 블록만 들어간다
 		assertThat(ai.repairCalls).singleElement().satisfies(calls -> assertThat(calls).allSatisfy(f -> assertThat(f.sectionIndex()).isNotEqualTo(at)));
-		assertThat(done.dropped()).extracting(Dropped::text).doesNotContain("정제수, 향료");
+		assertThat(done.dropped()).extracting(Dropped::text).doesNotContain(expected);
 		// 걸린 지적은 실패로 남아 내보내기가 막힌다
 		assertThat(done.report().failures()).anySatisfy(f -> {
-			assertThat(f.rule()).isEqualTo(Rule.FORBIDDEN);
+			assertThat(f.rule()).isEqualTo(target == SectionKind.NUTRITION ? Rule.MEDICAL : Rule.FORBIDDEN);
 			assertThat(f.sectionIndex()).isEqualTo(at);
 		});
 		assertThat(done.exportable()).isFalse();

@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import app.adcheck.shared.domain.number.NumberReader;
+import app.adcheck.shared.domain.wording.FoodClaims;
 
 /**
  * 규칙 검수. 같은 글과 사실이면 늘 같은 결과가 나온다.
@@ -51,7 +52,7 @@ public final class PageRules {
 			if (section.blocks().isEmpty())
 				out.add(Finding.fail(Rule.EMPTY, s, Finding.NONE, null, null, section.kind().label() + " 구역에 내용이 없습니다"));
 			if (section.heading() != null) text(out, s, Finding.NONE, section.heading(), grounds.facts(), grounds, known, banned, medical);
-			if (section.kind().copiesIngredients()) ingredients(out, s, section, grounds);
+			if (section.kind().copiesFacts() && grounds.product() != null) copiedText(out, s, section, grounds.product());
 			for (int b = 0; b < section.blocks().size(); b++) {
 				Block block = section.blocks().get(b);
 				// 요청한 고지를 그대로 담은 안내 블록은 사용자가 넣으라고 한 글이라 숫자·낱말을 보지 않는다
@@ -97,13 +98,13 @@ public final class PageRules {
 		return Finding.check(Rule.MEANING, Finding.NONE, Finding.NONE, null, "AI 의미 검수를 하지 못했습니다. 뜻이 사실과 같은지 직접 확인해주세요");
 	}
 
-	/** 전성분 구역의 글이 지금 사실로 만든 목록과 같은지. 다르면 지금 목록을 바꿀 값으로 준다 */
-	private static void ingredients(List<Finding> out, int s, Section section, Grounds grounds) {
-		List<String> want = grounds.ingredients();
-		if (want == null) return;
+	/** 코드로 옮긴 글이 지금 사실·상세 정보와 다르면 지금 값을 제안한다. */
+	private static void copiedText(List<Finding> out, int s, Section section, PageAssembly.Product product) {
+		String label = section.kind().label();
+		var want = PageAssembly.copiedBlocks(section.kind(), product).stream().map(Block::text).toList();
 		if (want.isEmpty()) {
 			out.add(Finding.fail(Rule.RETIRED_VALUE, s, Finding.NONE, null, null,
-					"전성분 사실이 없어졌습니다. 전성분 사실을 다시 넣거나 이 구역을 지워주세요"));
+					label + " 정보가 없어졌습니다. 원본을 다시 넣거나 이 구역을 지워주세요"));
 			return;
 		}
 		var blocks = section.blocks();
@@ -111,11 +112,11 @@ public final class PageRules {
 			String now = b < want.size() ? want.get(b) : null;
 			String text = blocks.get(b).text().strip();
 			if (now != null && squash(now).equals(squash(text))) continue;
-			out.add(Finding.fail(Rule.RETIRED_VALUE, s, b, text, now, now == null ? "지금 전성분에 없는 줄입니다: " + text
-					: "전성분이 지금 사실과 다릅니다 (지금 전성분: " + now + ")"));
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, b, text, now, now == null ? "지금 " + label + "에 없는 줄입니다: " + text
+					: label + " 구역이 지금 사실과 다릅니다 (지금 값: " + now + ")"));
 		}
 		for (int b = blocks.size(); b < want.size(); b++)
-			out.add(Finding.fail(Rule.RETIRED_VALUE, s, Finding.NONE, null, null, "전성분에서 빠진 줄이 있습니다: " + want.get(b)));
+			out.add(Finding.fail(Rule.RETIRED_VALUE, s, Finding.NONE, null, null, label + "에서 빠진 줄이 있습니다: " + want.get(b)));
 	}
 
 	private void unknownFacts(List<Finding> out, int s, int b, Block block, Grounds grounds) {
@@ -142,6 +143,10 @@ public final class PageRules {
 			out.add(Finding.fail(Rule.LEFTOVER, s, b, memo, null, "작업 메모가 남아 있습니다: " + memo));
 		for (String term : medical.find(text))
 			out.add(Finding.fail(Rule.MEDICAL, s, b, term, null, "질병·치료 표현은 쓸 수 없습니다: " + term));
+		if (grounds.food()) {
+			for (String term : FoodClaims.in(text))
+				out.add(Finding.fail(Rule.MEDICAL, s, b, term, null, FoodClaims.message(term)));
+		}
 		for (String term : banned) {
 			if (term != null && !term.isBlank() && squash(text).contains(squash(term)))
 				out.add(Finding.fail(Rule.FORBIDDEN, s, b, term.strip(), null, "브랜드에서 쓰지 않기로 한 표현입니다: " + term.strip()));

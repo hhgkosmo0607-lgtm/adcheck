@@ -23,7 +23,7 @@ public final class PageAssembly {
 	 * 코드가 채우는 구역의 재료.
 	 *
 	 * @param price 화면에 보일 가격 글 ("29,000원"). 없을 수 있다
-	 * @param facts 글에 쓰는 사실. 화장품의 전성분 구역은 전성분 목록인 사실을 그대로 옮긴다 ({@link #ingredientList})
+	 * @param facts 고른 확정 사실. 이전 번호로 대조하기 위한 사본은 제외한다
 	 */
 	public record Product(String name, String price, String salesUrl, ProductSpecs specs, List<Fact> facts) {
 		public Product {
@@ -64,17 +64,17 @@ public final class PageAssembly {
 			if (layout.allows(kind, section.kind()) && !section.kind().filledByCode()) sections.add(section.withPhoto(null));
 		}
 		if (kind.rendered()) {
+			var copied = layout.copiedSections();
 			var sizes = new ArrayList<ProductSpecs.SpecLine>();
 			var rest = new ArrayList<ProductSpecs.SpecLine>();
 			for (var line : product.specs().lines()) {
 				if (layout.allows(kind, SectionKind.SIZE) && sizeLine(line.label())) sizes.add(line);
-				else if (!(layout.allows(kind, SectionKind.INGREDIENT_LIST) && ingredientLabel(line.label()))) rest.add(line); // 전성분 줄은 전성분 구역으로 간다
+				else if (copied.stream().noneMatch(k -> matchesSpec(k, line.label()))) rest.add(line);
 			}
 			if (!sizes.isEmpty()) sections.add(table(SectionKind.SIZE, sizes));
-			if (layout.allows(kind, SectionKind.INGREDIENT_LIST)) {
-				var list = ingredientList(product);
-				if (!list.isEmpty())
-					sections.add(new Section(SectionKind.INGREDIENT_LIST, SectionKind.INGREDIENT_LIST.label(), null, list));
+			for (SectionKind target : copied) {
+				var blocks = copiedBlocks(target, product);
+				if (!blocks.isEmpty()) sections.add(new Section(target, target.label(), null, blocks));
 			}
 			if (!rest.isEmpty()) sections.add(table(SectionKind.SPECS, rest));
 			sections.add(purchase(product, includePrice));
@@ -94,6 +94,23 @@ public final class PageAssembly {
 		return SIZE_WORDS.stream().anyMatch(plain::contains);
 	}
 
+	private static boolean matchesSpec(SectionKind kind, String label) {
+		return kind == SectionKind.INGREDIENT_LIST ? ingredientLabel(label) : kind.matchesFoodLabel(label);
+	}
+
+	/** 식품은 머리말까지 포함한 사실 원문을 한 줄씩 옮긴다. 구역마다 따로 상세 정보로 대체한다. */
+	static List<Block> copiedBlocks(SectionKind kind, Product product) {
+		if (kind == SectionKind.INGREDIENT_LIST) return ingredientList(product);
+		var facts = product.facts().stream().filter(f -> kind.matchesFoodLabel(f.content().stripLeading()))
+				.map(f -> Block.text(f.content(), List.of(f.code()))).toList();
+		return facts.isEmpty() ? fromSpecs(kind, product) : facts;
+	}
+
+	private static List<Block> fromSpecs(SectionKind kind, Product product) {
+		return product.specs().lines().stream().filter(line -> matchesSpec(kind, line.label()))
+				.map(line -> Block.text(line.value())).toList();
+	}
+
 	/**
 	 * 전성분 구역의 블록: 사실 목록에서 전성분 목록인 첫 사실을 고치지 않고 옮긴다 (그 사실 번호를 단다).
 	 * 그런 사실이 없으면 상세 정보의 "전성분" 줄을 쓴다. 둘 다 없으면 비어 있다 (구역을 만들지 않는다).
@@ -104,8 +121,7 @@ public final class PageAssembly {
 			var list = ingredientsOf(fact.content());
 			if (list.isPresent()) return List.of(Block.text(list.get(), List.of(fact.code())));
 		}
-		return product.specs().lines().stream().filter(line -> ingredientLabel(line.label())).map(line -> Block.text(line.value()))
-				.toList();
+		return fromSpecs(SectionKind.INGREDIENT_LIST, product);
 	}
 
 	/**

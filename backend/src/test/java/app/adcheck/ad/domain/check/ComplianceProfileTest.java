@@ -36,7 +36,11 @@ class ComplianceProfileTest {
 	@ParameterizedTest
 	@EnumSource(Genre.class)
 	void cosmeticsBrandUsesCosmeticsRulesRegardlessOfGenre(Genre genre) {
-		assertCosmetics(ComplianceProfile.of(genre, cosmeticsContext()));
+		var profile = ComplianceProfile.of(genre, cosmeticsContext());
+		if (genre == Genre.FOOD) {
+			assertThat(profile.rules()).extracting(Object::getClass).containsExactly(BrandForbiddenTerms.class,
+					MedicalTerms.class, CosmeticsRules.class, FoodRules.class, EfficacyClaims.class, Superlatives.class);
+		} else assertCosmetics(profile);
 		assertThat(ComplianceRules.cosmetics(genre, cosmeticsContext())).isTrue();
 	}
 
@@ -98,5 +102,14 @@ class ComplianceProfileTest {
 		var b = Samples.brand();
 		return new AdContext(new AdBrand(b.id(), b.name(), b.target(), b.tone(), AdBrand.Category.COSMETICS,
 				b.forbiddenTerms(), b.design()), Samples.product(), Samples.facts(), List.of());
+	}
+
+	@Test
+	void ordinaryFoodBrandAlsoAppliesFoodRulesWithoutAGenre() {
+		var b = Samples.brand();
+		var ctx = new AdContext(new AdBrand(b.id(), b.name(), b.target(), b.tone(), AdBrand.Category.FOOD,
+				b.forbiddenTerms(), b.design()), Samples.product(), Samples.facts(), List.of());
+		assertThat(ComplianceProfile.of(null, ctx).rules()).extracting(Object::getClass).containsExactly(
+				BrandForbiddenTerms.class, MedicalTerms.class, FoodRules.class, EfficacyClaims.class, Superlatives.class);
 	}
 }

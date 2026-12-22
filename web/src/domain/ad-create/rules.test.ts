@@ -53,13 +53,17 @@ describe("광고 구성과 장르", () => {
     ["PRODUCT_INTRO", null, "PRODUCT_INTRO"], ["INFO", "APP", "INFO"], ["FASHION_LOOK", "APP", "FASHION_LOOK"],
   ])("소개형 전환 %s / %s → %s", (template, genre, expected) => expect(resolveTemplate(template, genre)).toBe(expected));
   it("새 광고는 룩북형, 앱은 서비스 소개형으로 시작한다", () => {
-    expect(GENRE_TEMPLATE).toEqual({ GOODS: "FASHION_LOOK", BEAUTY: "FASHION_LOOK", FASHION: "FASHION_LOOK", APP: "APP_SHOWCASE" });
+    expect(GENRE_TEMPLATE).toEqual({ GOODS: "FASHION_LOOK", BEAUTY: "FASHION_LOOK", FOOD: "FASHION_LOOK", FASHION: "FASHION_LOOK", APP: "APP_SHOWCASE" });
   });
   it.each<[Template, AdMode, number, number]>([
     ["PRODUCT_INTRO", "PRODUCTS", 1, 3], ["PRODUCT_INTRO", "PRODUCTS", 3, 5],
     ["PRODUCT_INTRO", "PRODUCTS", 8, 10], ["INFO", "PRODUCTS", 1, 4],
     ["INFO", "TOPIC", 0, 4], ["INFO", "TOPIC", 2, 5], ["INFO", "TOPIC", 7, 10],
   ])("최소 장수 %s / %s / %i → %i", (t, m, n, expected) => expect(minimumCards(t, m, n)).toBe(expected));
+  it("식품 장르를 제품에서 읽고 제작 요청에 담는다", () => {
+    expect(defaultGenre(null, "FOOD", [])).toBe("FOOD");
+    expect(json(request({ genre: "FOOD" })).genre).toBe("FOOD");
+  });
   it("직접 선택 → 제품 → 최근 제품 → 빈 값 순서다", () => {
     const products = [{}, { genre: "APP" }, { genre: "FASHION" }];
     expect(defaultGenre("BEAUTY", "GOODS", products)).toBe("BEAUTY");

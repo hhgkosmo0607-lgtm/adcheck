@@ -1183,7 +1183,7 @@ export interface components {
             /** Format: int32 */
             photoLimit?: number;
             /** @enum {string} */
-            detailCategory?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            detailCategory?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
         };
         ProductSpecs: {
             lines?: components["schemas"]["SpecLine"][];
@@ -1260,7 +1260,7 @@ export interface components {
         };
         PageSection: {
             /** @enum {string} */
-            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE" | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST";
+            kind?: "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE" | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST" | "RAW_MATERIALS" | "NUTRITION";
             label?: string;
             heading?: string;
             photoUrl?: string;
@@ -1288,7 +1288,7 @@ export interface components {
             error?: string;
             photos?: components["schemas"]["PagePhoto"][];
             /** @enum {string} */
-            category?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            category?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
             categoryLabel?: string;
         };
         SectionOrder: {
@@ -1374,7 +1374,7 @@ export interface components {
             tone?: string;
             look?: components["schemas"]["Look"];
             /** @enum {string} */
-            genre?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "MUSIC" | "PERSON";
+            genre?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "FOOD" | "MUSIC" | "PERSON";
             /** Format: int32 */
             cardCount?: number;
             /** Format: uuid */
@@ -1455,7 +1455,7 @@ export interface components {
             notes?: string[];
             look?: components["schemas"]["Look"];
             /** @enum {string} */
-            genre?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "MUSIC" | "PERSON";
+            genre?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "FOOD" | "MUSIC" | "PERSON";
             /** Format: int32 */
             cardCount?: number;
             autoFilled?: ("BRAND" | "GOAL" | "TEMPLATE" | "KEY_MESSAGE" | "EVIDENCE" | "TARGET" | "TONE" | "NOTES")[];
@@ -1615,7 +1615,7 @@ export interface components {
             factCodes?: string[];
             notices?: string[];
             /** @enum {string} */
-            category?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            category?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
         };
         PageCreated: {
             /** Format: uuid */
@@ -1867,7 +1867,7 @@ export interface components {
         };
         PageCategoryView: {
             /** @enum {string} */
-            kind?: "GENERAL" | "CLOTHING" | "COSMETICS";
+            kind?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
             label?: string;
             hint?: string;
         };
@@ -1916,7 +1916,7 @@ export interface components {
         };
         GenreView: {
             /** @enum {string} */
-            id?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "MUSIC" | "PERSON";
+            id?: "FASHION" | "GOODS" | "APP" | "BEAUTY" | "FOOD" | "MUSIC" | "PERSON";
             label?: string;
             hint?: string;
             available?: boolean;

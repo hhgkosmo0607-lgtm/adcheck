@@ -503,10 +503,12 @@ class RequestToPreviewFlowTest extends ApiTest {
 		addFact(u, product, "보온 12시간", "자체 시험 결과");
 		var base = new java.util.HashMap<String, Object>(Map.of("productId", product, "goal", "PURCHASE", "keyFactId", "fact_01"));
 
-		// 장르 목록: 4개 사용 가능(화장품 포함), 나머지는 준비 중 + 이유
+		// 장르 목록: 5개 사용 가능(화장품·식품 포함), 나머지는 준비 중 + 이유
 		JsonNode genres = json(getAs(u, "/api/genres"));
-		assertThat(genres.findValuesAsString("id")).contains("FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON");
+		assertThat(genres.findValuesAsString("id")).contains("FASHION", "GOODS", "APP", "BEAUTY", "FOOD", "MUSIC", "PERSON");
 		assertThat(genres.path(3).path("available").asBoolean()).isTrue();
+		assertThat(genres.path(4).path("id").asString()).isEqualTo("FOOD");
+		assertThat(genres.path(4).path("available").asBoolean()).isTrue();
 		for (JsonNode genre : genres) {
 			var options = genre.path("evidenceOptions");
 			boolean app = genre.path("id").asString().equals("APP");
@@ -515,8 +517,8 @@ class RequestToPreviewFlowTest extends ApiTest {
 					? "서비스에서 직접 확인할 수 있는 기능" : "제품·포장에 표시된 정보");
 			assertThat(options.path(options.size() - 1).asString()).isEqualTo("인증서·시험 성적서");
 		}
-		assertThat(genres.path(4).path("available").asBoolean()).isFalse();
-		assertThat(genres.path(4).path("notReady").asString()).isNotBlank();
+		assertThat(genres.path(5).path("available").asBoolean()).isFalse();
+		assertThat(genres.path(5).path("notReady").asString()).isNotBlank();
 
 		base.put("genre", "FASHION");
 		JsonNode fashion = json(postAs(u, "/api/requests", base));

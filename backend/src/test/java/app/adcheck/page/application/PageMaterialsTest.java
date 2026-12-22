@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheet.RetiredFact;
 import app.adcheck.page.domain.Block;
+import app.adcheck.page.domain.FactLock;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.Page;
 import app.adcheck.page.domain.PageAssembly;
@@ -21,6 +22,7 @@ import app.adcheck.page.domain.PageOptions;
 import app.adcheck.page.domain.Rule;
 import app.adcheck.page.domain.Section;
 import app.adcheck.page.domain.SectionKind;
+import app.adcheck.shared.domain.ProductLine;
 import app.adcheck.shared.domain.ProductSpecs;
 
 /** 전성분 구역: 만드는 쪽과 검사하는 쪽이 같은 목록을 쓰고, 지금 사실과 다르면 검수에서 걸린다. */
@@ -155,5 +157,51 @@ class PageMaterialsTest {
 		var specsSection = draft.sections().stream().filter(sec -> sec.kind() == SectionKind.SPECS).findFirst().orElseThrow();
 		assertThat(specsSection.blocks()).extracting(Block::text).containsExactly("전성분 검사|완료", "용량|50ml");
 		assertThat(materials.check(draft, Page.KOREAN).passed()).isTrue();
+	}
+
+	@Test
+	void foodRechecksSelectedFactsAndSpecFallbackAndRequiresNoticeOnce() {
+		var specs = new ProductSpecs(List.of(new ProductSpecs.SpecLine("영양정보", "단백질 3g")));
+		var old = fact("f1", "원재료: 우유");
+		var now = fact("f3", "원재료: 콩");
+		var options = new PageOptions(false, null, null, List.of("f1"), List.of("판매자 고지"), null)
+				.withCategory(PageCategory.FOOD).withCategory(PageCategory.FOOD);
+		assertThat(options.notices()).containsExactly("판매자 고지", "소비기한·보관 방법은 제품 표시를 확인해 주세요.");
+		var materials = PageMaterials.of(sheet(specs, now, fact("f2", "영양성분: 단백질 5g")), options, List.of(new RetiredFact(old, now)));
+		var draft = PageAssembly.arrange(PageKind.DETAIL, options.layout(), new PageDraft("두유", List.of()), materials.product(), false, List.of());
+		assertThat(draft.sections().get(0).blocks()).containsExactly(Block.text("원재료: 콩", List.of("f3")));
+		assertThat(draft.sections().get(1).blocks()).containsExactly(Block.text("단백질 3g"));
+		assertThat(materials.check(draft, Page.KOREAN).failures()).extracting(Finding::rule).containsOnly(Rule.MISSING_NOTICE);
+		var complete = PageAssembly.withNotices(PageKind.DETAIL, draft, options.notices());
+		assertThat(complete.sections().getLast().hasNotice()).isTrue();
+		assertThat(materials.check(complete, Page.KOREAN).passed()).isTrue();
+		var changed = complete.withBlock(0, 0, Block.text("원재료: 쌀")).withBlock(1, 0, Block.text("지방 3g"));
+		assertThat(materials.check(changed, Page.KOREAN).failures()).filteredOn(f -> f.rule() == Rule.RETIRED_VALUE)
+				.extracting(Finding::suggest).containsExactly("원재료: 콩", "단백질 3g");
+		var removed = PageMaterials.of(sheet(null), options);
+		assertThat(removed.check(complete, Page.KOREAN).failures()).filteredOn(f -> f.rule() == Rule.RETIRED_VALUE)
+				.extracting(Finding::sectionIndex).containsExactly(0, 1);
+	}
+
+	@Test
+	void foodClaimsFailOnHeadingsAndCodeFilledBlocksAndStayForCorrection() {
+		var options = PageOptions.defaults().withCategory(PageCategory.FOOD);
+		var materials = PageMaterials.of(sheet(null, fact("f1", "원재료: 살 빠지는 귀리"), fact("f2", "영양정보: 혈당 개선")), options);
+		var written = new PageDraft("면역력 강화", List.of(new Section(SectionKind.FEATURE, "다이어트 효과", null, List.of(Block.text("감기 치료")))));
+		var draft = PageAssembly.arrange(PageKind.DETAIL, options.layout(), written, materials.product(), false, List.of());
+		var report = materials.check(PageAssembly.withNotices(PageKind.DETAIL, draft, options.notices()), Page.KOREAN);
+		assertThat(report.failures()).extracting(Finding::found).containsExactly("면역력", "다이어트 효과", "치료", "살 빠지는", "혈당");
+		assertThat(FactLock.dropFailed(draft, report, "귀리").draft().sections()).extracting(Section::kind)
+				.contains(SectionKind.RAW_MATERIALS, SectionKind.NUTRITION);
+	}
+
+	@Test
+	void foodProductAlsoChecksBlogWithoutAddingDetailLayout() {
+		var ctx = sheet(null);
+		var food = new ProductSheet.Product(PRODUCT, BRAND, "보리차", null, null, null, null, null, ProductLine.FOOD);
+		var draft = new PageDraft("보리차", List.of(new Section(SectionKind.BODY, null, null, List.of(Block.text("다이어트 효과")))));
+		assertThat(PageMaterials.of(ctx, PageOptions.defaults()).check(draft, Page.KOREAN).passed()).isTrue();
+		var materials = PageMaterials.of(new ProductSheet(ctx.brand(), food, List.of(), List.of()), PageOptions.defaults());
+		assertThat(materials.check(draft, Page.KOREAN).failures()).extracting(Finding::found).containsExactly("다이어트 효과");
 	}
 }

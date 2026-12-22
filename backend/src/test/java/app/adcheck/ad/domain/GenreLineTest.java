@@ -13,6 +13,10 @@ class GenreLineTest {
 	void storedGenreDecidesTheProductLine() {
 		assertThat(Genre.stored("FASHION").productLine()).isEqualTo(ProductLine.CLOTHING);
 		assertThat(Genre.stored(" beauty ").productLine()).isEqualTo(ProductLine.COSMETICS);
+		assertThat(Genre.stored(" food ").productLine()).isEqualTo(ProductLine.FOOD);
+		assertThat(Genre.FOOD.available()).isTrue();
+		assertThat(Genre.FOOD.label()).isEqualTo("식품");
+		assertThat(Genre.FOOD.template()).isEqualTo(TemplateType.MIXED);
 		assertThat(Genre.stored("GOODS").productLine()).isEqualTo(ProductLine.GENERAL);
 		assertThat(Genre.stored("APP").productLine()).isEqualTo(ProductLine.GENERAL);
 		assertThat(Genre.stored(null).productLine()).isEqualTo(ProductLine.GENERAL);

@@ -10,9 +10,10 @@ AI 없이 코드로 하는 검사. 통과하지 못하면 이유를 붙여 다�
 | `CopyQuality.java` | 제작 때만 보는 제목·표지·앞 카드 반복, 가격 중복·구매 안내 제목·행동, 사진 묘사·본문 말투 혼용·번역투·구매 안내 이름 반복. 정규식·낱말 목록은 이름 있는 상수로 두고 표지 후보의 반복은 `repeatsCover`로 묻는다 |
 | `CopyRule.java` | 자동 검사 규칙의 enum. 화면 이름(label)과 끝내 고치지 못했을 때의 Fallback을 고른다. 법규 이름은 COMPLIANCE와 원래 글자로 보존한다 |
 | `ComplianceRules.java` | 공개 진입점. 카드 → 칸 → 캡션 → 해시태그 순회와 칸별 근거 선택, 프로필의 규칙 실행. 장점 후보용 표현 조회도 유지 |
-| `ComplianceProfile.java` | 장르·브랜드 품목 분류로 일반·화장품 규칙의 순서 있는 목록 선택 |
+| `ComplianceProfile.java` | 장르·브랜드 품목 분류로 일반·화장품·식품 규칙의 순서 있는 목록 선택 |
 | `ComplianceRule.java` · `Checked.java` | 규칙 공통 인터페이스와 한 칸의 원문·소문자·이름 뺀 문장·근거 사실 |
 | `BrandForbiddenTerms.java` · `MedicalTerms.java` | 브랜드 금지 표현 → 질병 예방·치료 표현 검사 (낱말 목록은 `shared/domain/wording/MedicalWords`, 글 검수·사실 후보 거르기와 같은 목록) |
+| `FoodRules.java` | 일반 식품을 건강기능식품·약으로 오인할 표현 검사. 글 검수와 `shared/domain/wording/FoodClaims`를 함께 쓴다 |
 | `CosmeticsRules.java` | 화장품의 질병·의약품 오인·침투·전문가·기능성·시험 근거 검사 |
 | `EfficacyClaims.java` · `Superlatives.java` | 근거 없는 효능 → 최상급·절대 표현 검사와 근거 맥락 확인 |
 | `Problem.java` | 걸린 문제 하나 (종류·카드·칸·문장·규칙 enum·법규 이름·이유·고친 예). `ruleLabel`·`feedback`은 기존 화면 이름을 쓴다. 필수 표시·비교 사실 문제는 넣어야 할 글·사실 번호를 고친 예 칸에 담는다 |

@@ -2789,7 +2789,7 @@
           },
           "detailCategory" : {
             "type" : "string",
-            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS", "FOOD" ]
           }
         }
       },
@@ -3016,7 +3016,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE", "FIT", "SIZE", "CARE", "INGREDIENTS", "INGREDIENT_LIST" ]
+            "enum" : [ "INTRO", "BODY", "CLOSING", "HERO", "FEATURE", "SPECS", "HOWTO", "PURCHASE", "FIT", "SIZE", "CARE", "INGREDIENTS", "INGREDIENT_LIST", "RAW_MATERIALS", "NUTRITION" ]
           },
           "label" : {
             "type" : "string"
@@ -3105,7 +3105,7 @@
           },
           "category" : {
             "type" : "string",
-            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS", "FOOD" ]
           },
           "categoryLabel" : {
             "type" : "string"
@@ -3377,7 +3377,7 @@
           },
           "genre" : {
             "type" : "string",
-            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "FOOD", "MUSIC", "PERSON" ]
           },
           "cardCount" : {
             "type" : "integer",
@@ -3599,7 +3599,7 @@
           },
           "genre" : {
             "type" : "string",
-            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "FOOD", "MUSIC", "PERSON" ]
           },
           "cardCount" : {
             "type" : "integer",
@@ -4069,7 +4069,7 @@
           },
           "category" : {
             "type" : "string",
-            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS", "FOOD" ]
           }
         },
         "required" : [ "kind" ]
@@ -4744,7 +4744,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS" ]
+            "enum" : [ "GENERAL", "CLOTHING", "COSMETICS", "FOOD" ]
           },
           "label" : {
             "type" : "string"
@@ -4853,7 +4853,7 @@
         "properties" : {
           "id" : {
             "type" : "string",
-            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "MUSIC", "PERSON" ]
+            "enum" : [ "FASHION", "GOODS", "APP", "BEAUTY", "FOOD", "MUSIC", "PERSON" ]
           },
           "label" : {
             "type" : "string"

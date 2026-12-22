@@ -116,7 +116,7 @@ public class ProductController {
 
 	/**
 	 * @param photoLimit     제품당 사진 수 한도 (화면이 '3/15장'처럼 보여 주고, 다 차면 올리기를 막는다)
-	 * @param detailCategory 상세페이지 구성 추천 (GENERAL·CLOTHING·COSMETICS). 만들기 화면이 처음 고를 구성으로 쓴다
+	 * @param detailCategory 상세페이지 구성 추천 (GENERAL·CLOTHING·COSMETICS·FOOD). 만들기 화면이 처음 고를 구성으로 쓴다
 	 */
 	public record ProductDetail(Product product, List<BrandFact> facts, List<PhotoView> photos, int photoLimit, ProductLine detailCategory) {
 	}

@@ -70,7 +70,7 @@ public class PageController {
 	 * @param tone         말투 메모 (선택)
 	 * @param factCodes    글에 쓸 사실 번호 (선택). 비우면 확정된 사실 전부. 확정이 아닌 번호가 있으면 400
 	 * @param notices      글 끝에 붙일 필수 고지 (선택). AI가 쓰지 않고 서버가 NOTICE 블록으로 붙인다
-	 * @param category     상세페이지의 업종별 구성 (선택). 비우면 제품의 마지막 광고 장르로 정한다 (의류·화장품, 그 밖은 일반). 블로그는 무시한다
+	 * @param category     상세페이지의 업종별 구성 (선택). 비우면 제품의 마지막 광고 장르로 정한다 (의류·화장품·식품, 그 밖은 일반). 블로그는 무시한다
 	 */
 	public record CreatePage(@NotNull PageKind kind, Boolean includePrice, @Size(max = 500) String mustInclude,
 			@Size(max = 200) String tone, @Size(max = 100) List<@Size(max = 40) String> factCodes,
@@ -173,7 +173,7 @@ public class PageController {
 		Page page = detail.page();
 		var sections = page.draft().sections().stream().map(s -> {
 			String path = s.photoId() == null ? null : detail.photoPaths().get(s.photoId());
-			return new PageSection(s.kind(), s.kind().label(), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
+			return new PageSection(s.kind(), page.options().layout().sectionLabel(s.kind()), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
 					s.blocks().stream().map(b -> new PageBlock(b.type(), b.text(), b.factIds())).toList());
 		}).toList();
 		var findings = page.report().findings().stream().map(f -> new PageFinding(f.rule(), f.severity(), f.sectionIndex(),

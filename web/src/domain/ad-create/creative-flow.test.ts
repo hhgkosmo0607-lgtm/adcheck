@@ -21,7 +21,7 @@ describe("예시별 카드 흐름 한 줄", () => {
 
 describe("타깃 빠른 선택", () => {
   it("사용 가능한 장르마다 제안이 있고, 장르가 없으면 제안하지 않는다", () => {
-    for (const genre of ["FASHION", "GOODS", "BEAUTY", "APP"] as const) {
+    for (const genre of ["FASHION", "GOODS", "BEAUTY", "FOOD", "APP"] as const) {
       expect(targetSuggestions(genre).length).toBeGreaterThanOrEqual(4);
     }
     expect(targetSuggestions(null)).toEqual([]);

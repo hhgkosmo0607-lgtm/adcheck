@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /**
  * 구역 종류. 블로그는 INTRO·BODY·CLOSING, 상세페이지는 HERO·FEATURE·SPECS·HOWTO·PURCHASE에
- * 업종별 구역(의류 FIT·SIZE·CARE, 화장품 INGREDIENTS·INGREDIENT_LIST)이 더해진다.
+ * 업종별 구역(의류 FIT·SIZE·CARE, 화장품 INGREDIENTS·INGREDIENT_LIST, 식품 RAW_MATERIALS·NUTRITION)이 더해진다.
  * 블로그는 적힌 순서가 글에 놓이는 순서다. 상세페이지의 구역과 순서는 업종({@link PageCategory})이 정한다.
  */
 public enum SectionKind {
@@ -25,7 +25,9 @@ public enum SectionKind {
 	/** 화장품: 핵심 성분 (AI가 사실로 쓴다) */
 	INGREDIENTS("핵심 성분", true, false),
 	/** 화장품: 전성분 (사실 목록의 "전성분" 사실을 코드가 그대로 옮긴다) */
-	INGREDIENT_LIST("전성분", true, true);
+	INGREDIENT_LIST("전성분", true, true),
+	RAW_MATERIALS("원재료", true, true),
+	NUTRITION("영양정보", true, true);
 
 	private final String label;
 	private final boolean forDetail;
@@ -51,9 +53,18 @@ public enum SectionKind {
 		return filledByCode;
 	}
 
-	/** 전성분 목록을 옮기는 구역인지. 검수가 지금 사실로 만든 목록과 대조한다 */
-	public boolean copiesIngredients() {
-		return this == INGREDIENT_LIST;
+	/** 사실이나 상세 정보에서 옮긴 글을 검수 때 원본과 대조하는 구역 */
+	boolean copiesFacts() {
+		return this == INGREDIENT_LIST || this == RAW_MATERIALS || this == NUTRITION;
+	}
+
+	/** 식품의 확정 사실과 상세 정보 항목에 쓰는 머리말 */
+	boolean matchesFoodLabel(String text) {
+		return switch (this) {
+			case RAW_MATERIALS -> text.startsWith("원재료");
+			case NUTRITION -> text.startsWith("영양정보") || text.startsWith("영양성분");
+			default -> false;
+		};
 	}
 
 	/** 사진을 붙이는 구역인지. 대표 구역이 첫 사진을, 특징 구역이 남은 사진을 차례로 받는다 */

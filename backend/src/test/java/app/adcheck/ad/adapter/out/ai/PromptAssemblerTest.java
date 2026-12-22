@@ -203,4 +203,15 @@ class PromptAssemblerTest {
 		assertThat(restored.look().creativeChoice()).isEqualTo(choice);
 	}
 
+
+	@ParameterizedTest
+	@ValueSource(strings = {"v1", "v2"})
+	void foodGuideReachesPlanningWritingAndReview(String version) {
+		var brief = Samples.createBrief(Samples.BRAND_ID, Samples.PRODUCT_ID, Goal.PURCHASE, TemplateType.MIXED,
+				"구수한 맛", "fact_01", List.of("fact_01"), "직장인", "", List.of(), Look.NONE, Genre.FOOD, 5);
+		var p = new PromptAssembler(version);
+		for (var call : List.of(p.plan(brief, Samples.ctx()), p.copy(brief, Samples.ctx(), "{}", null)))
+			assertThat(call.user()).contains("일반 식품 광고의 원칙", "영양성분", "다이어트 효과");
+		assertThat(p.review(brief, Samples.ctx(), "{}").user()).contains("## 품목 분류\n식품", "일반 식품 추가 기준");
+	}
 }

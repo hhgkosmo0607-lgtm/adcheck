@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useCredits } from "@/application/account/use-credits";
 import { useRepositories } from "@/application/repositories";
 import { useLoad } from "@/application/shared/use-load";
-import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
+import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, selectedCategory, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
 import { creditsHint, creditsProblem, remainingCredits } from "@/domain/account/credits";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
 import type { PageCategoryOption } from "@/domain/page/types";
@@ -114,10 +114,10 @@ function Compose({ productId, name, price, facts, pending, notices, category, ca
         </Section>
 
         {wantsDetail(c.outputs) && categories.length > 0 && (
-          <Section title="상세페이지 구성" sub="업종에 맞는 구역과 순서로 만들어요. 사이즈 표·전성분은 상세 정보와 사실에 있을 때만 들어가요">
-            <div className="grid gap-3 sm:grid-cols-3">
+          <Section title="상세페이지 구성" sub="업종에 맞는 구역과 순서로 만들어요. 사이즈 표·전성분·원재료·영양정보는 확정 사실이나 상세 정보가 있을 때만 들어가요">
+            <div className="grid gap-3 sm:grid-cols-2">
               {categories.map(o => {
-                const on = c.category === o.kind;
+                const on = selectedCategory(c, o.kind);
                 return (
                   <label key={o.kind} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", on ? "border-accent bg-tint" : "border-line hover:border-accent")}>
                     <input type="radio" name="detail-category" className="mt-0.5" checked={on} onChange={() => set({ category: o.kind })} />

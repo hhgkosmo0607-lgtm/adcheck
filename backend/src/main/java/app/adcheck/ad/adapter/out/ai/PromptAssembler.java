@@ -132,9 +132,11 @@ public class PromptAssembler {
 
 	public LlmCall review(Brief brief, AdContext ctx, String copyJson) {
 		var u = new StringBuilder();
-		// 화장품 장르면 브랜드 분류가 일반이어도 화장품법 기준으로 검수한다
+		// 브랜드가 일반으로 등록돼도 장르별 검수 기준을 적용한다.
 		section(u, "품목 분류", ComplianceRules.cosmetics(brief.genre(), ctx) ? AdBrand.Category.COSMETICS.label()
-				: ctx.brand().category().label());
+				: ComplianceRules.food(brief.genre(), ctx) ? AdBrand.Category.FOOD.label() : ctx.brand().category().label());
+		if (ComplianceRules.food(brief.genre(), ctx))
+			section(u, "일반 식품 추가 기준", "질병 예방·치료나 건강기능식품·약으로 오인할 표현을 지적한다. 면역력 강화, 혈당 개선, 다이어트 효과, 살 빠지는 등의 우회 표현도 확인한다.");
 		// 제품명(용량·규격 포함)·가격은 사용자가 등록한 정보라 사실로 인정한다. 빠뜨리면 검수가 이를 "근거 없는 사실"로 잘못 잡는다
 		section(u, "브랜드·제품 정보 (사실로 인정)", productLines(ctx));
 		section(u, "사실 목록 (장점은 이 안에 있는 것만 사실로 인정)", factLines(ctx.facts()));

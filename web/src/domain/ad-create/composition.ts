@@ -2,7 +2,7 @@ import type { Genre, Template, AdMode } from "./types";
 
 /** 새 광고는 룩북형으로 시작하고 앱은 서비스 소개형을 쓴다. 사용자가 고른 구성은 장르가 바뀌어도 유지한다. */
 export const GENRE_TEMPLATE: Partial<Record<Genre, Template>> = {
-  GOODS: "FASHION_LOOK", BEAUTY: "FASHION_LOOK", FASHION: "FASHION_LOOK", APP: "APP_SHOWCASE",
+  GOODS: "FASHION_LOOK", BEAUTY: "FASHION_LOOK", FOOD: "FASHION_LOOK", FASHION: "FASHION_LOOK", APP: "APP_SHOWCASE",
 };
 
 /** 화면의 소개형은 하나다. 서버에 보낼 소개 구성은 위에서 고른 장르를 따른다. */

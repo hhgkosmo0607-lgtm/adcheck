@@ -7,7 +7,6 @@ import java.util.UUID;
 
 import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheet.RetiredFact;
-import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Grounds;
 import app.adcheck.page.domain.PageAssembly;
@@ -50,6 +49,8 @@ public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.
 		// 사용자가 꼭 넣으라고 직접 적은 내용은 사용자가 책임지는 글이라 숫자 대조에서 근거로 친다
 		texts.add(options.mustInclude());
 		var facts = new ArrayList<>(chosen.stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList());
+		// 이전 번호로도 대조할 수 있게 만든 사본이 원재료·영양정보에 중복으로 실리지 않게 한다.
+		var product = new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs(), facts);
 		// 이미 만든 글은 이전 값의 번호를 근거로 달고 있다. 그 번호는 지금 값을 가리키게 해서,
 		// 글의 숫자만 새 값으로 고치면 통과하게 한다 (없는 번호로 막혀 고칠 길이 없어지지 않게)
 		for (RetiredFact r : retired) {
@@ -58,10 +59,8 @@ public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.
 			if (facts.stream().noneMatch(f -> f.code().equals(r.old().code()))) facts.add(new Fact(r.old().code(), now.content(), now.evidence()));
 		}
 		var old = retired.stream().map(r -> new RetiredValue(r.old().content(), r.current() == null ? null : r.current().content())).toList();
-		var product = new PageAssembly.Product(p.name(), p.displayPrice(), p.salesUrl(), p.specs(), facts);
-		// 전성분 구역은 만들 때와 같은 코드로 지금 목록을 만들어 대조한다 (사실을 바꾸거나 지웠으면 예전 목록이 걸린다)
-		var ingredients = PageAssembly.ingredientList(product).stream().map(Block::text).toList();
-		return new PageMaterials(narrowed, new Grounds(facts, texts, old, options.notices(), ingredients), product);
+		var grounds = new Grounds(facts, texts, old, options.notices(), product, options.layout().checksFood(p.line()));
+		return new PageMaterials(narrowed, grounds, product);
 	}
 
 	public List<UUID> photoIds() {

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import app.adcheck.page.domain.PageCategory;
 import app.adcheck.page.domain.PageDraft;
 import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.PageOptions;
@@ -39,5 +40,12 @@ class PagePromptsSchemaTest {
 		assertThat(review.stage()).isEqualTo(Stage.REVIEW);
 		assertThat(review.schema().name()).isEqualTo("page_review");
 		assertThat(((Map<String, Object>) review.schema().schema().get("properties")).keySet()).containsExactly("findings");
+	}
+
+	@Test
+	void foodGuideSeparatesServerFilledListsFromServingInstructions() {
+		var write = prompts.write(PageKind.DETAIL, Samples.sheet(), PageOptions.defaults().withCategory(PageCategory.FOOD));
+		assertThat(write.user()).contains("## 업종\n식품", "HERO, FEATURE, RAW_MATERIALS, NUTRITION, HOWTO, SPECS, PURCHASE");
+		assertThat(write.system()).contains("먹는 법·보관", "원재료(RAW_MATERIALS)", "영양정보(NUTRITION)", "건강기능식품");
 	}
 }

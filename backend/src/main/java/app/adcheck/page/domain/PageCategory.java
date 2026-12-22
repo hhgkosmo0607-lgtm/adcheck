@@ -25,7 +25,11 @@ public enum PageCategory {
 			SectionKind.INGREDIENT_LIST, SectionKind.SPECS, SectionKind.PURCHASE), List.of(
 					"화장품 사용 시 또는 사용 후 직사광선에 의하여 사용부위가 붉은 반점, 부어오름 또는 가려움증 등의 이상 증상이나 부작용이 있는 경우 전문의 등과 상담할 것",
 					"상처가 있는 부위 등에는 사용을 자제할 것",
-					"어린이의 손이 닿지 않는 곳에 보관하고, 직사광선을 피해서 보관할 것"));
+					"어린이의 손이 닿지 않는 곳에 보관하고, 직사광선을 피해서 보관할 것")),
+	FOOD("식품", "특징 · 원재료 · 영양정보 · 먹는 법·보관 · 소비기한 안내(자동)", ProductLine.FOOD,
+			List.of(SectionKind.HERO, SectionKind.FEATURE, SectionKind.RAW_MATERIALS, SectionKind.NUTRITION,
+					SectionKind.HOWTO, SectionKind.SPECS, SectionKind.PURCHASE),
+			List.of("소비기한·보관 방법은 제품 표시를 확인해 주세요."));
 
 	private final String label;
 	private final String hint;
@@ -43,6 +47,19 @@ public enum PageCategory {
 
 	public String label() {
 		return label;
+	}
+
+	public String sectionLabel(SectionKind section) {
+		return this == FOOD && section == SectionKind.HOWTO ? "먹는 법·보관" : section.label();
+	}
+
+	/** 블로그·받은 글은 구성 없이도 제품 업종에 맞춰 검수한다. */
+	public boolean checksFood(ProductLine productLine) {
+		return this == FOOD || productLine == ProductLine.FOOD;
+	}
+
+	List<SectionKind> copiedSections() {
+		return layout.stream().filter(SectionKind::copiesFacts).toList();
 	}
 
 	public String hint() {

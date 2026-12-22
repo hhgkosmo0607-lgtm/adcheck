@@ -30,12 +30,18 @@ describe("화면 정책의 기존 우선순위", () => {
     expect(photoPreparation("APP", "INFO")).toContain("화면 캡처");
   });
   it("기본 룩북형과 장르·주제 예외를 선택하고 직접 고른 값은 유지한다", () => {
-    for (const genre of ["GOODS", "FASHION", "BEAUTY", null] as const) {
+    for (const genre of ["GOODS", "FASHION", "BEAUTY", "FOOD", null] as const) {
       for (const count of [0, 1, 2, 8]) expect(selectedTemplate(null, genre, "PRODUCTS", count)).toBe("FASHION_LOOK");
       expect(selectedTemplate("INFO", genre, "PRODUCTS", 1)).toBe("INFO");
       expect(selectedTemplate(null, genre, "TOPIC", 0)).toBe("INFO");
     }
     expect(selectedTemplate(null, "APP", "PRODUCTS", 1)).toBe("APP_SHOWCASE");
+  });
+  it("식품 촬영 안내에 음식과 포장 표시가 들어간다", () => {
+    const guide = photoGuide("FOOD", "FASHION_LOOK", "AUTO").join(" ");
+    expect(guide).toContain("음식");
+    expect(guide).toContain("원재료·영양정보");
+    expect(guide).not.toContain("손잡이");
   });
   it("제품이 늘면 단일 제품 구성을 해제하고 주제는 정보형을 쓴다", () => {
     expect(selectedTemplate("MIXED", "GOODS", "PRODUCTS", 2)).toBe("PRODUCT_INTRO");

@@ -4,6 +4,7 @@ import { isMixed, isPhotoOnly } from "./composition";
 const COVER_SCENE: Partial<Record<Genre, string>> = {
   FASHION: "입은 모습·신은 모습",
   BEAUTY: "손등·입술에 바른 모습",
+  FOOD: "음식을 그릇에 담거나 한 입 크기로 나눈 모습",
   GOODS: "손에 들거나 쓰는 모습",
   APP: "실제 화면 캡처 + 폰을 든 모습",
 };
@@ -21,6 +22,9 @@ export function photoGuide(genre: Genre | null | undefined, template: Template |
     ];
   }
   const cover = (genre && COVER_SCENE[genre]) || "제품을 들거나 쓰는 모습";
+  const detail = genre === "FOOD" ? "음식의 단면과 질감, 포장에 적힌 원재료·영양정보를 가까이 2~3장"
+    : genre === "BEAUTY" ? "제형·디테일: 용기·라벨·제형·발색을 가까이 2~3장"
+    : null;
   const lines = template === "MIXED" ? [
     "혼합형은 AI가 카드 글에 맞는 사진을 골라요. 맨 앞 사진이 표지가 돼요",
     `표지(맨 앞): ${cover} 1장. 사진이 카드 전체를 채우니 제품이 크게 보이게 찍어요`,
@@ -37,17 +41,18 @@ export function photoGuide(genre: Genre | null | undefined, template: Template |
   ] : template === "FASHION_LOOK" ? [
     "룩북형은 사진이 중심이에요. 전체 모습과 서로 다른 각도의 사진 4~6장을 권해요",
     `표지·룩: ${cover} 1~2장. ${genre === "FASHION" ? "옷 전체와 실루엣이 보이게 찍어요" : "제품 전체와 쓰는 장면이 보이게 찍어요"}`,
-    genre === "FASHION" ? "소재·디테일: 질감과 마감, 단추·포켓 같은 부분을 가까이 2~3장" : genre === "BEAUTY" ? "제형·디테일: 용기·라벨·제형·발색을 가까이 2~3장" : "소재·디테일: 표면·손잡이·크기 등 제품의 특징이 보이게 가까이 2~3장",
+    detail ?? (genre === "FASHION" ? "소재·디테일: 질감과 마감, 단추·포켓 같은 부분을 가까이 2~3장" : "소재·디테일: 표면·손잡이·크기 등 제품의 특징이 보이게 가까이 2~3장"),
     "컬러·옵션: 보여줄 색이나 종류가 다르면 각각 따로 찍어요",
   ] : [
     `표지: ${cover} 1~2장. 제품이 크게 보이게 찍어요`,
     "제품 소개: 제품 전체 정면 1장, 밝고 깔끔한 배경",
-    genre === "BEAUTY" ? "디테일: 제형·발색·용기·라벨 가까이 2~3장" : "특징: 소재·크기·기능을 보여주는 서로 다른 디테일 2~3장",
+    detail ?? "특징: 소재·크기·기능을 보여주는 서로 다른 디테일 2~3장",
     "사용법: 실제로 쓰는 과정을 보여주는 사진 1장 (있으면)",
   ];
   if (template === "APP_SHOWCASE") {
     lines.unshift("서비스 소개형은 문제 → 해결 → 기능 흐름이에요. 설명할 기능별 화면이나 사용 장면을 준비해요");
   }
+  if (genre === "FOOD") lines.push("식품: 실제로 먹는 양과 조리 모습을 보여주세요. 포장 표시도 선명하게 찍어요");
   if (genre === "BEAUTY") lines.push("화장품: 제품·제형·발색을 보여주세요. 사용 전후 비교 사진은 올리지 않아요");
   // 사진만 구성은 글 배치가 없어 배치 안내를 넣지 않는다
   // 혼합형은 카드 역할마다 배치가 정해져 있어 배치 안내를 넣지 않는다

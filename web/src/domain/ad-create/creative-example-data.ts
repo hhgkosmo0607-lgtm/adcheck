@@ -61,6 +61,16 @@ export const CREATIVE_EXAMPLE_COPY: Record<ExampleGenre, CreativeExampleCopy> = 
     review: { quote: "향이 은은해서\n밤마다 쓰게 돼요", source: "가상 구매자 후기 · 예시" },
     offer: { title: "오늘 밤부터 챙겨 발라요", regular: "32,000원", sale: "32,000원", badge: "1+1", terms: "10/31까지 · 한정 수량", action: "1+1으로 담아요" },
   },
+  FOOD: {
+    infoFeature: { title: "볶은 보리 한 가지", body: "원재료를 살핀 뒤 구수한 향을 즐겨요" },
+    lookFeature: { title: "따뜻한 물에 3분", body: "티백을 꺼내고 한 모금씩 마셔요" },
+    photo: { label: "BARLEY TEA", title: "둘이서 한 잔씩\n구수한 보리차" },
+    feature: { label: "포장", title: "한 봉씩 따로 담았어요", body: "출근길 가방에 오늘 마실 차를 챙겨요", proof: "근거 · 제품 포장" },
+    lifestyle: { label: "TEA TIME", title: "오후에 잠깐\n차 한 잔 할까요" },
+    details: { title: "한 상자에\n무엇이 들었나요", rows: [["원재료", "볶은 보리"], ["구성", "티백 20개"], ["포장", "개별 포장"], ["보관", "건조한 곳에 보관"]] },
+    review: { quote: "한 봉씩 챙겨서\n회사에서 마셔요", source: "가상 구매자 후기 · 예시" },
+    offer: { title: "오후에 마실 차를 골라요", regular: "10,000원", sale: "8,000원", badge: "20%", terms: "10/31까지 · 첫 구매", action: "한 상자 담아 보세요" },
+  },
   APP: {
     infoFeature: { title: "메모마다 사진 10장", body: "여행지에서 찍은 사진을 그날 메모에 붙여요" },
     lookFeature: { title: "플러스 자동 백업", body: "휴대폰을 바꾼 뒤에도 적어 둔 생각을 꺼내요" },

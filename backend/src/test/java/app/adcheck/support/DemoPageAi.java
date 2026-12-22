@@ -60,15 +60,18 @@ final class DemoPageAi {
 		String product = product(prompt);
 		var sections = new ArrayList<Map<String, Object>>();
 		sections.add(section("HERO", "", List.of(block("TEXT", "하루를 조금 더 편하게 만드는 " + product, List.of()))));
-		for (Fact fact : facts.stream().limit(3).toList()) {
+		String category = category(prompt);
+		for (Fact fact : facts.stream().filter(f -> !category.equals("식품")
+				|| !f.content().matches("^(원재료|영양정보|영양성분).*")).limit(3).toList()) {
 			sections.add(section("FEATURE", fact.content(), List.of(block("TEXT", about(fact), List.of(fact.code())))));
 		}
 		// 업종 구성에 맞는 구역을 하나 더한다 (주장 없는 문장이라 사실 잠금을 통과한다)
-		String category = category(prompt);
 		if (category.equals("의류")) {
 			sections.add(section("FIT", "핏과 소재", List.of(block("TEXT", "편하게 입기 좋은 핏이에요.", List.of()))));
 			sections.add(section("CARE", "이렇게 관리해요", List.of(block("BULLET", "뒤집어서 단독 세탁해요", List.of()),
 					block("BULLET", "그늘에서 말려요", List.of()))));
+		} else if (category.equals("식품")) {
+			sections.add(section("HOWTO", "먹는 법·보관", List.of(block("BULLET", "포장에 적힌 방법을 확인해 주세요.", List.of()))));
 		} else {
 			if (category.equals("화장품"))
 				sections.add(section("INGREDIENTS", "핵심 성분", List.of(block("BULLET", "피부에 닿는 느낌을 생각한 성분을 담았어요", List.of()))));
@@ -78,7 +81,7 @@ final class DemoPageAi {
 		return written(product, facts, sections);
 	}
 
-	/** "## 업종" 다음 줄 (의류·화장품·일반). 없으면 일반 */
+	/** "## 업종" 다음 줄 (의류·화장품·식품·일반). 없으면 일반 */
 	private static String category(String prompt) {
 		int at = prompt.indexOf("## 업종\n");
 		if (at < 0) return "일반";

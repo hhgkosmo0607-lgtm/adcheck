@@ -224,4 +224,43 @@ class PageAssemblyTest {
 		assertThat(PageAssembly.withPrice(PageKind.BLOG, noClosing, "39,000원", true).sections()).extracting(Section::kind)
 				.containsExactly(SectionKind.BODY, SectionKind.CLOSING);
 	}
+
+	@Test
+	void foodCopiesAllMatchingFactsWithIdsAndLeavesOnlyOtherSpecs() {
+		var facts = List.of(new Fact("f1", "원재료: 귀리,  사과", null), new Fact("f2", "영양성분 1봉당 120kcal", null),
+				new Fact("f3", "영양정보：단백질 3g", null), new Fact("f4", "엄선한 원재료", null));
+		var specs = new ProductSpecs(List.of(new ProductSpecs.SpecLine("원재료", "귀리 외"),
+				new ProductSpecs.SpecLine("영양정보", "라벨 참조"), new ProductSpecs.SpecLine("내용량", "30g")));
+		var product = new PageAssembly.Product("귀리바", null, null, specs, facts);
+		var written = new PageDraft("귀리바", List.of(section(SectionKind.HOWTO, "먹는 법"), section(SectionKind.FEATURE, "특징"),
+				section(SectionKind.RAW_MATERIALS, "AI 원재료"), section(SectionKind.NUTRITION, "AI 영양정보"),
+				section(SectionKind.HERO, "대표"), section(SectionKind.INGREDIENTS, "화장품")));
+		var draft = PageAssembly.arrange(PageKind.DETAIL, PageCategory.FOOD, written, product, false, List.of());
+		assertThat(draft.sections()).extracting(Section::kind).containsExactly(SectionKind.HERO, SectionKind.FEATURE,
+				SectionKind.RAW_MATERIALS, SectionKind.NUTRITION, SectionKind.HOWTO, SectionKind.SPECS, SectionKind.PURCHASE);
+		assertThat(draft.sections().get(2).blocks()).containsExactly(Block.text("원재료: 귀리,  사과", List.of("f1")));
+		assertThat(draft.sections().get(3).blocks()).containsExactly(Block.text("영양성분 1봉당 120kcal", List.of("f2")),
+				Block.text("영양정보：단백질 3g", List.of("f3")));
+		assertThat(draft.sections().get(5).blocks()).extracting(Block::text).containsExactly("내용량|30g");
+		assertThat(draft.filledByCode(2)).isTrue();
+		assertThat(draft.filledByCode(3)).isTrue();
+		assertThat(PageCategory.FOOD.sectionLabel(SectionKind.HOWTO)).isEqualTo("먹는 법·보관");
+		assertThat(PageCategory.GENERAL.sectionLabel(SectionKind.HOWTO)).isEqualTo("사용법");
+	}
+
+	@Test
+	void foodFallsBackToEachSpecIndependentlyAndOmitsMissingSections() {
+		var specs = new ProductSpecs(List.of(new ProductSpecs.SpecLine("원재료", "보리"), new ProductSpecs.SpecLine("영양성분", "열량 5kcal")));
+		var fromSpecs = PageAssembly.arrange(PageKind.DETAIL, PageCategory.FOOD, PageDraft.EMPTY,
+				new PageAssembly.Product("보리차", null, null, specs), false, List.of());
+		assertThat(fromSpecs.sections()).extracting(Section::kind).containsExactly(SectionKind.RAW_MATERIALS, SectionKind.NUTRITION, SectionKind.PURCHASE);
+		assertThat(fromSpecs.sections().get(0).blocks()).containsExactly(Block.text("보리"));
+		assertThat(fromSpecs.sections().get(1).blocks()).containsExactly(Block.text("열량 5kcal"));
+		var absent = PageAssembly.arrange(PageKind.DETAIL, PageCategory.FOOD, fromSpecs,
+				new PageAssembly.Product("보리차", null, null, null), false, List.of());
+		assertThat(absent.sections()).extracting(Section::kind).containsExactly(SectionKind.PURCHASE);
+		var general = PageAssembly.arrange(PageKind.DETAIL, PageCategory.GENERAL, PageDraft.EMPTY,
+				new PageAssembly.Product("보리차", null, null, specs), false, List.of());
+		assertThat(general.sections().getFirst().blocks()).extracting(Block::text).containsExactly("원재료|보리", "영양성분|열량 5kcal");
+	}
 }

@@ -42,7 +42,8 @@ public final class ReviewIssues {
 	}
 
 	private static boolean generalExpression(Problem issue, Genre genre, AdContext ctx) {
-		if (ComplianceProfile.cosmetics(genre, ctx) || issue.text() == null || issue.text().isBlank()) return false;
+		if (ComplianceProfile.cosmetics(genre, ctx) || ComplianceProfile.food(genre, ctx)
+				|| issue.text() == null || issue.text().isBlank()) return false;
 		String rule = issue.ruleLabel() == null ? "" : issue.ruleLabel();
 		return GENERAL_EXPRESSION_RULES.stream().anyMatch(rule::contains)
 				&& !ConcreteClaims.requiresEvidence(issue.text())

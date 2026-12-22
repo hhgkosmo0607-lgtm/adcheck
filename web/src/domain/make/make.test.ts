@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { adHref, wantsDetail, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, startComposition, stepLinks, toggle, wantsAd } from "./make";
+import { adHref, wantsDetail, readFactCodes, composeProblem, keepComposition, restoreComposition, compositionSummary, makeHref, pageOutputs, pageRequests, readResult, removeId, replaceId, resultHref, selectedCategory, startComposition, stepLinks, toggle, wantsAd } from "./make";
 
 const codes = ["fact_01", "fact_02", "fact_03"];
 const start = startComposition(codes, ["부가세 별도", "개인차가 있을 수 있어요"]);
@@ -98,5 +98,10 @@ test("상세페이지 구성: 서버가 추천한 값으로 시작하고(없으�
   // 기억해 둔 구성을 되살리고, 없거나 모르는 값이면 넘겨받은 처음 값
   const kept = keepComposition({ ...beauty, category: "CLOTHING" }, codes, []);
   expect(restoreComposition(kept, codes, [], "COSMETICS")?.category).toBe("CLOTHING");
-  expect(restoreComposition(JSON.stringify({ c: { category: "FOOD" } }), codes, [], "COSMETICS")?.category).toBe("COSMETICS");
+  const food = { ...startComposition(codes, [], "FOOD"), outputs: ["DETAIL" as const] };
+  expect(selectedCategory(food, "FOOD")).toBe(true);
+  expect(selectedCategory(food, "GENERAL")).toBe(false);
+  expect(restoreComposition(keepComposition(food, codes, []), codes, [], "COSMETICS")).toEqual(food);
+  expect(pageRequests(food, codes)[0]).toMatchObject({ kind: "DETAIL", category: "FOOD" });
+  expect(restoreComposition(JSON.stringify({ c: { category: "UNKNOWN" } }), codes, [], "COSMETICS")?.category).toBe("COSMETICS");
 });

@@ -1,5 +1,5 @@
 /** 서버 타입과 구조가 같은 업무 값. 생성 API 타입에는 기대지 않는다. */
-export type Genre = "FASHION" | "GOODS" | "APP" | "BEAUTY" | "MUSIC" | "PERSON";
+export type Genre = "FASHION" | "GOODS" | "APP" | "BEAUTY" | "FOOD" | "MUSIC" | "PERSON";
 export type Template = "PRODUCT_INTRO" | "FASHION_LOOK" | "APP_SHOWCASE" | "INFO" | "PHOTO_ONLY" | "MIXED";
 export type Goal = "AWARENESS" | "INTEREST" | "PURCHASE" | "EVENT";
 export type AdMode = "PRODUCTS" | "TOPIC";

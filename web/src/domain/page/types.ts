@@ -1,12 +1,13 @@
+import type { PageCategory } from "../shared/page-category";
+
 // 손으로 적은 page API 타입. 백엔드 규격이 나오면 생성 타입(api/schema.d.ts)으로 바꾼다.
 // 근거: docs/page-module.md 5장 (경로·JSON 칸 이름 그대로).
 
 export type PageKind = "BLOG" | "DETAIL";
 export type PageStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
 export type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE"
-  | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST";
-/** 상세페이지의 업종별 구성 */
-export type PageCategory = "GENERAL" | "CLOTHING" | "COSMETICS";
+  | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST" | "RAW_MATERIALS" | "NUTRITION";
+export type { PageCategory };
 export type BlockType = "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
 export type Severity = "FAIL" | "CHECK";
 export type ExportFormat = "md" | "html";

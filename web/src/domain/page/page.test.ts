@@ -233,6 +233,10 @@ describe("업종별 구성", () => {
   it("구성 이름은 서버가 보낸 이름으로", () => {
     expect(categoryLabel({ category: "CLOTHING", categoryLabel: "의류" })).toBe("의류 구성");
     expect(categoryLabel({ category: "COSMETICS", categoryLabel: "화장품" })).toBe("화장품 구성");
+    expect(categoryLabel({ category: "FOOD", categoryLabel: "식품" })).toBe("식품 구성");
+    expect(sectionLabel({ kind: "RAW_MATERIALS", label: "원재료" })).toBe("원재료");
+    expect(sectionLabel({ kind: "NUTRITION", label: "영양정보" })).toBe("영양정보");
+    expect(sectionLabel({ kind: "HOWTO", label: "먹는 법·보관" })).toBe("먹는 법·보관");
     // 서버가 이름을 보내지 않은 예전 응답은 종류 이름으로
     expect(categoryLabel({ category: "GENERAL" })).toBe("GENERAL 구성");
     expect(categoryLabel({ category: null, categoryLabel: null })).toBeNull();

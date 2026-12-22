@@ -15,7 +15,7 @@
 | `v1/photo.md` | 사진 고르기 (사진마다 종류를 붙이고, 표지는 사용 장면 먼저, 같은 종류만 몰리지 않게) |
 | `v1/design.md` | 카드 디자인 (HTML·CSS). 글자 자리 규칙·사진(사진 카드는 사진 크게, 사진 위 글 모양은 그늘·흰 상자·외곽선·말풍선·조용한 글 중 하나로 통일)·광고 옵션 따르기·좋은 캐러셀 방향 |
 | `v1/facts.md` | 판매 페이지·사진에서 장점 후보 |
-| `v1/genre-fashion.md · genre-goods.md · genre-app.md · genre-beauty.md` | 장르별 광고 원칙 (카피 지시문에 끼워 넣음) |
+| `v1/genre-fashion.md · genre-goods.md · genre-app.md · genre-beauty.md · genre-food.md` | 장르별 광고 원칙 (카피 지시문에 끼워 넣음) |
 
 ## 규칙·주의
 

@@ -176,4 +176,25 @@ class ComplianceRulesTest {
 				app.adcheck.ad.domain.context.AdBrand.Category.COSMETICS, b.forbiddenTerms(), b.design()), Samples.product(), Samples.facts(), List.of());
 		assertThat(ComplianceRules.check(copy, cosmeticsBrand)).isNotEmpty();
 	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"질병 예방", "감기 치료", "면역력 강화", "혈당 개선", "다이어트 효과", "살 빠지는 차", "살이빠지는 간식",
+			"살이 빠져요", "체지방 감소", "체중감량", "건강기능식품", "약처럼 먹는 차"})
+	void ordinaryFoodRejectsMedicalAndFunctionalClaims(String claim) {
+		var copy = CopyValidatorTest.replaceSlot(4, new SlotCopy("body", claim, List.of("fact_01"), false));
+		assertThat(ComplianceRules.check(copy, Samples.ctx(), Genre.FOOD)).singleElement().satisfies(problem -> {
+			assertThat(problem.text()).isEqualTo(claim);
+			assertThat(problem.kind()).isEqualTo(Problem.Kind.COMPLIANCE);
+		});
+	}
+
+	@Test
+	void foodChecksCaptionsAndHashtagsWithoutBlockingOrdinaryCookingInstructions() {
+		var c = Samples.productIntro();
+		var copy = new CopyResult(c.template(), c.cards(), "다이어트 효과", List.of("#살빠지는"));
+		assertThat(ComplianceRules.check(copy, Samples.ctx(), Genre.FOOD)).extracting(Problem::slot).containsExactly("caption", "hashtags");
+		assertThat(ComplianceRules.check(copy, Samples.ctx(), Genre.GOODS)).isEmpty();
+		var safe = new CopyResult(c.template(), c.cards(), "약 3분간 우려 드세요", List.of("#보리차"));
+		assertThat(ComplianceRules.check(safe, Samples.ctx(), Genre.FOOD)).isEmpty();
+	}
 }

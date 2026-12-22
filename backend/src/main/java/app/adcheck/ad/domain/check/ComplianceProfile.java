@@ -1,5 +1,6 @@
 package app.adcheck.ad.domain.check;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import app.adcheck.ad.domain.Genre;
@@ -13,22 +14,24 @@ record ComplianceProfile(List<ComplianceRule> rules) {
 	}
 
 	static ComplianceProfile of(Genre genre, AdContext ctx) {
-		var brand = new BrandForbiddenTerms(ctx.brand().forbiddenTerms());
-		if (cosmetics(genre, ctx)) {
-			return new ComplianceProfile(List.of(brand, new MedicalTerms("화장품"),
-					new CosmeticsRules(), new EfficacyClaims(), new Superlatives()));
-		}
-		return new ComplianceProfile(List.of(brand, new MedicalTerms("일반 품목"),
-				new EfficacyClaims(), new Superlatives()));
+		boolean cosmetics = cosmetics(genre, ctx);
+		boolean food = food(genre, ctx);
+		var rules = new ArrayList<ComplianceRule>();
+		rules.add(new BrandForbiddenTerms(ctx.brand().forbiddenTerms()));
+		rules.add(new MedicalTerms(cosmetics ? "화장품" : food ? "식품" : "일반 품목"));
+		// 브랜드 분류와 장르가 다르면 두 품목의 검사를 모두 유지한다.
+		if (cosmetics) rules.add(new CosmeticsRules());
+		if (food) rules.add(new FoodRules());
+		rules.add(new EfficacyClaims());
+		rules.add(new Superlatives());
+		return new ComplianceProfile(rules);
 	}
 
 	static boolean cosmetics(Genre genre, AdContext ctx) {
-		// 새 장르의 법규는 이 선택표에 한 줄과 해당 규칙 클래스를 더한다.
-		boolean beauty = switch (genre) {
-			case BEAUTY -> true;
-			case GOODS, FASHION, APP, MUSIC, PERSON -> false;
-			case null -> false;
-		};
-		return beauty || ctx.brand().category() == AdBrand.Category.COSMETICS;
+		return genre == Genre.BEAUTY || ctx.brand().category() == AdBrand.Category.COSMETICS;
+	}
+
+	static boolean food(Genre genre, AdContext ctx) {
+		return genre == Genre.FOOD || ctx.brand().category() == AdBrand.Category.FOOD;
 	}
 }
