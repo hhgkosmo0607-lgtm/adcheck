@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { showsImages } from "@/domain/page/page";
-import { blockKey, blockLook, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, sectionLabel, specRow } from "@/domain/page/sections";
+import { blockKey, blockLook, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, sectionLabel, specRow, stockFor } from "@/domain/page/sections";
 import { blockFindings, blockSeverity, ruleLabel, severityLabel } from "@/domain/page/review";
 import type { PageBlock, PageSection, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx, Textarea } from "@/ui/shared";
@@ -20,6 +20,7 @@ export interface SectionActions {
   busy: string | null;
   moveSection(sectionIndex: number, step: -1 | 1): Promise<boolean>;
   removeSection(sectionIndex: number): Promise<boolean>;
+  anotherStockPhoto(index: number): Promise<boolean>;
   /** photoId가 null이면 사진을 뺀다 */
   changePhoto(sectionIndex: number, photoId: string | null): Promise<boolean>;
 }
@@ -45,6 +46,12 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
       <Card>
         <article className="max-w-2xl">
           <p className="mb-4 rounded-lg bg-wash px-3 py-2 text-sm text-muted">문장을 누르면 고치거나 지울 수 있어요. ‘근거 1’ 같은 표시를 누르면 어떤 자료로 쓴 문장인지 볼 수 있어요. 구역 오른쪽 위 단추로 순서를 바꾸거나 구역을 지울 수 있어요.</p>
+          {page.sections?.some(stockFor) && (
+            <p className="mb-4 text-sm text-muted">
+              참고 이미지는 분위기를 보여 주는 사진이에요. 내보내기 전에 제품으로 오해할 사진이나 상표·로고가 보이는 사진은 빼 주세요.
+              구역을 맨 위로 옮기면 그 구역의 참고 이미지가 빠져요.
+            </p>
+          )}
           <h2 className="text-2xl font-bold leading-snug tracking-tight">{page.title || "제목 없음"}</h2>
           {(page.sections ?? []).map((section, s) => (
             <section key={s} id={blockKey(s, null)}
@@ -53,8 +60,9 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
               {section.heading && <h3 className="mb-3 text-lg font-bold">{section.heading}</h3>}
               {section.photoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- 저장소 주소라 이미지 최적화를 거치지 않는다
-                <img src={section.photoUrl} alt="" className="mb-3 max-h-80 w-full rounded-xl object-cover" />
+                <img src={section.photoUrl} alt="제품 사진" loading="lazy" className={cx("mb-3 w-full rounded-xl", detail ? "max-h-80 object-cover" : "max-h-96 object-contain")} />
               )}
+              <StockFigure section={section} index={s} actions={actions} />
               {canChangePhotos(page) && <PhotoPicker page={page} section={section} index={s} actions={actions} />}
               <div className="space-y-2">
                 {(section.blocks ?? []).map((block, b) => (
@@ -104,7 +112,32 @@ function SectionTools({ page, section, index, actions, label }: {
   );
 }
 
-/** 상세페이지 구역의 사진 고르기: 제품 사진 중 하나 또는 사진 없이 */
+function StockFigure({ section, index, actions }: { section: PageSection; index: number; actions: SectionActions }) {
+  const stock = stockFor(section, index);
+  if (!stock) return null;
+  const working = actions.busy !== null;
+  return (
+    <div className="mb-3">
+      <figure>
+        <a href={stock.photoPageUrl} target="_blank" rel="noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 제공자가 돌려준 이미지 주소를 그대로 쓴다 */}
+          <img src={stock.imageUrl} alt="참고 이미지" loading="lazy" referrerPolicy="no-referrer"
+            className="max-h-96 w-full rounded-xl object-contain" />
+        </a>
+        <figcaption className="mt-2 text-sm">
+          참고 이미지 · 사진: <a className="underline" href={stock.photographerUrl} target="_blank" rel="noreferrer">{stock.photographer}</a>
+          {" / "}<a className="font-semibold underline" href="https://www.pexels.com/" target="_blank" rel="noreferrer">Pexels</a>
+        </figcaption>
+      </figure>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" disabled={working} onClick={() => void actions.anotherStockPhoto(index)}>다른 참고 이미지</Button>
+        <Button variant="secondary" size="sm" disabled={working} onClick={() => void actions.changePhoto(index, null)}>참고 이미지 빼기</Button>
+      </div>
+    </div>
+  );
+}
+
+/** 블로그·상세페이지에서 이 제품의 사진을 고른다. */
 function PhotoPicker({ page, section, index, actions }: { page: PageView; section: PageSection; index: number; actions: SectionActions }) {
   const [open, setOpen] = useState(false);
   const working = actions.busy !== null;
@@ -118,7 +151,7 @@ function PhotoPicker({ page, section, index, actions }: { page: PageView; sectio
     return (
       <div className="mb-3">
         <Button variant="secondary" size="sm" disabled={working} onClick={() => setOpen(true)}>
-          {current ? "사진 바꾸기" : "사진 넣기"}
+          {section.stockPhoto ? "제품 사진으로 바꾸기" : current ? "사진 바꾸기" : "사진 넣기"}
         </Button>
       </div>
     );

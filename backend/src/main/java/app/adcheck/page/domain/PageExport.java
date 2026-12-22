@@ -28,8 +28,8 @@ public final class PageExport {
 		 * @param photoUrl 구역 사진의 공개 주소 찾기 (없으면 null을 돌려준다)
 		 */
 		public String write(PageKind kind, PageDraft draft, String color, Function<Section, String> photoUrl) {
-			if (this == MD) return markdown(draft);
-			return kind.rendered() ? detailHtml(draft, color, photoUrl) : blogHtml(draft);
+			if (this == MD) return kind.rendered() ? markdown(draft) : markdown(draft, photoUrl);
+			return kind.rendered() ? detailHtml(draft, color, photoUrl) : blogHtml(draft, photoUrl);
 		}
 	}
 
@@ -39,9 +39,21 @@ public final class PageExport {
 	}
 
 	public static String markdown(PageDraft draft) {
+		return markdown(draft, s -> null);
+	}
+
+	private static String markdown(PageDraft draft, Function<Section, String> photoUrl) {
 		var out = new StringBuilder("# ").append(draft.title()).append("\n");
 		for (Section section : draft.sections()) {
 			if (section.heading() != null) out.append("\n## ").append(section.heading()).append("\n");
+			String url = photoUrl.apply(section);
+			if (url != null) out.append("\n![제품 사진](").append(destination(url)).append(")\n");
+			else if (section.stockPhoto() != null) {
+				var photo = section.stockPhoto();
+				out.append("\n[![참고 이미지](").append(destination(photo.imageUrl())).append(")](").append(destination(photo.photoPageUrl()))
+						.append(")\n\n참고 이미지 · 사진: [").append(markdownName(photo.photographer())).append("](")
+						.append(destination(photo.photographerUrl())).append(") / [Pexels](").append(StockPhoto.PEXELS_URL).append(")\n");
+			}
 			boolean inList = false;
 			for (Block block : section.blocks()) {
 				boolean item = block.type().bullet() || block.type().specRow();
@@ -57,9 +69,23 @@ public final class PageExport {
 	}
 
 	public static String blogHtml(PageDraft draft) {
+		return blogHtml(draft, s -> null);
+	}
+
+	private static String blogHtml(PageDraft draft, Function<Section, String> photoUrl) {
 		var out = new StringBuilder("<h2>").append(escape(draft.title())).append("</h2>\n");
 		for (Section section : draft.sections()) {
 			if (section.heading() != null) out.append("<h2>").append(escape(section.heading())).append("</h2>\n");
+			String url = photoUrl.apply(section);
+			if (url != null) out.append("<img src=\"").append(escape(url)).append("\" alt=\"제품 사진\" style=\"max-width:100%;height:auto;\">\n");
+			else if (section.stockPhoto() != null) {
+				var photo = section.stockPhoto();
+				out.append("<figure><a href=\"").append(escape(photo.photoPageUrl())).append("\"><img src=\"")
+						.append(escape(photo.imageUrl())).append("\" alt=\"참고 이미지\" style=\"max-width:100%;height:auto;\"></a>")
+						.append("<figcaption>참고 이미지 · 사진: <a href=\"").append(escape(photo.photographerUrl())).append("\">")
+						.append(escape(photo.photographer())).append("</a> / <a href=\"").append(StockPhoto.PEXELS_URL)
+						.append("\">Pexels</a></figcaption></figure>\n");
+			}
 			boolean inList = false;
 			for (Block block : section.blocks()) {
 				boolean item = block.type().bullet() || block.type().specRow();
@@ -109,6 +135,15 @@ public final class PageExport {
 			out.append("</div>\n");
 		}
 		return out.append("</div>\n").toString();
+	}
+
+	private static String markdownName(String name) {
+		return escape(name).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+				.replace("*", "\\*").replace("_", "\\_").replace("`", "\\`");
+	}
+
+	private static String destination(String url) {
+		return url.replace("(", "%28").replace(")", "%29").replace(" ", "%20").replace("<", "%3C").replace(">", "%3E");
 	}
 
 	private static String link(String value) {

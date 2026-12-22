@@ -13,6 +13,12 @@ public record PageDraft(String title, List<Section> sections) {
 	public PageDraft {
 		title = title == null ? "" : title.strip();
 		sections = sections == null ? List.of() : List.copyOf(sections);
+		// 구역 이동·삭제·마지막 블록 삭제로 새로 맨 앞에 온 참고 이미지도 뺀다.
+		if (!sections.isEmpty() && sections.getFirst().stockPhoto() != null) {
+			var safe = new ArrayList<>(sections);
+			safe.set(0, safe.getFirst().withStock(null));
+			sections = List.copyOf(safe);
+		}
 	}
 
 	public Optional<Block> block(int sectionIndex, int blockIndex) {

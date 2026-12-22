@@ -53,7 +53,10 @@ public record ProductSheet(Brand brand, Product product, List<Fact> facts, List<
 		}
 	}
 
-	public record Photo(UUID id, String storagePath, String contentType) {
+	public record Photo(UUID id, String storagePath, String contentType, boolean needsAnalysis) {
+		public Photo(UUID id, String storagePath, String contentType) {
+			this(id, storagePath, contentType, false);
+		}
 	}
 
 	/**

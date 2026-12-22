@@ -75,6 +75,6 @@ public class CatalogForPages implements ProductSheets {
 	}
 
 	private static ProductSheet.Photo photo(AdPhoto p) {
-		return new ProductSheet.Photo(p.id(), p.storagePath(), p.contentType());
+		return new ProductSheet.Photo(p.id(), p.storagePath(), p.contentType(), p.needsAnalysis());
 	}
 }

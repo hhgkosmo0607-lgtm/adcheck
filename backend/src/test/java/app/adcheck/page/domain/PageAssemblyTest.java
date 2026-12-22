@@ -44,10 +44,11 @@ class PageAssemblyTest {
 				new PageAssembly.Product("온기로", "29,000원", null, null), false, List.of());
 		assertThat(noPrice.sections()).extracting(Section::kind).containsExactly(SectionKind.HERO, SectionKind.PURCHASE);
 		assertThat(noPrice.sections().getLast().blocks()).extracting(Block::text).containsExactly("제품|온기로");
+		var cover = UUID.randomUUID();
 		var blog = PageAssembly.arrange(PageKind.BLOG, new PageDraft("온기로", List.of(section(SectionKind.CLOSING, "끝"),
-				section(SectionKind.INTRO, "시작"), section(SectionKind.FEATURE, "상세 구역"))), PRODUCT, true, List.of(UUID.randomUUID()));
+				section(SectionKind.INTRO, "시작"), section(SectionKind.FEATURE, "상세 구역"))), PRODUCT, true, List.of(cover));
 		assertThat(blog.sections()).extracting(Section::kind).containsExactly(SectionKind.INTRO, SectionKind.CLOSING);
-		assertThat(blog.sections()).extracting(Section::photoId).containsOnlyNulls();
+		assertThat(blog.sections()).extracting(Section::photoId).containsExactly(cover, null);
 	}
 
 	@Test

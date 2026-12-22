@@ -11,8 +11,9 @@ export interface PageRepository {
   reorderSections(params: { id: string }, order: number[]): Promise<PageView>;
   /** 구역 지우기. 필수 고지가 든 구역·하나뿐인 구역은 400 */
   removeSection(params: { id: string; index: number }): Promise<PageView>;
-  /** 구역 사진 바꾸기 (상세페이지만). photoId가 null이면 사진을 뺀다 */
+  /** 구역 사진 바꾸기. photoId가 null이면 사진을 뺀다 */
   changeSectionPhoto(params: { id: string; index: number }, photoId: string | null): Promise<PageView>;
+  anotherStockPhoto(params: { id: string; index: number }): Promise<PageView>;
   /** 글은 그대로 두고 지금 사실로 규칙 검수를 다시 한다 (원본을 바로잡은 뒤). 다 만들어지지 않은 글은 409 */
   recheck(params: { id: string }): Promise<PageView>;
   retry(params: { id: string }): Promise<PageId>;

@@ -27,11 +27,13 @@ public class EditPage {
 	private final PageStore store;
 	private final ProductSheets catalog;
 	private final PageImages images;
+	private final BlogPhotos blogPhotos;
 
-	public EditPage(PageStore store, ProductSheets catalog, PageImages images) {
+	public EditPage(PageStore store, ProductSheets catalog, PageImages images, BlogPhotos blogPhotos) {
 		this.store = store;
 		this.catalog = catalog;
 		this.images = images;
+		this.blogPhotos = blogPhotos;
 	}
 
 	/**
@@ -75,17 +77,27 @@ public class EditPage {
 	}
 
 	/**
-	 * 구역의 사진을 바꾼다. 상세페이지에서만 된다.
+	 * 구역의 사진을 바꾸거나 뺀다.
 	 *
 	 * @param photoId 이 제품의 사진. null이면 사진을 뺀다
 	 */
 	public Page changePhoto(UserId user, UUID id, int sectionIndex, UUID photoId) {
 		Page page = editable(user, id);
-		if (!page.kind().rendered()) throw new BadRequestException("블로그 글에는 사진을 붙이지 않아요");
 		var section = page.draft().section(sectionIndex).orElseThrow(() -> new BadRequestException("사진을 바꿀 구역을 찾을 수 없어요"));
-		if (photoId != null && catalog.sheet(user, page.productId()).photos().stream().noneMatch(p -> p.id().equals(photoId)))
+		if (photoId != null && PageMaterials.photos(catalog.sheet(user, page.productId()), page.kind()).stream().noneMatch(p -> p.id().equals(photoId)))
 			throw new BadRequestException("이 제품의 사진이 아니에요");
 		return save(user, page, page.draft().withSection(sectionIndex, section.withPhoto(photoId)));
+	}
+
+	/** 기존 참고 이미지만 바꾼다. 검색이 실패하거나 다른 후보가 없으면 저장하지 않는다. */
+	public Page anotherStockPhoto(UserId user, UUID id, int index) {
+		Page page = editable(user, id);
+		var section = page.draft().section(index).orElseThrow(() -> new BadRequestException("구역을 찾을 수 없어요"));
+		if (page.kind().rendered() || index == 0 || section.stockPhoto() == null)
+			throw new BadRequestException("참고 이미지가 있는 블로그 구역만 바꿀 수 있어요");
+		var next = blogPhotos.another(page.draft(), index)
+				.orElseThrow(() -> new BadRequestException("다른 참고 이미지를 찾지 못했어요. 지금 사진을 유지해요"));
+		return save(user, page, page.draft().withSection(index, section.withStock(next)));
 	}
 
 	/**

@@ -137,10 +137,15 @@ public class PageController {
 		return view(queries.detail(user, editor.removeSection(user, id, index)));
 	}
 
-	/** 구역의 사진을 바꾸거나 뺀다 (상세페이지만). 이 제품의 사진이 아니면 400 */
+	/** 구역의 사진을 바꾸거나 뺀다. 이 제품의 사진이 아니면 400 */
 	@PutMapping("/api/pages/{id}/sections/{index}/photo")
 	PageView changeSectionPhoto(UserId user, @PathVariable UUID id, @PathVariable int index, @RequestBody SectionPhoto body) {
 		return view(queries.detail(user, editor.changePhoto(user, id, index, body.photoId())));
+	}
+
+	@PostMapping("/api/pages/{id}/sections/{index}/stock-photo")
+	PageView anotherStockPhoto(UserId user, @PathVariable UUID id, @PathVariable int index) {
+		return view(queries.detail(user, editor.anotherStockPhoto(user, id, index)));
 	}
 
 	/** 글은 그대로 두고 지금 사실로 규칙 검수를 다시 한다 (원본을 바로잡은 뒤). 다 만들어지지 않은 글은 409. AI·크레딧을 쓰지 않는다 */
@@ -173,7 +178,8 @@ public class PageController {
 		Page page = detail.page();
 		var sections = page.draft().sections().stream().map(s -> {
 			String path = s.photoId() == null ? null : detail.photoPaths().get(s.photoId());
-			return new PageSection(s.kind(), page.options().layout().sectionLabel(s.kind()), s.heading(), path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(),
+			return new PageSection(s.kind(), page.options().layout().sectionLabel(s.kind()), s.heading(),
+					path == null ? null : signedUrls.url(path, VIEW_TTL), path == null ? null : s.photoId(), s.stockPhoto(),
 					s.blocks().stream().map(b -> new PageBlock(b.type(), b.text(), b.factIds())).toList());
 		}).toList();
 		var findings = page.report().findings().stream().map(f -> new PageFinding(f.rule(), f.severity(), f.sectionIndex(),
@@ -184,8 +190,8 @@ public class PageController {
 				page.dropped().stream().map(d -> new PageDropped(d.text(), d.reason())).toList(),
 				detail.facts().stream().map(f -> new PageFact(f.code(), f.content(), f.evidence())).toList(),
 				page.images().stream().map(path -> signedUrls.url(path, VIEW_TTL)).toList(), page.error(),
-				page.kind().rendered() ? detail.photoPaths().entrySet().stream()
-						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList() : List.of(),
+				detail.photoPaths().entrySet().stream()
+						.map(e -> new PagePhoto(e.getKey(), signedUrls.url(e.getValue(), VIEW_TTL))).toList(),
 				page.kind().rendered() ? page.options().layout() : null,
 				page.kind().rendered() ? page.options().layout().label() : null);
 	}

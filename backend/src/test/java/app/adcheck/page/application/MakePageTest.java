@@ -150,7 +150,7 @@ class MakePageTest {
 			painted.add(sheet);
 			return List.of(new byte[] { 1 }, new byte[] { 2 });
 		};
-		make = new MakePage(store, catalog, ai, new PageImages(painter, files), usages);
+		make = new MakePage(store, catalog, ai, new PageImages(painter, files), usages, new BlogPhotos(query -> List.of()));
 	}
 
 	/**
@@ -323,7 +323,7 @@ class MakePageTest {
 			public List<String> write(UserId user, UUID pageId, List<byte[]> jpegs) { return List.of("a.jpg"); }
 			public void delete(List<String> paths) { }
 			public byte[] photo(String storagePath) { return new byte[0]; }
-		}), usages);
+		}), usages, new BlogPhotos(query -> List.of()));
 		ai.written = new PageDraft(name, List.of(new Section(SectionKind.HERO, null, null, List.of(text("아침에 만나요."))),
 				new Section(SectionKind.FEATURE, null, null, List.of(text("향료 냄새가 은은해요.")))));
 		Page page = Page.requested(UUID.randomUUID(), Samples.BRAND_ID, Samples.PRODUCT_ID, PageKind.DETAIL,

@@ -982,6 +982,41 @@
         }
       }
     },
+    "/api/pages/{id}/sections/{index}/stock-photo" : {
+      "post" : {
+        "tags" : [ "page-controller" ],
+        "operationId" : "anotherStockPhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "index",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pages/{id}/retry" : {
       "post" : {
         "tags" : [ "page-controller" ],
@@ -3031,6 +3066,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "stockPhoto" : {
+            "$ref" : "#/components/schemas/StockPhoto"
+          },
           "blocks" : {
             "type" : "array",
             "items" : {
@@ -3109,6 +3147,32 @@
           },
           "categoryLabel" : {
             "type" : "string"
+          }
+        }
+      },
+      "StockPhoto" : {
+        "type" : "object",
+        "properties" : {
+          "provider" : {
+            "type" : "string"
+          },
+          "providerPhotoId" : {
+            "type" : "string"
+          },
+          "photographer" : {
+            "type" : "string"
+          },
+          "photographerUrl" : {
+            "type" : "string"
+          },
+          "photoPageUrl" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "stock" : {
+            "type" : "boolean"
           }
         }
       },

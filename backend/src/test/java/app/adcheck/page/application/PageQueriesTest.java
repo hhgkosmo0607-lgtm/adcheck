@@ -99,7 +99,7 @@ class PageQueriesTest {
 		var edit = new EditPage(store, catalog, new PageImages(sheet -> {
 			store.delete(USER, page.id());
 			return List.of(new byte[] { 1 });
-		}, files));
+		}, files), new BlogPhotos(query -> List.of()));
 		assertThatThrownBy(() -> edit.edit(USER, page.id(), 0, 0, "따뜻한 커피", false))
 				.isInstanceOf(NotFoundException.class).hasMessageContaining("글");
 		verify(files).delete(List.of("new.jpg"));

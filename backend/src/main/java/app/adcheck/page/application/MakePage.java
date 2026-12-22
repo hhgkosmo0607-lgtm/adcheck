@@ -36,13 +36,15 @@ public class MakePage {
 	private final ProductSheets catalog;
 	private final PageWriterAi ai;
 	private final PageImages images;
+	private final BlogPhotos blogPhotos;
 	private final AiUsageStore usage;
 
-	public MakePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
+	public MakePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage, BlogPhotos blogPhotos) {
 		this.store = store;
 		this.catalog = catalog;
 		this.ai = ai;
 		this.images = images;
+		this.blogPhotos = blogPhotos;
 		this.usage = usage;
 	}
 
@@ -89,7 +91,7 @@ public class MakePage {
 
 		stage(user, page, PageStage.LOCK, progress);
 		PageDraft draft = PageAssembly.arrange(page.kind(), page.options().layout(), written.draft(), materials.product(), page.options().includePrice(),
-				materials.photoIds());
+				page.kind().rendered() ? materials.photoIds(page.kind()) : List.of());
 		draft = keep(lock.lock(draft, materials.grounds(), fallbackTitle), dropped);
 		PageReport report = materials.check(draft, page.locale());
 		// 코드가 채운 구역(전성분·상세 정보 등)은 AI에 다시 쓰게 하지 않는다. 걸리면 실패로 남겨 셀러가 원본을 고치게 한다
@@ -131,6 +133,8 @@ public class MakePage {
 		if (page.kind().rendered()) {
 			stage(user, page, PageStage.RENDER, progress);
 			paths = images.draw(user, page.id(), page.kind(), draft, materials);
+		} else {
+			draft = blogPhotos.fill(PageAssembly.placePhotos(draft, materials.photoIds(page.kind())));
 		}
 		return page.finished(draft, report, dropped, paths);
 	}

@@ -11,6 +11,7 @@ import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Grounds;
 import app.adcheck.page.domain.PageAssembly;
 import app.adcheck.page.domain.PageDraft;
+import app.adcheck.page.domain.PageKind;
 import app.adcheck.page.domain.PageLanguage;
 import app.adcheck.page.domain.PageOptions;
 import app.adcheck.page.domain.PageReport;
@@ -63,8 +64,13 @@ public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.
 		return new PageMaterials(narrowed, grounds, product);
 	}
 
-	public List<UUID> photoIds() {
-		return context.photos().stream().map(ProductSheet.Photo::id).toList();
+	/** 블로그는 분석 중인 사진을 기다리거나 분석을 새로 요청하지 않는다. */
+	static List<ProductSheet.Photo> photos(ProductSheet context, PageKind kind) {
+		return kind.rendered() ? context.photos() : context.photos().stream().filter(p -> !p.needsAnalysis()).toList();
+	}
+
+	public List<UUID> photoIds(PageKind kind) {
+		return photos(context, kind).stream().map(ProductSheet.Photo::id).toList();
 	}
 
 	/** 규칙 검수: 브랜드 금지 표현과 질병·치료 표현 목록을 함께 넘긴다 */

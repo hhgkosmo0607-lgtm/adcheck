@@ -67,9 +67,14 @@ public enum SectionKind {
 		};
 	}
 
-	/** 사진을 붙이는 구역인지. 대표 구역이 첫 사진을, 특징 구역이 남은 사진을 차례로 받는다 */
+	/** 사진을 붙이는 구역인지. 블로그는 모든 구역에, 상세는 대표·특징 등에 차례로 붙인다 */
 	public boolean takesPhoto() {
-		return forDetail && !filledByCode && this != HOWTO && this != CARE;
+		return !filledByCode && this != HOWTO && this != CARE;
+	}
+
+	/** 도입과 상세페이지에는 분위기 사진을 붙이지 않는다. */
+	public boolean allowsStock() {
+		return this == BODY || this == CLOSING;
 	}
 
 	/** 글 맨 위에서 제목과 함께 놓이는 구역인지 (대표) */

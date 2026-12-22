@@ -54,7 +54,7 @@ public class PageQueries {
 	public Detail detail(UserId user, Page page) {
 		var ctx = catalog.sheet(user, page.productId());
 		var paths = new LinkedHashMap<UUID, String>();
-		for (ProductSheet.Photo photo : ctx.photos()) paths.put(photo.id(), photo.storagePath());
+		for (ProductSheet.Photo photo : PageMaterials.photos(ctx, page.kind())) paths.put(photo.id(), photo.storagePath());
 		return new Detail(page, ctx.facts().stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList(), paths);
 	}
 

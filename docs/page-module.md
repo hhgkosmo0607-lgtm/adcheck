@@ -19,7 +19,7 @@
 PageKind      BLOG, DETAIL
 PageStatus    shared.domain.JobStatus를 그대로 쓴다 (대기·제작 중·완료·실패)
 PageDraft     title, List<Section>
-Section       kind(SectionKind), heading(없을 수 있음), photoId(없을 수 있음), List<Block>
+Section       kind(SectionKind), heading(없을 수 있음), photoId(제품), List<Block>, sceneQuery(장면 검색어), stockPhoto(참고 이미지·출처). 사진 관련 값은 선택
 SectionKind   블로그: INTRO, BODY, CLOSING
               상세: HERO, FEATURE, SPECS, HOWTO, PURCHASE
               업종별 상세: FIT, SIZE(코드), CARE (의류) / INGREDIENTS, INGREDIENT_LIST(코드) (화장품)
@@ -101,6 +101,14 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 
 가짜 AI: 개발·테스트용 가짜 AI(`dev` 패키지의 방식)가 page 단계에도 답하게 한다.
 
+### 블로그 이미지
+
+- 사실 잠금과 의미 검수가 끝나면 코드가 남은 구역에 이 제품의 사진을 대표 사진부터 판매자가 정한 순서로 한 장씩 붙인다. 분석 중인 사진과 로고는 제외한다. 블로그의 `images`는 계속 빈 목록이고 제품 사진은 `photoId`와 서명 주소 `photoUrl`로 보인다.
+- AI는 쓰기 응답에 구역마다 허용 목록에서 고른 영어 장면 검색어(`sceneQuery`)만 더한다. 코드가 첫 구역·도입을 제외한 본문과 맺음 중 제품 사진이 없는 곳만 검색한다. 제품명·브랜드명·본문·사실은 보내지 않는다. 장면 설명과 출처가 있는 후보에서 인물·로고·제품 관련 표현과 이미 쓴 사진을 거른다. 사진은 주장의 근거가 아니다. 구역을 옮기거나 지워 참고 이미지가 맨 앞에 오면 그 사진을 뺀다. 편집할 때 자동으로 다시 채우지 않는다.
+- `pages.draft`(jsonb)의 구역에 검색어와 `stockPhoto`를 저장한다. 예전 글도 읽으며 마이그레이션은 없다. `ADCHECK_PEXELS_API_KEY`가 없으면 검색하지 않는다. 장애·후보 없음은 사진 없이 넘어간다. `backend-fake`와 통합 테스트는 저장소의 `web/public/examples/photos` 견본을 쓴다.
+- [Pexels API 안내](https://www.pexels.com/api/documentation/)에 따라 웹·Markdown·HTML에 **참고 이미지 · 사진: 작가명 / Pexels**를 붙이고 이미지·작가·Pexels를 각각 사진 원문·프로필·홈에 연결한다. 기본 한도는 시간당 200회, 월 20,000회다. 서버별 시간 한도와 월 잔여량·초기화 응답 헤더, 429를 반영하고 [권장대로 검색 응답을 24시간 재사용](https://help.pexels.com/hc/en-us/articles/900006470063-What-steps-can-I-take-to-avoid-hitting-the-rate-limit)한다. `src.large`를 직접 표시하는 것은 구현 선택이다. [라이선스](https://www.pexels.com/license/)는 무료 다운로드도 허용한다.
+- [API 약관 안내](https://help.pexels.com/hc/en-us/articles/900005880463-What-are-the-Terms-and-Conditions/)와 [공통 약관](https://www.pexels.com/terms-of-service/)에 따라 이미지 단독 재배포·경쟁 사진 서비스·무단 데이터 수집이나 학습에 쓰지 않는다. 광고에 상표·로고·브랜드가 보이는 사진을 쓰거나 인물·브랜드가 제품을 추천한다고 암시하면 안 된다. 사진 설명만으로 권리나 실제 장면을 확정할 수 없으므로 게시 전 판매자가 확인한다.
+
 ## 4. DB (`V30__pages.sql`)
 
 `pages` 표: `id`, `user_id`, `brand_id`, `product_id`, `kind`, `locale`(기본 `ko`), `status`, `stage`, `title`, `options jsonb`, `draft jsonb`, `report jsonb`, `dropped jsonb`, `images jsonb`, `error`, `created_at`, `updated_at`.
@@ -118,7 +126,8 @@ PageReport    List<Finding>, passed() = FAIL이 하나도 없음
 | `PATCH /api/pages/{id}/blocks` | `{ "sectionIndex": 0, "blockIndex": 1, "text": "고친 글" }` 또는 `{ "sectionIndex": 0, "blockIndex": 1, "remove": true }` | `200` `PageView` (규칙 검수를 다시 돌린 결과. 상세페이지는 이미지도 다시 그림) |
 | `PUT /api/pages/{id}/sections/order` | `{ "order": [0, 2, 1, 3] }` (i번째 값 = 새 i번째 자리에 놓을 지금 구역 순번, 모든 구역을 한 번씩) | `200` `PageView` (검수를 다시 돌리고 상세페이지는 다시 그림). 순서가 맞지 않으면 `400` |
 | `DELETE /api/pages/{id}/sections/{index}` | | `200` `PageView`. 필수 고지(NOTICE)가 든 구역·하나뿐인 구역은 `400` |
-| `PUT /api/pages/{id}/sections/{index}/photo` | `{ "photoId": "uuid" }` 또는 `{ "photoId": null }`(사진 빼기) | `200` `PageView`. 상세페이지만 (블로그는 `400`), 이 제품의 사진이 아니면 `400` |
+| `PUT /api/pages/{id}/sections/{index}/photo` | `{ "photoId": "uuid" }` 또는 `{ "photoId": null }`(사진 빼기) | `200` `PageView`. 블로그·상세 공통. 블로그는 참고 이미지도 빼거나 제품 사진으로 바꾼다. 다른 제품 사진 또는 블로그의 분석 중 사진은 `400` |
+| `POST /api/pages/{id}/sections/{index}/stock-photo` | 본문 없음 | `200` `PageView`. 블로그의 기존 참고 이미지를 다른 사진으로 바꾼다. 대상이 아니거나 다른 후보가 없으면 `400`으로 기존 글 유지. 미완성 `409` |
 | `POST /api/pages/{id}/retry` | | `202` `{ "id": "uuid" }` 실패한 것을 다시 만든다 |
 | `POST /api/pages/{id}/check` | | `200` PageView. 글은 그대로 두고 지금 사실·금지 표현으로 규칙 검수를 다시 한다 (원본을 바로잡은 뒤 저장된 실패를 풀 때). AI·크레딧을 쓰지 않는다. 상세페이지는 다시 그린다. 다 만들어지지 않은 글 `409`, 남의 글 `404` |
 | `GET /api/pages/{id}/export?format=md\|html` | | `200` `{ "format": "md", "content": "..." }`. 검수를 통과하지 못했으면 `409` |
@@ -131,31 +140,33 @@ PageView {
   id, productId, kind, locale, status,          // status: QUEUED | RUNNING | DONE | FAILED (JobStatus의 이름 그대로)
   stage,                                        // 진행 단계 글 (없을 수 있음)
   title,
-  sections: [ { kind, label, heading, photoUrl, photoId, blocks: [ { type, text, factIds: [string] } ] } ],
+  sections: [ { kind, label, heading, photoUrl, photoId, stockPhoto, blocks: [ { type, text, factIds: [string] } ] } ],
   report: { passed, findings: [ { rule, severity, sectionIndex, blockIndex, found, suggest, message } ] },
   dropped: [ { text, reason } ],
   facts: [ { code, content, evidence } ],       // 근거 번호를 풀어 보여 주기 위한 사실 목록
   images: [ string ],                           // 상세페이지 이미지 주소 (순서대로). 블로그는 빈 목록
   error,                                        // 실패 문구 (없을 수 있음)
-  photos: [ { id, url } ],                      // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록
+  photos: [ { id, url } ],                      // 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 분석 중인 사진 제외
   category,                                     // 상세페이지 업종별 구성 (GENERAL | CLOTHING | COSMETICS | FOOD). 블로그는 null
   categoryLabel                                 // 구성의 화면 이름 ("의류"). 블로그는 null
 }
 ```
+
+각 구역의 `stockPhoto`는 사진이 없거나 제품 사진이면 `null`이다. 참고 이미지에는 `{ provider, providerPhotoId, photographer, photographerUrl, photoPageUrl, imageUrl, stock: true }`가 들어간다. 검색어는 응답에 싣지 않는다.
 
 구역 이름(`sections[].label`, `PageCategory.sectionLabel`이 식품 HOWTO만 “먹는 법·보관”으로 바꾸고 나머지는 `SectionKind.label`)과 구성 이름·설명(`PageCategory.label`·`hint`)은 서버만 정한다. 화면은 받은 값을 쓰고, 값이 없을 때만 종류 이름을 그대로 보인다 (2026-11-30).
 
 ```
 ```
 
-- 블로그 `md` 내보내기: 제목 `#`, 구역 제목 `##`, 문단, 목록. `html`은 네이버·티스토리에 붙여 넣을 수 있는 단순 태그(`h2`, `p`, `ul`, `strong`)만 쓴다.
+- 블로그 `md` 내보내기: 제목 `#`, 구역 제목 `##`, 문단, 목록, 사진과 출처 링크. `html`은 본문과 사진, 참고 이미지의 `figure`·`figcaption`·출처 링크를 함께 내보낸다. 제품 사진 주소는 화면에서 한 시간, 내보내기에서 365일 동안 유효하다.
 - 상세페이지 `html` 내보내기: 자사몰에 붙이는 한 덩어리 HTML (인라인 스타일, 사진은 공개 주소).
 - 구역 편집 (2026-11-29): 다 만든 글(`DONE`)만 된다 (아니면 `409`). 블록 고치기와 같이 규칙 검수를 다시 하고, AI 의미 검수 표시는 인용한 문장이 남아 있으면 새 자리로 옮겨 이어 간다. 순서는 자유롭다 (대표 구역을 맨 위에서 내리면 그리기에서 제목 머리에 붙지 않고 다른 구역처럼 그린다). 사진은 어느 구역에나 붙일 수 있고, 같은 사진을 여러 구역에 붙여도 된다.
 
 ## 6. 화면 (`web`)
 
 - 제품 화면(`/products/[id]`)에 "블로그 글 만들기"·"상세페이지 만들기" 단추와 만든 목록
-- 결과 화면(`/pages/[id]`): 진행 상태(완료까지 주기적으로 다시 읽기) → 구역·블록 보기와 고치기, 구역마다 위로·아래로·구역 지우기(필수 고지가 든 구역은 막음), 상세페이지는 구역마다 사진 바꾸기·빼기(제품 사진에서 고름), 근거 번호를 누르면 사실 내용 보기, 검수표(틀린 곳으로 이동, `suggest`가 있으면 "…(으)로 고치기"), 뺀 문장과 이유, 내보내기(서식 포함 복사·`.md` 내려받기 / 이미지 내려받기·HTML 복사). 검수를 통과하지 못하면 내보내기 단추를 막고 이유를 보여 준다. 네 가지 내보내기(글 복사·서식 포함 복사·`.md`/HTML·이미지 내려받기)는 모두 먼저 `export`로 서버 재검수를 거친다. 글 복사는 `md`, 이미지 내려받기는 `html` 응답을 검수 통과 표시로만 쓰고, 통과하면 서버에서 글을 다시 읽어(`GET /api/pages/{id}`) 그 글의 평문·이미지·파일 이름을 쓴다 (다른 탭에서 고친 글이 옛 화면 그대로 복사되지 않게). 복사는 누른 순간 시작해야 하므로(사파리) 글을 약속째 넘기고, 서식 포함 복사의 평문 쪽도 검수를 통과한 뒤에야 채워진다. `409`면 단추를 막고 새 검수 결과를 다시 읽는다. 검수에 실패한 글에는 "다시 검수" 단추가 있어, 금지 표현이나 사실을 바로잡은 뒤 누르면 새 결과로 바뀐다.
+- 결과 화면(`/pages/[id]`): 진행 상태(완료까지 주기적으로 다시 읽기) → 구역·블록 보기와 고치기, 구역마다 위로·아래로·구역 지우기(필수 고지가 든 구역은 막음), 블로그와 상세페이지 모두 구역마다 사진 바꾸기·빼기, 블로그 참고 이미지 다시 고르기, 근거 번호를 누르면 사실 내용 보기, 검수표(틀린 곳으로 이동, `suggest`가 있으면 "…(으)로 고치기"), 뺀 문장과 이유, 내보내기(서식 포함 복사·`.md` 내려받기 / 이미지 내려받기·HTML 복사). 검수를 통과하지 못하면 내보내기 단추를 막고 이유를 보여 준다. 네 가지 내보내기(글 복사·서식 포함 복사·`.md`/HTML·이미지 내려받기)는 모두 먼저 `export`로 서버 재검수를 거친다. 글 복사는 `md`, 이미지 내려받기는 `html` 응답을 검수 통과 표시로만 쓰고, 통과하면 서버에서 글을 다시 읽어(`GET /api/pages/{id}`) 그 글의 평문·이미지·파일 이름을 쓴다 (다른 탭에서 고친 글이 옛 화면 그대로 복사되지 않게). 복사는 누른 순간 시작해야 하므로(사파리) 글을 약속째 넘기고, 서식 포함 복사의 평문 쪽도 검수를 통과한 뒤에야 채워진다. `409`면 단추를 막고 새 검수 결과를 다시 읽는다. 검수에 실패한 글에는 "다시 검수" 단추가 있어, 금지 표현이나 사실을 바로잡은 뒤 누르면 새 결과로 바뀐다.
 
 ## 7. 이번에 하지 않는 것
 

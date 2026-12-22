@@ -11,6 +11,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.page.application.BlogPhotos;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.Finding;
 import app.adcheck.page.domain.PageDraft;
@@ -35,13 +36,19 @@ public class PagePrompts {
 	 * 지시문의 출력 모양을 바꾸면 여기도 함께 고친다.
 	 */
 	private static final Map<String, Object> FACT_IDS = LlmSchema.array(LlmSchema.string());
-	static final LlmSchema WRITE_SHAPE = new LlmSchema("page_write", LlmSchema.object(LlmSchema.fields(
-			"plan", LlmSchema.object(LlmSchema.fields("target", LlmSchema.string(), "message", LlmSchema.string(), "factIds", FACT_IDS)),
-			"title", LlmSchema.string(),
-			"sections", LlmSchema.array(LlmSchema.object(LlmSchema.fields(
-					"kind", LlmSchema.string(), "heading", LlmSchema.string(),
-					"blocks", LlmSchema.array(LlmSchema.object(LlmSchema.fields(
-							"type", LlmSchema.string(), "text", LlmSchema.string(), "factIds", FACT_IDS)))))))));
+	private static final LlmSchema BLOG_SHAPE = writeShape(true);
+	private static final LlmSchema DETAIL_SHAPE = writeShape(false);
+
+	private static LlmSchema writeShape(boolean blog) {
+		var section = LlmSchema.fields("kind", LlmSchema.string(), "heading", LlmSchema.string());
+		if (blog) section.put("sceneQuery", LlmSchema.string());
+		section.put("blocks", LlmSchema.array(LlmSchema.object(LlmSchema.fields(
+				"type", LlmSchema.string(), "text", LlmSchema.string(), "factIds", FACT_IDS))));
+		return new LlmSchema("page_write", LlmSchema.object(LlmSchema.fields(
+				"plan", LlmSchema.object(LlmSchema.fields("target", LlmSchema.string(), "message", LlmSchema.string(), "factIds", FACT_IDS)),
+				"title", LlmSchema.string(), "sections", LlmSchema.array(LlmSchema.object(section)))));
+	}
+
 	static final LlmSchema REPAIR_SHAPE = new LlmSchema("page_repair", LlmSchema.object(LlmSchema.fields(
 			"blocks", LlmSchema.array(LlmSchema.object(LlmSchema.fields("sectionIndex", LlmSchema.integer(),
 					"blockIndex", LlmSchema.integer(), "text", LlmSchema.string(), "factIds", FACT_IDS))))));
@@ -58,8 +65,11 @@ public class PagePrompts {
 		if (kind.rendered()) {
 			var layout = options.layout();
 			section(u, "업종", layout.label() + "\n쓸 수 있는 구역 (이 순서로 놓인다): " + layout.layoutNames());
+		} else {
+			section(u, "장면 검색어 선택지", String.join(", ", BlogPhotos.SCENES));
 		}
-		return new LlmCall(Stage.COPY, system(kind.rendered() ? "detail" : "blog"), u.toString(), true, 0.6).withSchema(WRITE_SHAPE);
+		return new LlmCall(Stage.COPY, system(kind.rendered() ? "detail" : "blog"), u.toString(), true, 0.6)
+				.withSchema(kind.rendered() ? DETAIL_SHAPE : BLOG_SHAPE);
 	}
 
 	public LlmCall repair(ProductSheet ctx, PageDraft draft, List<Finding> failed) {

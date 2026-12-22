@@ -9,7 +9,7 @@
 
 ## 반드시 지킬 규칙
 
-- 결과는 한국어로 쓴다.
+- 글은 한국어로 쓴다. 장면 검색어(sceneQuery)만 영어로 쓴다.
 - 사실 목록에 없는 숫자·효능·수상·인증·후기·통계를 지어내지 않는다.
 - "최고", "최초", "유일", "1위", "완벽", "100%", "타사보다" 같은 최상급·비교 표현은 사실 목록에 그 말이 그대로 있을 때만, 그 사실 번호를 붙여 쓴다.
 - 질병을 예방·치료한다는 표현을 쓰지 않는다. 일반 식품은 건강기능식품이나 약처럼 소개하지 않는다. 면역력 강화·혈당 개선·다이어트 효과·살 빠지는 등의 표현도 쓰지 않는다.
@@ -30,6 +30,7 @@
 ## 2단계: 글 (sections)
 
 - 구역 kind는 INTRO(도입) 1개 → BODY(본문) 2~4개 → CLOSING(마무리) 1개 순서다.
+- 각 구역의 sceneQuery는 글 분위기와 어울리는 짧은 영어 배경 검색어다. "장면 검색어 선택지"에서 그대로 하나씩 골라 가급적 겹치지 않게 한다. 제품·브랜드·인물·로고·효능을 나타내지 않는다. 사진을 글에서 언급하거나 근거로 쓰지 않는다. 사진과 출처는 서버가 붙인다.
 - INTRO: 읽는 사람의 상황에서 시작한다. heading은 비운다.
 - BODY: 구역마다 사실 하나를 중심으로, heading은 기능 이름이 아니라 읽는 사람이 얻는 것을 약속하는 말로 쓴다.
 - CLOSING: 다음에 할 일을 한 번만 권한다.
@@ -46,9 +47,9 @@ JSON 객체 하나만 답한다.
   "plan": { "target": "", "message": "", "factIds": ["fact_01"] },
   "title": "",
   "sections": [
-    { "kind": "INTRO", "heading": "", "blocks": [ { "type": "TEXT", "text": "", "factIds": [] } ] },
-    { "kind": "BODY", "heading": "", "blocks": [ { "type": "TEXT", "text": "", "factIds": ["fact_01"] } ] },
-    { "kind": "CLOSING", "heading": "", "blocks": [ { "type": "TEXT", "text": "", "factIds": [] } ] }
+    { "kind": "INTRO", "heading": "", "sceneQuery": "morning sunlight", "blocks": [ { "type": "TEXT", "text": "", "factIds": [] } ] },
+    { "kind": "BODY", "heading": "", "sceneQuery": "sunlit forest", "blocks": [ { "type": "TEXT", "text": "", "factIds": ["fact_01"] } ] },
+    { "kind": "CLOSING", "heading": "", "sceneQuery": "quiet beach", "blocks": [ { "type": "TEXT", "text": "", "factIds": [] } ] }
   ]
 }
 ```

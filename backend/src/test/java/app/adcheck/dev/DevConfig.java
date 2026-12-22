@@ -11,10 +11,13 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
+import app.adcheck.page.adapter.out.stock.PexelsPhotos;
+import app.adcheck.page.application.port.StockPhotos;
 import app.adcheck.platform.ai.ChatLlmClient;
 import app.adcheck.platform.ai.LlmClient;
 import app.adcheck.platform.ai.LlmRouter;
 import app.adcheck.support.DemoLlmClient;
+import app.adcheck.support.DemoStockPhotos;
 import app.adcheck.support.EmbeddedDatabase;
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -25,6 +28,12 @@ class DevConfig {
 			@Value("${adcheck.dev.database-port:54329}") int port) {
 		// 작업 폴더를 함께 띄울 때 원래 개발 서버의 DB와 포트가 겹치지 않게 한다.
 		return EmbeddedDatabase.persistent(Path.of(dir), port);
+	}
+
+	@Bean
+	@Primary
+	StockPhotos devStockPhotos(LlmClient llm, PexelsPhotos pexels) {
+		return llm instanceof DemoLlmClient ? new DemoStockPhotos() : pexels;
 	}
 
 	@Bean

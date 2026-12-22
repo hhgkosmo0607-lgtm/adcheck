@@ -47,6 +47,16 @@ export interface PageBlock {
   factIds?: string[] | null;
 }
 
+export interface StockPhoto {
+  provider: string;
+  providerPhotoId: string;
+  photographer: string;
+  photographerUrl: string;
+  photoPageUrl: string;
+  imageUrl: string;
+  stock: boolean;
+}
+
 export interface PageSection {
   kind: SectionKind;
   /** 구역 종류의 화면 이름 ("첫 화면"). 서버가 정한다 */
@@ -55,6 +65,7 @@ export interface PageSection {
   photoUrl?: string | null;
   /** 붙인 제품 사진 번호 (사진 바꾸기에서 지금 사진을 표시한다) */
   photoId?: string | null;
+  stockPhoto?: StockPhoto | null;
   blocks?: PageBlock[] | null;
 }
 
@@ -105,7 +116,7 @@ export interface PageView {
   facts?: PageFact[] | null;
   images?: string[] | null;
   error?: string | null;
-  /** 구역에 붙일 수 있는 제품 사진 (제품 사진 순서). 블로그는 빈 목록 */
+  /** 구역에 붙일 수 있는 제품 사진 (제품 사진 순서) */
   photos?: PagePhoto[] | null;
   /** 상세페이지의 업종별 구성. 블로그는 없다 */
   category?: PageCategory | null;

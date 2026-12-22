@@ -1,10 +1,16 @@
 package app.adcheck.page.config;
 
+import java.time.Clock;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
 
 import app.adcheck.catalog.application.api.ProductSheets;
 import app.adcheck.page.adapter.out.render.DetailRenderer;
+import app.adcheck.page.adapter.out.stock.PexelsPhotos;
+import app.adcheck.page.application.BlogPhotos;
 import app.adcheck.page.application.EditPage;
 import app.adcheck.page.application.MakePage;
 import app.adcheck.page.application.PageImages;
@@ -15,6 +21,7 @@ import app.adcheck.page.application.port.PageFiles;
 import app.adcheck.page.application.port.PagePainter;
 import app.adcheck.page.application.port.PageStore;
 import app.adcheck.page.application.port.PageWriterAi;
+import app.adcheck.page.application.port.StockPhotos;
 import app.adcheck.shared.application.port.AiUsageStore;
 import app.adcheck.shared.application.port.DeletedFiles;
 import app.adcheck.shared.application.port.IdGenerator;
@@ -25,6 +32,16 @@ import app.adcheck.shared.application.port.UnitOfWork;
 /** 블로그 글·상세페이지 요청·제작·고치기·조회의 조립. */
 @Configuration
 public class PageConfig {
+
+	@Bean
+	PexelsPhotos pexelsPhotos(@Value("${ADCHECK_PEXELS_API_KEY:}") String key, JsonMapper mapper) {
+		return new PexelsPhotos(key, mapper, Clock.systemUTC());
+	}
+
+	@Bean
+	BlogPhotos blogPhotos(StockPhotos photos) {
+		return new BlogPhotos(photos);
+	}
 
 	@Bean
 	DetailRenderer pagePainter() {
@@ -43,13 +60,13 @@ public class PageConfig {
 	}
 
 	@Bean
-	MakePage makePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage) {
-		return new MakePage(store, catalog, ai, images, usage);
+	MakePage makePage(PageStore store, ProductSheets catalog, PageWriterAi ai, PageImages images, AiUsageStore usage, BlogPhotos photos) {
+		return new MakePage(store, catalog, ai, images, usage, photos);
 	}
 
 	@Bean
-	EditPage editPage(PageStore store, ProductSheets catalog, PageImages images) {
-		return new EditPage(store, catalog, images);
+	EditPage editPage(PageStore store, ProductSheets catalog, PageImages images, BlogPhotos photos) {
+		return new EditPage(store, catalog, images, photos);
 	}
 
 	@Bean

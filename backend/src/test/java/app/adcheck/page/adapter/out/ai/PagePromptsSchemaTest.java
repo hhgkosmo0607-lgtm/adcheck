@@ -33,7 +33,11 @@ class PagePromptsSchemaTest {
 		assertThat(top.keySet()).containsExactly("plan", "title", "sections");
 		assertThat(write.schema().schema().get("additionalProperties")).isEqualTo(false);
 		assertThat((List<String>) write.schema().schema().get("required")).containsExactly("plan", "title", "sections");
-		assertThat(prompts.write(PageKind.DETAIL, Samples.sheet(), PageOptions.defaults()).schema()).isEqualTo(write.schema());
+		assertThat(write.schema().schema().toString()).contains("sceneQuery");
+		assertThat(write.system()).contains("sceneQuery");
+		assertThat(write.user()).contains("sunlit forest");
+		assertThat(prompts.write(PageKind.DETAIL, Samples.sheet(), PageOptions.defaults()).schema().schema().toString())
+				.doesNotContain("sceneQuery");
 
 		assertThat(repair.schema().name()).isEqualTo("page_repair");
 		assertThat(((Map<String, Object>) repair.schema().schema().get("properties")).keySet()).containsExactly("blocks");

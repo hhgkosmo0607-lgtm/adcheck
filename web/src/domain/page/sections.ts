@@ -1,5 +1,4 @@
-import { showsImages } from "./page";
-import type { PageBlock, PageFact, PageSection, PageView } from "./types";
+import type { PageBlock, PageFact, PageSection, PageView, StockPhoto } from "./types";
 
 // ── 구역·블록 ──────────────────────────────────────────────
 
@@ -78,9 +77,15 @@ export function canRemoveSection(page: Pick<PageView, "sections">, index: number
   return !!section && sections.length > 1 && !hasNotice(section);
 }
 
-/** 구역 사진을 바꿀 수 있는지: 상세페이지이고 제품 사진이 있다 */
+/** 구역 사진을 바꿀 수 있는지: 블로그·상세페이지 모두 제품 사진이 있다 */
 export function canChangePhotos(page: Pick<PageView, "kind" | "photos">): boolean {
-  return showsImages(page.kind) && (page.photos ?? []).length > 0;
+  return (page.photos ?? []).length > 0;
+}
+
+/** 제품 사진을 우선한다. 첫 구역·도입·상세 구역에는 참고 이미지를 표시하지 않는다. */
+export function stockFor(section: PageSection, index: number): StockPhoto | null {
+  if (index <= 0 || section.photoId || section.photoUrl || !section.stockPhoto?.stock) return null;
+  return section.kind === "BODY" || section.kind === "CLOSING" ? section.stockPhoto : null;
 }
 
 /** 구역 순서를 바꾸는 중일 때의 이름표 (편집 중 표시) */

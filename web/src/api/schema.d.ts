@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{id}/sections/{index}/stock-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotherStockPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{id}/retry": {
         parameters: {
             query?: never;
@@ -1266,6 +1282,7 @@ export interface components {
             photoUrl?: string;
             /** Format: uuid */
             photoId?: string;
+            stockPhoto?: components["schemas"]["StockPhoto"];
             blocks?: components["schemas"]["PageBlock"][];
         };
         PageView: {
@@ -1290,6 +1307,15 @@ export interface components {
             /** @enum {string} */
             category?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
             categoryLabel?: string;
+        };
+        StockPhoto: {
+            provider?: string;
+            providerPhotoId?: string;
+            photographer?: string;
+            photographerUrl?: string;
+            photoPageUrl?: string;
+            imageUrl?: string;
+            stock?: boolean;
         };
         SectionOrder: {
             order: number[];
@@ -2721,6 +2747,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DocumentCreated"];
+                };
+            };
+        };
+    };
+    anotherStockPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageView"];
                 };
             };
         };

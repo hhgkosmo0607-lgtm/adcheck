@@ -17,6 +17,8 @@ export const pageRepository: PageRepository = {
     unwrap(loose.DELETE("/api/pages/{id}/sections/{index}", { params: { path: { id, index: String(index) } } })),
   changeSectionPhoto: ({ id, index }, photoId) =>
     unwrap(loose.PUT("/api/pages/{id}/sections/{index}/photo", { params: { path: { id, index: String(index) } }, body: { photoId } })),
+  anotherStockPhoto: ({ id, index }) =>
+    unwrap(loose.POST("/api/pages/{id}/sections/{index}/stock-photo", { params: { path: { id, index: String(index) } } })),
   recheck: (params) => unwrap(loose.POST("/api/pages/{id}/check", { params: { path: params } })),
   retry: (params) => unwrap(loose.POST("/api/pages/{id}/retry", { params: { path: params } })),
   export: ({ id, format }) => unwrap(loose.GET("/api/pages/{id}/export", { params: { path: { id }, query: { format } } })),

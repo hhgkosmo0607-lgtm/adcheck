@@ -80,11 +80,18 @@ public final class PageAssembly {
 			sections.add(purchase(product, includePrice));
 		}
 		sections.sort(Comparator.comparingInt(section -> layout.rank(kind, section.kind())));
+		return placePhotos(new PageDraft(written.title(), sections), photos);
+	}
+
+	/** 사실 잠금에서 구역이 빠지는 블로그는 마지막에 남은 구역을 기준으로 배치한다. */
+	public static PageDraft placePhotos(PageDraft draft, List<UUID> photos) {
+		if (photos.isEmpty()) return draft;
+		var sections = new ArrayList<>(draft.sections());
 		int next = 0;
 		for (int i = 0; i < sections.size() && next < photos.size(); i++) {
 			if (sections.get(i).kind().takesPhoto()) sections.set(i, sections.get(i).withPhoto(photos.get(next++)));
 		}
-		return new PageDraft(written.title(), sections);
+		return new PageDraft(draft.title(), sections);
 	}
 
 	/** 사이즈 표로 옮길 줄인지. "모델명"·"모델 번호"는 치수가 아니라 상세 정보에 남긴다 */

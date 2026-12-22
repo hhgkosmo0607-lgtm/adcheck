@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canCreatePage, createBody, createLabel, formatWhen, isDone, isFailed, isWorking, kindHint, kindLabel, NEEDS_FACTS, showsImages, stageText, statusLabel, statusTone, summaryCheck } from "./page";
-import { blockKey, canChangePhotos, canRemoveSection, categoryLabel, evidenceLabel, factOf, hasNotice, movedOrder, sectionLabel, specRow } from "./sections";
+import { blockKey, canChangePhotos, canRemoveSection, categoryLabel, evidenceLabel, factOf, hasNotice, movedOrder, sectionLabel, specRow, stockFor } from "./sections";
 import { applySuggestion, blockFindings, blockSeverity, canExport, editPatch, findingTarget, firstFixTarget, fixLabel, reportCounts, reportSummary, roParticle, ruleLabel, severityLabel, suggestionPatch } from "./review";
 import { EXPORT_BLOCKED, exportChoices, fileBase, imageFileName, plainText } from "./export";
 import type { PageFinding, PageView } from "./types";
@@ -222,10 +222,21 @@ describe("구역 편집", () => {
     expect(canRemoveSection({ sections: [page.sections![0]] }, 0)).toBe(false);
   });
 
-  it("사진 바꾸기는 사진이 있는 상세페이지에서만", () => {
+  it("첫 구역·도입·상세 구역·제품 사진에는 참고 이미지를 보이지 않는다", () => {
+    const stock = { provider: "Pexels", providerPhotoId: "7", photographer: "이름", photographerUrl: "/author", photoPageUrl: "/photo", imageUrl: "/sky.jpg", stock: true };
+    const body = { kind: "BODY" as const, stockPhoto: stock };
+    expect(stockFor(body, 1)).toEqual(stock);
+    expect(stockFor(body, 0)).toBeNull();
+    expect(stockFor({ ...body, kind: "INTRO" }, 1)).toBeNull();
+    expect(stockFor({ ...body, kind: "HERO" }, 1)).toBeNull();
+    expect(stockFor({ ...body, photoId: "product" }, 1)).toBeNull();
+    expect(stockFor({ ...body, photoUrl: "/product" }, 1)).toBeNull();
+  });
+
+  it("제품 사진이 있으면 블로그와 상세페이지에서 바꿀 수 있다", () => {
     expect(canChangePhotos(page)).toBe(true);
     expect(canChangePhotos({ ...page, photos: [] })).toBe(false);
-    expect(canChangePhotos({ ...page, kind: "BLOG" })).toBe(false);
+    expect(canChangePhotos({ ...page, kind: "BLOG" })).toBe(true);
   });
 });
 

@@ -69,6 +69,13 @@ it("구역 순서·지우기·사진 바꾸기는 구역 경로로 보내고 다
   expect(await sent(3).json()).toEqual({ photoId: null });
 });
 
+it("다른 참고 이미지는 구역 번호만 보내고 서버가 고른 결과를 받는다", async () => {
+  fetchMock.mockResolvedValue(json({ id: "page" }));
+  await expect(pageRepository.anotherStockPhoto({ id: "page", index: 2 })).resolves.toEqual({ id: "page" });
+  expect(where(sent())).toEqual(["POST", "/api/pages/page/sections/2/stock-photo"]);
+  expect(sent().body).toBeNull();
+});
+
 it("내보내기는 형식을 쿼리로 보내고, 검수 미통과 409는 ApiError로 알린다", async () => {
   fetchMock.mockResolvedValueOnce(json({ format: "md", content: "# 제목" })).mockResolvedValueOnce(json({ detail: "검수를 통과하지 못했어요" }, 409));
   await expect(pageRepository.export({ id: "page", format: "md" })).resolves.toEqual({ format: "md", content: "# 제목" });

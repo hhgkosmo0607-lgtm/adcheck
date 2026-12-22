@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import app.adcheck.catalog.application.api.ProductSheet;
+import app.adcheck.page.application.BlogPhotos;
 import app.adcheck.page.application.port.PageWriterAi;
 import app.adcheck.page.domain.Block;
 import app.adcheck.page.domain.BlockType;
@@ -30,7 +31,7 @@ public class PageWriter implements PageWriterAi {
 	private record WriteDto(String title, List<SectionDto> sections) {
 	}
 
-	private record SectionDto(String kind, String heading, List<BlockDto> blocks) {
+	private record SectionDto(String kind, String heading, String sceneQuery, List<BlockDto> blocks) {
 	}
 
 	private record BlockDto(String type, String text, List<String> factIds) {
@@ -67,7 +68,8 @@ public class PageWriter implements PageWriterAi {
 			if (s == null) continue;
 			var blocks = orEmpty(s.blocks()).stream().filter(b -> b != null && b.text() != null && !b.text().isBlank())
 					.map(b -> new Block(BlockType.read(b.type()), b.text(), b.factIds())).toList();
-			sections.add(new Section(SectionKind.read(s.kind(), kind, options.category()), s.heading(), null, blocks));
+			String scene = kind.rendered() ? null : BlogPhotos.scene(s.sceneQuery(), context.brand().name(), context.product().name());
+			sections.add(new Section(SectionKind.read(s.kind(), kind, options.category()), s.heading(), null, blocks, scene, null));
 		}
 		return new Written(new PageDraft(dto.title(), sections), res.usages());
 	}

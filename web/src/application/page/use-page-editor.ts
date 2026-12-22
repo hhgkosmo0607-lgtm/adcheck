@@ -56,8 +56,12 @@ export function usePageEditor(page: PageView, onChanged: (page: PageView) => voi
     },
     /** photoId가 null이면 사진을 뺀다. 지금 사진과 같으면 보내지 않는다 */
     async changePhoto(sectionIndex: number, photoId: string | null) {
-      if ((page.sections?.[sectionIndex]?.photoId ?? null) === photoId) return true;
+      const section = page.sections?.[sectionIndex];
+      if (!section?.stockPhoto && (section?.photoId ?? null) === photoId) return true;
       return run(blockKey(sectionIndex, null), () => repositories.page.changeSectionPhoto({ id: page.id, index: sectionIndex }, photoId));
+    },
+    anotherStockPhoto(index: number) {
+      return run(blockKey(index, null), () => repositories.page.anotherStockPhoto({ id: page.id, index }));
     },
     /** 글은 그대로 두고 지금 사실·금지 표현으로 다시 검수한다 (원본을 바로잡은 뒤 막힌 글을 풀 때) */
     recheck() {

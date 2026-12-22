@@ -94,10 +94,11 @@ public class PageRepository implements PageStore {
 
 	@Override
 	public void saveReportIfUnchanged(UserId user, Page checked, PageReport report) {
+		// 예전 구역에는 새 선택 필드(sceneQuery, stockPhoto)가 없다. 누락과 null만 같게 본다.
 		db.sql(user, """
 				update pages set report = cast(:report as jsonb), updated_at = now()
 				where user_id = :userId and id = :id and status = :status
-				    and draft = cast(:draft as jsonb) and images = cast(:images as jsonb) and report = cast(:previous as jsonb)
+				    and jsonb_strip_nulls(draft) = jsonb_strip_nulls(cast(:draft as jsonb)) and images = cast(:images as jsonb) and report = cast(:previous as jsonb)
 				""").param("id", checked.id()).param("status", checked.status().name())
 				.param("draft", json.write(checked.draft())).param("images", json.write(checked.images()))
 				.param("previous", json.write(checked.report())).param("report", json.write(report)).update();

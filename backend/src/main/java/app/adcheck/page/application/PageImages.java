@@ -15,7 +15,7 @@ import app.adcheck.page.domain.PageDraft;
 import app.adcheck.page.domain.PageKind;
 import app.adcheck.shared.domain.UserId;
 
-/** 상세페이지를 그려 저장한다. 블로그 글은 이미지가 없다. */
+/** 상세페이지를 그려 저장한다. 블로그는 구역 사진만 쓰고 완성 이미지를 그리지 않는다. */
 public class PageImages {
 
 	private static final Logger log = LoggerFactory.getLogger(PageImages.class);

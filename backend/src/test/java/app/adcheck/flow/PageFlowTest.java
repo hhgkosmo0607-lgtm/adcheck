@@ -112,6 +112,16 @@ class PageFlowTest extends ApiTest {
 		JsonNode firstBody = page.path("sections").path(1);
 		assertThat(firstBody.path("heading").asString()).isEqualTo("보온 12시간");
 		assertThat(firstBody.path("photoUrl").isNull()).isTrue();
+		assertThat(page.path("sections").get(0).path("stockPhoto").isNull()).isTrue();
+		assertThat(firstBody.path("stockPhoto").path("stock").asBoolean()).isTrue();
+		assertThat(firstBody.path("stockPhoto").path("imageUrl").asString()).startsWith("/examples/photos/");
+		String stock = "/api/pages/{id}/sections/{index}/stock-photo";
+		postAs(u, stock, Map.of(), id, 0).andExpect(status().isBadRequest());
+		postAs(newUser(), stock, Map.of(), id, 1).andExpect(status().isNotFound());
+		var changed = json(postAs(u, stock, Map.of(), id, 1).andExpect(status().isOk())).path("sections").get(1);
+		assertThat(changed.path("stockPhoto").path("providerPhotoId")).isNotEqualTo(firstBody.path("stockPhoto").path("providerPhotoId"));
+		var cleared = json(putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of(), id, 1).andExpect(status().isOk()));
+		assertThat(cleared.path("sections").get(1).path("stockPhoto").isNull()).isTrue();
 		assertThat(firstBody.path("blocks").path(0).path("type").asString()).isEqualTo("TEXT");
 		assertThat(firstBody.path("blocks").path(0).path("factIds").path(0).asString()).isEqualTo("fact_01");
 		assertThat(page.path("facts").path(0).path("code").asString()).isEqualTo("fact_01");
@@ -294,11 +304,21 @@ class PageFlowTest extends ApiTest {
 		assertThat(kinds(saved)).containsExactly("HERO", "FEATURE", "FEATURE", "FEATURE", "PURCHASE");
 		assertThat(saved.path("sections").path(2).path("photoId").asString()).isEqualTo(first);
 
-		// 5) 블로그 글에는 사진을 붙이지 않는다. 남의 글은 404
+		// 5) 블로그도 제품 순서대로 붙이고 바꾸거나 뺀다. 남의 글은 404
 		String blog = json(postAs(u, "/api/products/{id}/pages", Map.of("kind", "BLOG"), product)).path("id").asString();
 		drain();
-		assertThat(json(getAs(u, "/api/pages/{id}", blog)).path("photos").size()).isZero();
-		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", first), blog, 0).andExpect(status().isBadRequest());
+		var post = json(getAs(u, "/api/pages/{id}", blog));
+		assertThat(post.path("photos").size()).isEqualTo(2);
+		assertThat(post.path("sections").get(0).path("photoId").asString()).isEqualTo(first);
+		assertThat(post.path("sections").get(1).path("photoId").asString()).isEqualTo(second);
+		for (String format : List.of("html", "md"))
+			assertThat(json(getAs(u, "/api/pages/{id}/export?format=" + format, blog)).path("content").asString()).contains("/api/public/files/", "sig=");
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", second), blog, 0).andExpect(status().isOk());
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of(), blog, 0).andExpect(status().isOk());
+		putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", UUID.randomUUID()), blog, 0).andExpect(status().isBadRequest());
+		var replaced = json(putAs(u, "/api/pages/{id}/sections/{index}/photo", Map.of("photoId", first), blog, 2).andExpect(status().isOk()));
+		assertThat(replaced.path("sections").get(2).path("stockPhoto").isNull()).isTrue();
+		postAs(u, "/api/pages/{id}/sections/{index}/stock-photo", Map.of(), blog, 2).andExpect(status().isBadRequest());
 		JsonNode blogMoved = json(putAs(u, "/api/pages/{id}/sections/order", Map.of("order", List.of(1, 0, 2, 3, 4)), blog).andExpect(status().isOk()));
 		assertThat(kinds(blogMoved)).containsExactly("BODY", "INTRO", "BODY", "BODY", "CLOSING");
 		User other = newUser();
@@ -511,7 +531,7 @@ class PageFlowTest extends ApiTest {
 	/** @return 올린 사진의 번호 */
 	private String uploadPhoto(User u, String product, Color color) throws Exception {
 		return json(call(u, multipart("/api/products/{id}/photos", product)
-				.file(new MockMultipartFile("file", "p.jpg", "image/jpeg", Samples.photo(color, Color.GRAY)))).andExpect(status().isCreated()))
+				.file(new MockMultipartFile("file", "p.jpg", "image/jpeg", Samples.photo(color, Color.GRAY))).param("kind", "PRODUCT")).andExpect(status().isCreated()))
 				.path("id").asString();
 	}
 

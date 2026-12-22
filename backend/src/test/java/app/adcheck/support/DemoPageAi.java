@@ -52,6 +52,8 @@ final class DemoPageAi {
 			sections.add(section("BODY", fact.content(), List.of(block("TEXT", about(fact), List.of(fact.code())))));
 		}
 		sections.add(section("CLOSING", "", List.of(block("TEXT", "궁금한 점은 판매 페이지에서 확인해 보세요.", List.of()))));
+		var scenes = List.of("morning sunlight", "sunlit forest", "quiet beach", "misty mountains", "ocean waves", "summer sky");
+		for (int i = 0; i < sections.size(); i++) sections.get(i).put("sceneQuery", scenes.get(i));
 		return written(product + " 이야기", facts, sections);
 	}
 
