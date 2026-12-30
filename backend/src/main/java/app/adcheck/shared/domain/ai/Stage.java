@@ -22,6 +22,11 @@ public enum Stage {
 	 * 답이 짧고 정해진 모양이라 가벼운 모델로도 충분한 단계 (요청 해석·사진 종류·상세 후보·후기 원문 찾기).
 	 * Gemini 무료 키에서 주 모델 한도를 글·디자인 단계에 남기려고 가벼운 모델을 먼저 부른다
 	 */
+	/** 고객이 읽는 글을 짜고 쓰는 단계 (기획·문구). 가장 좋은 글 모델에 맡긴다 (docs/ai-routing.md 2장) */
+	public boolean writing() {
+		return this == PLAN || this == COPY;
+	}
+
 	public boolean light() {
 		return this == BRIEF || this == PHOTO_KIND || this == SPECS || this == REVIEWS;
 	}

@@ -40,6 +40,7 @@ class DevConfig {
 	@Primary
 	LlmClient devLlm(ChatLlmClient real, ObjectProvider<LlmRouter> routed,
 			@Value("${adcheck.llm.cli-model:}") String cliModel,
+			@Value("${adcheck.llm.cli-other-model:}") String cliOther,
 			@Value("${adcheck.llm.mailbox-dir:}") String mailbox) {
 		// 질문을 폴더에 적고 답 파일을 기다린다 (옆의 AI 세션이나 사람이 답한다)
 		if (!mailbox.isBlank()) {
@@ -47,9 +48,12 @@ class DevConfig {
 			return new MailboxLlmClient(Path.of(mailbox.strip()));
 		}
 		// 이 컴퓨터의 구독 명령줄로 실제 글 품질을 본다 (개발 서버 전용, 예: claude/opus)
+		// cli-other-model을 주면 글쓰기(기획·문구) 밖의 단계(검수·사진·뽑기·디자인)는 그쪽(예: codex/모델)이 맡는다
 		if (!cliModel.isBlank()) {
-			LoggerFactory.getLogger(DevConfig.class).warn("구독 명령줄 AI({})로 동작합니다. 개발 확인용입니다", cliModel);
-			return new CliLlmClient(cliModel.strip());
+			String other = cliOther.isBlank() ? null : cliOther.strip();
+			LoggerFactory.getLogger(DevConfig.class).warn("구독 명령줄 AI(글쓰기 {}, 나머지 {})로 동작합니다. 개발 확인용입니다",
+					cliModel, other == null ? cliModel : other);
+			return new CliLlmClient(cliModel.strip(), other);
 		}
 		// 단계별 경로(LLM_PROVIDER=routed)가 켜져 있고 부를 수 있는 제공자가 있으면 그 경로를 쓴다
 		LlmRouter router = routed.getIfAvailable();

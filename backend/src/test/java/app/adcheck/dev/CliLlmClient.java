@@ -34,16 +34,27 @@ class CliLlmClient implements LlmClient {
 	private static final Pattern CODEX_TOKENS = Pattern.compile("tokens used\\s*\\n?\\s*([\\d,]+)");
 
 	private final String model;
+	private final String other;
 	private final JsonMapper mapper = JsonMapper.builder().build();
 
 	/** @param model `claude/opus`처럼 도구/모델 */
 	CliLlmClient(String model) {
+		this(model, null);
+	}
+
+	/**
+	 * @param model 글쓰기(기획·문구) 단계에 쓸 도구/모델
+	 * @param other 나머지 단계(검수·사진·뽑기·디자인)에 쓸 도구/모델. null이면 model이 다 한다.
+	 *              글을 쓴 모델과 다른 모델이 검수한다는 설계(docs/ai-routing.md 1장)를 개발에서 흉내 낸다.
+	 */
+	CliLlmClient(String model, String other) {
 		this.model = model;
+		this.other = other;
 	}
 
 	@Override
 	public LlmResult complete(LlmCall call) {
-		return once(call, model);
+		return once(call, other == null || call.stage().writing() ? model : other);
 	}
 
 	private LlmResult once(LlmCall call, String spec) {
