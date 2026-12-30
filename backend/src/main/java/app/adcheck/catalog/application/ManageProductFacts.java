@@ -16,7 +16,6 @@ import app.adcheck.shared.domain.number.KoreanNumbers;
 public final class ManageProductFacts {
 	private final ProductStore products;
 	private final FactFinder factFinder;
-	private final FactClashes clashes = new FactClashes(new KoreanNumbers());
 	public ManageProductFacts(ProductStore products, FactFinder factFinder) {
 		this.products = products;
 		this.factFinder = factFinder;
@@ -44,14 +43,14 @@ public final class ManageProductFacts {
 	 * 확정 사실의 내용을 바꿔 다른 확정 사실과 값이 달라지면 막는다 (같은 대상에 두 값이 생기지 않게).
 	 */
 	public void updateFact(UserId user, UUID id, UUID factId, ManageProducts.FactInput input) {
-		require(user, id);
+		Product product = require(user, id);
 		String content = input.content().strip();
 		var facts = products.facts(user, id);
 		BrandFact fact = facts.stream().filter(f -> f.id().equals(factId)).findFirst().orElseThrow(() -> new NotFoundException("사실"));
 		if (fact.retired()) throw new ConflictException("이전 값은 고칠 수 없어요. 되돌린 뒤 고쳐 주세요");
 		if (fact.confirmed() && !content.equals(fact.content())) {
 			var edited = new BrandFact(fact.id(), fact.code(), content, fact.evidence(), fact.status(), fact.source(), null);
-			var found = clashes.of(edited, facts);
+			var found = new FactClashes(new KoreanNumbers(), product.name()).of(edited, facts);
 			if (!found.isEmpty()) {
 				throw new ConflictException("확정된 사실 \"" + found.get(0).current().content()
 						+ "\"와 값이 달라요. 그 사실을 먼저 고치거나 지워 주세요");

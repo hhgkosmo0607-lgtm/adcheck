@@ -30,7 +30,9 @@ export const productRepository: ProductRepository = {
   remove: (params) => unwrap(api.DELETE("/api/products/{id}", { params: { path: params } })),
   update: (params, body) => unwrap(api.PUT("/api/products/{id}", { params: { path: params }, body })),
   setSpecs: (params, body) => unwrap(api.PUT("/api/products/{id}/specs", { params: { path: params }, body })),
-  confirmFact: async (params) => readFact(await unwrap(loose.POST<RawFact>("/api/facts/{factId}/confirm", { params: { path: params } }))),
+  confirmFact: async ({ factId, keepBoth }) => readFact(await unwrap(api.POST("/api/facts/{factId}/confirm", {
+    params: { path: { factId }, query: keepBoth ? { keepBoth } : undefined },
+  }))),
   factClashes: async (params) => readClashes(await unwrap(loose.GET<unknown>("/api/products/{id}/fact-clashes", { params: { path: params } }))),
   adoptFact: async (params, body) => {
     const r = await unwrap(loose.POST<{ adopted?: RawFact; retired?: RawFact }>("/api/facts/{factId}/adopt", { params: { path: params }, body }));

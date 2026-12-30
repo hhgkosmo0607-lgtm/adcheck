@@ -11,7 +11,7 @@ public class FactClashException extends ConflictException {
 	private final transient List<Clash> clashes;
 
 	public FactClashException(List<Clash> clashes) {
-		super("이미 확정된 사실과 값이 달라요. 새 값으로 바꿀지, 지금 값을 유지할지 골라주세요");
+		super("이미 확정한 사실과 값이 달라요. 서로 다른 것이면 둘 다 확정할 수 있어요.");
 		this.clashes = List.copyOf(clashes);
 	}
 

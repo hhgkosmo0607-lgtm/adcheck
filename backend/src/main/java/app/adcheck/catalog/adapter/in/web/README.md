@@ -25,7 +25,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| FactController.java | `POST /api/facts/{factId}/confirm`(200 사실, 값이 다르면 409 + `clashes`), `GET /api/products/{id}/fact-clashes`, `POST /api/facts/{factId}/adopt`(`{replaces}` → `{adopted, retired}`), `POST /api/facts/{factId}/restore`. 409는 다른 오류처럼 ProblemDetail이고 `clashes` 칸이 더해진다 |
+| FactController.java | `POST /api/facts/{factId}/confirm`(200 사실, 일반 확정 시 값이 다르면 409 + `clashes`, 둘 다 확정은 `?keepBoth=true`), `GET /api/products/{id}/fact-clashes`, `POST /api/facts/{factId}/adopt`(`{replaces}` → `{adopted, retired}`), `POST /api/facts/{factId}/restore`. 409는 다른 오류처럼 ProblemDetail이고 `clashes` 칸이 더해진다 |
 | DocumentController.java | `POST /api/products/{id}/documents`(multipart `file`, 202 `{id}`), `GET /api/products/{id}/documents`(최신순), `DELETE /api/documents/{id}`(204) |
 
 - 사실 응답(`BrandFact`)에 `status`·`source{kind,name,locator,quote}`·`replacedBy`가 더해졌다. 제품 조회의 `facts`에는 모든 상태가 나온다.

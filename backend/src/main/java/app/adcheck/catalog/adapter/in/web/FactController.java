@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,10 +42,10 @@ public class FactController {
 	public record Adopted(BrandFact adopted, BrandFact retired) {
 	}
 
-	/** 확정 대기 → 확정. 값이 다른 확정 사실이 있으면 409와 clashes */
+	/** 일반 확정은 값이 다르면 409와 clashes. 서로 다른 대상이면 keepBoth로 둘 다 확정한다. */
 	@PostMapping("/api/facts/{factId}/confirm")
-	BrandFact confirm(UserId user, @PathVariable UUID factId) {
-		return facts.confirm(user, factId);
+	BrandFact confirm(UserId user, @PathVariable UUID factId, @RequestParam(defaultValue = "false") boolean keepBoth) {
+		return facts.confirm(user, factId, keepBoth);
 	}
 
 	/** 확정 대기 사실 중 확정된 사실과 값이 다른 짝 */

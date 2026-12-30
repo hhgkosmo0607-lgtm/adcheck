@@ -68,7 +68,7 @@ function ProductStore() {
       <TabPanel group={GROUP} id={tab} className="pt-6">
         {error != null && <div className="mb-4"><ErrorText error={error} /></div>}
         {tab === "facts" && (
-          <FactList productId={id} genre={d.product?.genre as Genre | undefined} facts={facts} onChange={refresh} />
+          <FactList key={id} productId={id} review={d.factReview} genre={d.product?.genre as Genre | undefined} facts={facts} onChange={refresh} />
         )}
         {tab === "sources" && (
           <div className="space-y-5">

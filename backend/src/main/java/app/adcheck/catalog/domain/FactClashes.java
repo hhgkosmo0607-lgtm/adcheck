@@ -1,21 +1,18 @@
 package app.adcheck.catalog.domain;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import app.adcheck.shared.domain.number.NumberReader;
 import app.adcheck.shared.domain.number.NumberReader.Reading;
 
-/**
- * 값이 다른 사실 찾기: 새 사실이 이미 확정된 사실과 같은 대상을 말하고 단위가 같은데 값이 다르면 짝으로 돌려준다.
- * 대상이 같은지는 숫자·꾸밈말·서술어를 뺀 낱말로 본다: 낱말이 적은 쪽의 낱말이 모두 다른 쪽에 있어야 한다 ("보온" ⊂ "텀블러 보온").
- * "본체 무게"와 "뚜껑 무게"는 서로 빠진 낱말이 있어 다른 대상이다.
- */
+/** 한 제품의 사실끼리 비교한다. 목록과 확정·교체가 같은 판정을 쓴다. */
 public final class FactClashes {
 
 	/**
@@ -34,45 +31,111 @@ public final class FactClashes {
 	private static final Pattern PREDICATE = Pattern.compile(".*[요다]$");
 	private static final int MIN_WORD = 2;
 
+	/** 제품 상세에는 사실을 다시 복사하지 않고 두 행의 ID와 원문 값만 싣는다. */
+	public record ValueConflict(UUID factId, UUID currentId, String value, String currentValue, String unit) {
+	}
+
+	public record FactReview(List<ValueConflict> conflicts, List<UUID> matchesConfirmed, List<UUID> matchesPending) {
+		public FactReview {
+			conflicts = List.copyOf(conflicts);
+			matchesConfirmed = List.copyOf(matchesConfirmed);
+			matchesPending = List.copyOf(matchesPending);
+		}
+	}
+
+	private record Parsed(BrandFact fact, FactMeaning meaning, Set<String> timeSubject) {
+		private Parsed {
+			timeSubject = Set.copyOf(timeSubject);
+		}
+	}
+
 	private final NumberReader numbers;
+	private final Pattern productPrefix;
 
 	public FactClashes(NumberReader numbers) {
+		this(numbers, null);
+	}
+
+	public FactClashes(NumberReader numbers, String productName) {
 		this.numbers = numbers;
+		var labels = new ArrayList<String>();
+		if (productName != null && !productName.isBlank()) {
+			var words = List.of(productName.strip().split("\\s+"));
+			labels.add(String.join("\\s*", words.stream().map(Pattern::quote).toList()));
+			// 이름에 든 규격(예: 500ml)은 단독으로 나오면 사실의 값일 수 있다.
+			for (String word : words) {
+				if (words.size() > 1 && word.matches("\\p{L}[\\p{L}\\p{N}]*")) labels.add(Pattern.quote(word));
+			}
+		}
+		labels.add("(?:이\\s*)?(?:제품|상품)");
+		productPrefix = Pattern.compile("^(?:" + String.join("|", labels) + ")(?:에는|의|은|는|이|가|에)?[\\s:：|,]+",
+				Pattern.CASE_INSENSITIVE);
 	}
 
-	/** 확정 대기 사실 전부의 짝 */
+	private Parsed parse(BrandFact fact) {
+		String content = productPrefix.matcher(fact.content().strip()).replaceFirst("");
+		var meaning = FactMeaning.read(content, numbers.read(content));
+		boolean hours = meaning.value() != null && meaning.value().unit().equals("시간");
+		return new Parsed(fact, meaning, hours ? subject(content) : Set.of());
+	}
+
+	/** 같은 값은 안내만 한다. 이전 값은 중복·충돌 어느 쪽에도 끼지 않는다. */
+	public FactReview review(List<BrandFact> facts) {
+		var active = facts.stream().filter(f -> !f.retired()).map(this::parse).toList();
+		var confirmed = active.stream().filter(p -> p.fact().confirmed()).toList();
+		var known = new LinkedHashSet<FactMeaning.DuplicateKey>();
+		var counts = new HashMap<FactMeaning.DuplicateKey, Integer>();
+		for (Parsed p : active) {
+			var key = p.meaning().duplicateKey();
+			if (p.fact().confirmed()) known.add(key);
+			else counts.merge(key, 1, Integer::sum);
+		}
+		var matchesConfirmed = new ArrayList<UUID>();
+		var matchesPending = new ArrayList<UUID>();
+		var conflicts = new ArrayList<ValueConflict>();
+		for (Parsed p : active) {
+			UUID id = p.fact().id();
+			if (p.fact().pending()) {
+				var key = p.meaning().duplicateKey();
+				if (known.contains(key)) matchesConfirmed.add(id);
+				if (counts.get(key) > 1) matchesPending.add(id);
+			}
+			for (Clash clash : compare(p, confirmed)) {
+				UUID current = clash.current().id();
+				if (p.fact().confirmed() && id.compareTo(current) > 0) continue;
+				conflicts.add(new ValueConflict(id, current, clash.pendingValue(), clash.currentValue(), clash.unit()));
+			}
+		}
+		return new FactReview(conflicts, matchesConfirmed, matchesPending);
+	}
+
 	public List<Clash> among(List<BrandFact> facts) {
-		var out = new ArrayList<Clash>();
-		for (BrandFact fact : facts) {
-			if (fact.pending()) out.addAll(of(fact, facts));
-		}
-		return out;
+		var confirmed = facts.stream().filter(BrandFact::confirmed).map(this::parse).toList();
+		return facts.stream().filter(BrandFact::pending).map(this::parse).flatMap(p -> compare(p, confirmed).stream()).toList();
 	}
 
-	/** 새 사실 하나와 값이 다른 확정 사실들 */
 	public List<Clash> of(BrandFact candidate, List<BrandFact> facts) {
-		List<Reading> mine = numbers.checked(candidate.content());
-		if (mine.isEmpty()) return List.of();
-		Set<String> subject = subject(candidate.content());
-		var related = new ArrayList<BrandFact>();
-		var known = new HashSet<String>();
-		for (BrandFact old : facts) {
-			if (!old.confirmed() || old.id().equals(candidate.id()) || !sameSubject(subject, subject(old.content()))) continue;
-			List<Reading> theirs = numbers.checked(old.content());
-			if (theirs.isEmpty()) continue;
-			related.add(old);
-			theirs.forEach(r -> known.add(r.key()));
-		}
+		return compare(parse(candidate), facts.stream().filter(BrandFact::confirmed).map(this::parse).toList());
+	}
+
+	private List<Clash> compare(Parsed candidate, List<Parsed> confirmed) {
+		var mine = candidate.meaning();
+		Reading value = mine.value();
+		if (value == null || !value.checked()) return List.of();
+		boolean hours = value.unit().equals("시간");
+		if (mine.attribute() == null && !hours) return List.of();
 		var out = new ArrayList<Clash>();
-		for (BrandFact old : related) {
-			List<Reading> theirs = numbers.checked(old.content());
-			for (Reading reading : mine) {
-				// 같은 대상의 사실이 이미 가진 값은 다른 값이 아니다
-				if (known.contains(reading.key())) continue;
-				var same = theirs.stream().filter(r -> r.unit().equals(reading.unit())).findFirst();
-				if (same.isEmpty()) continue;
-				out.add(new Clash(candidate, old, reading.unit(), reading.text(), same.get().text()));
-				break;
+		for (Parsed old : confirmed) {
+			if (candidate.fact().id().equals(old.fact().id())) continue;
+			Reading other = old.meaning().value();
+			if (other == null || !value.unit().equals(other.unit())) continue;
+			if (hours) {
+				// 보온·보냉 시간은 기존의 낱말 비교와 이미 알려진 시간 처리 방식을 유지한다.
+				if (!sameSubject(candidate.timeSubject(), old.timeSubject())) continue;
+				if (candidate.fact().pending() && value.key().equals(other.key())) return List.of();
+			} else if (!mine.attribute().equals(old.meaning().attribute())) continue;
+			if (!value.key().equals(other.key())) {
+				out.add(new Clash(candidate.fact(), old.fact(), value.unit(), value.text(), other.text()));
 			}
 		}
 		return out;

@@ -93,6 +93,16 @@ class ReviseFactsTest {
 	}
 
 	@Test
+	void keepBothConfirmsOnlyOnExplicitRequestAndLeavesTheCurrentFactAlone() {
+		assertThatThrownBy(() -> revise.confirm(user, fresh.id())).isInstanceOf(FactClashException.class);
+		assertThat(now(fresh).pending()).isTrue();
+		assertThat(revise.confirm(user, fresh.id(), true).confirmed()).isTrue();
+		assertThat(now(fresh).confirmed()).isTrue();
+		assertThat(now(old)).isEqualTo(old);
+		assertThat(revise.clashes(user, productId)).isEmpty();
+	}
+
+	@Test
 	void adoptConfirmsNewAndRetiresOldThenRestoreSwapsBack() {
 		var adopted = revise.adopt(user, fresh.id(), old.id());
 		assertThat(adopted.adopted().confirmed()).isTrue();
@@ -103,6 +113,7 @@ class ReviseFactsTest {
 		assertThat(revise.clashes(user, productId)).isEmpty();
 		// 이전 값은 확정으로 바로 돌릴 수 없고 되돌리기를 써야 한다
 		assertThatThrownBy(() -> revise.confirm(user, old.id())).isInstanceOf(ConflictException.class);
+		assertThatThrownBy(() -> revise.confirm(user, old.id(), true)).isInstanceOf(ConflictException.class);
 
 		BrandFact restored = revise.restore(user, old.id());
 		assertThat(restored.confirmed()).isTrue();
@@ -133,5 +144,33 @@ class ReviseFactsTest {
 		assertThatThrownBy(() -> revise.adopt(user, fresh.id(), UUID.randomUUID())).isInstanceOf(NotFoundException.class);
 		assertThatThrownBy(() -> revise.adopt(user, fresh.id(), null)).isInstanceOf(BadRequestException.class);
 		assertThatThrownBy(() -> revise.clashes(user, UUID.randomUUID())).isInstanceOf(NotFoundException.class);
+	}
+
+	@Test
+	void conflictingBagWeightCannotBeConfirmedAndAdoptionRetiresOnlyTheChosenFact() {
+		when(products.find(user, productId)).thenReturn(Optional.of(new Product(productId, UUID.randomUUID(), "데일리 크로스백", null, null)));
+		var weight = add(new BrandFact(UUID.randomUUID(), "fact_04", "가방 무게는 350g입니다.", null));
+		var next = add(BrandFact.pendingDraft("데일리 크로스백의 무게는 400g이다", null, Source.document("가격.xlsx", "1", "400g"))
+				.saved(UUID.randomUUID(), "fact_05"));
+		assertThatThrownBy(() -> revise.confirm(user, next.id())).isInstanceOf(FactClashException.class);
+		assertThat(now(next).pending()).isTrue();
+		var other = add(new BrandFact(UUID.randomUUID(), "fact_06", "중량 310g", null));
+		assertThatThrownBy(() -> revise.adopt(user, next.id(), weight.id())).isInstanceOf(ConflictException.class);
+		assertThat(now(weight).confirmed()).isTrue();
+		assertThat(now(next).pending()).isTrue();
+		stored.remove(other);
+		revise.adopt(user, next.id(), weight.id());
+		assertThat(now(weight).retired()).isTrue();
+		assertThat(now(weight).replacedBy()).isEqualTo(next.id());
+		assertThat(now(next).confirmed()).isTrue();
+	}
+
+	@Test
+	void restoringDoesNotLeaveASecondConflictingValueConfirmed() {
+		revise.adopt(user, fresh.id(), old.id());
+		add(new BrandFact(UUID.randomUUID(), "fact_04", "보온 24시간", null));
+		assertThatThrownBy(() -> revise.restore(user, old.id())).isInstanceOf(ConflictException.class);
+		assertThat(now(old).retired()).isTrue();
+		assertThat(now(fresh).confirmed()).isTrue();
 	}
 }

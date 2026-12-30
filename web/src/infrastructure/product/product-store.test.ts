@@ -30,7 +30,15 @@ it("확정은 사실 경로에 POST하고, 새 칸이 없는 응답도 확정·�
   fetchMock.mockResolvedValue(json({ id: "f2", code: "fact_02", content: "용량 500ml" }));
   await expect(productRepository.confirmFact({ factId: "f2" })).resolves.toMatchObject({ id: "f2", status: "CONFIRMED", source: { kind: "MANUAL" } });
   expect(where(sent())).toEqual(["POST", "/api/facts/f2/confirm"]);
+  expect(new URL(sent().url).search).toBe("");
   expect(sent().headers.get("Authorization")).toBe("Bearer test-token");
+});
+
+it("둘 다 확정은 대기 사실의 확정 경로에 keepBoth=true를 보낸다", async () => {
+  fetchMock.mockResolvedValue(json({ ...pending, status: "CONFIRMED" }));
+  await expect(productRepository.confirmFact({ factId: "f2", keepBoth: true })).resolves.toMatchObject({ id: "f2", status: "CONFIRMED" });
+  expect(where(sent())).toEqual(["POST", "/api/facts/f2/confirm"]);
+  expect(new URL(sent().url).search).toBe("?keepBoth=true");
 });
 
 it("값이 다른 확정 사실이 있으면 409 ApiError 본문에서 짝을 읽을 수 있다", async () => {

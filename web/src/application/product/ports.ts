@@ -26,8 +26,8 @@ export interface ProductRepository {
   setSpecs(params: { id: string; }, body: components["schemas"]["SpecsInput"]): Promise<components["schemas"]["ProductDetail"]>;
 
   // ── 내 저장소 (docs/store-flow.md 6장. 아직 생성 규격에 없어 손으로 적은 타입을 쓴다) ──
-  /** 확정 대기 → 확정. 값이 다른 확정 사실이 있으면 409 ApiError (본문의 clashes에 짝 목록) */
-  confirmFact(params: { factId: string }): Promise<StoreFact>;
+  /** 값이 다르면 409와 clashes. 서로 다른 대상이라고 선택했을 때만 keepBoth를 보낸다. */
+  confirmFact(params: { factId: string; keepBoth?: boolean }): Promise<StoreFact>;
   /** 확정 대기 사실 중 지금 값과 다른 것의 짝 목록 */
   factClashes(params: { id: string }): Promise<Clash[]>;
   /** 새 값으로 바꾸기: 새 사실은 확정, 옛 사실(replaces)은 이전 값이 된다 */

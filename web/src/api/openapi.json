@@ -1184,6 +1184,14 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "keepBoth",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "409" : {
@@ -2722,6 +2730,31 @@
           }
         }
       },
+      "FactReview" : {
+        "type" : "object",
+        "properties" : {
+          "conflicts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ValueConflict"
+            }
+          },
+          "matchesConfirmed" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "matchesPending" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
       "PhotoFocus" : {
         "type" : "object",
         "properties" : {
@@ -2825,6 +2858,9 @@
           "detailCategory" : {
             "type" : "string",
             "enum" : [ "GENERAL", "CLOTHING", "COSMETICS", "FOOD" ]
+          },
+          "factReview" : {
+            "$ref" : "#/components/schemas/FactReview"
           }
         }
       },
@@ -2864,6 +2900,28 @@
             "type" : "string"
           },
           "value" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ValueConflict" : {
+        "type" : "object",
+        "properties" : {
+          "factId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "currentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "currentValue" : {
+            "type" : "string"
+          },
+          "unit" : {
             "type" : "string"
           }
         }

@@ -1159,6 +1159,11 @@ export interface components {
             /** Format: uuid */
             replacedBy?: string;
         };
+        FactReview: {
+            conflicts?: components["schemas"]["ValueConflict"][];
+            matchesConfirmed?: string[];
+            matchesPending?: string[];
+        };
         PhotoFocus: {
             /** Format: double */
             x?: number;
@@ -1200,6 +1205,7 @@ export interface components {
             photoLimit?: number;
             /** @enum {string} */
             detailCategory?: "GENERAL" | "CLOTHING" | "COSMETICS" | "FOOD";
+            factReview?: components["schemas"]["FactReview"];
         };
         ProductSpecs: {
             lines?: components["schemas"]["SpecLine"][];
@@ -1214,6 +1220,15 @@ export interface components {
         SpecLine: {
             label?: string;
             value?: string;
+        };
+        ValueConflict: {
+            /** Format: uuid */
+            factId?: string;
+            /** Format: uuid */
+            currentId?: string;
+            value?: string;
+            currentValue?: string;
+            unit?: string;
         };
         SpecsInput: {
             lines?: components["schemas"]["SpecLine"][];
@@ -2917,7 +2932,9 @@ export interface operations {
     };
     confirm: {
         parameters: {
-            query?: never;
+            query?: {
+                keepBoth?: boolean;
+            };
             header?: never;
             path: {
                 factId: string;

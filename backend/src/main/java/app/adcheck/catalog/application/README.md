@@ -52,7 +52,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| ReviseFacts.java | `confirm`(확정 대기 → 확정. 값이 다른 확정 사실이 있으면 `FactClashException`), `clashes`(제품의 짝 목록), `adopt`(새 사실 확정 + 옛 사실 이전 값, 짝이 아니면 400), `restore`(이전 값 → 확정, 대신했던 사실은 확정 대기). 같은 사용자의 변경은 `UnitOfWork`로 차례로 한다 |
+| ReviseFacts.java | `confirm`(확정 대기 → 확정. 값이 다른 확정 사실이 있으면 `FactClashException`. 둘 다 확정할 때만 `keepBoth=true`로 비교 생략), `clashes`(제품의 짝 목록), `adopt`(새 사실 확정 + 옛 사실 이전 값, 짝이 아니면 400), `restore`(이전 값 → 확정, 대신했던 사실은 확정 대기). 같은 사용자의 변경은 `UnitOfWork`로 차례로 한다 |
 | FactClashException.java | 값이 다른 짝을 담은 409 |
 | ManageDocuments.java | 문서 올리기(형식·크기 확인 → 원본 저장 → DB 저장 + `JobKind.DOCUMENT` 등록, DB가 실패하면 원본 삭제)·목록·삭제(문서와 그 문서에서 온 사실, 원본 파일) |
 | ReadDocument.java | 문서 한 건 처리: 글 뽑기 → 묶음마다 AI 후보 → 검증 → 확정 대기 저장 → 못 읽은 쪽 수 기록. 첫 묶음의 AI 실패는 던져서 대기열이 다시 시도하고, 뒤 묶음의 실패는 받은 데까지만 쓴다. 사용량은 FACTS 단계·제품 번호로 기록 |

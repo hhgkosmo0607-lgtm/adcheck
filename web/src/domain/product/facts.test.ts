@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clashesFromError, clashValue, confirmedFacts, duplicateNames, groupFacts, hasSourceDetail, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, sourceLabel, sourceLink, storeCounts, suggestionSource, withConfirmedFacts } from "./facts";
+import { clashMessage, clashesFromError, clashValue, confirmedFacts, duplicateNames, groupFacts, hasSourceDetail, keepBothRequest, mergeClashes, pendingWithoutClash, readClashes, readFact, readFacts, replacementOf, reviewFacts, sourceLabel, sourceLink, storeCounts, suggestionSource, withConfirmedFacts } from "./facts";
 
 const raw = [
   { id: "1", code: "fact_01", content: "보온 12시간", evidence: "자체 시험" },
@@ -84,4 +84,48 @@ test("판매 페이지·사진 후보는 출처와 인용을 함께 보낸다", 
 test("이름이 같은 제품을 찾는다 (띄어쓰기·기호 무시)", () => {
   expect(duplicateNames(["데일리 크로스백", "미니 토트백", "데일리크로스백", "[데일리] 크로스백"])).toEqual(["데일리 크로스백"]);
   expect(duplicateNames(["가", "나", ""])).toEqual([]);
+});
+
+test("비교 중인 새 무게는 일반 확정에서 빼고 중복 안내도 남긴다", () => {
+  const facts = readFacts([
+    { id: "old", content: "가방 무게는 350g입니다." },
+    { id: "new", status: "PENDING", content: "데일리 크로스백의 무게는 400g이다" },
+    { id: "copy", status: "PENDING", content: "무게 400 g" },
+  ]);
+  const review = {
+    conflicts: [{ factId: "new", currentId: "old", value: "400g", currentValue: "350g", unit: "g" }],
+    matchesPending: ["new", "copy"],
+  };
+  const { clashes, duplicates, warnings } = reviewFacts(facts, review);
+  expect(clashes).toHaveLength(1);
+  expect(clashMessage(clashes[0])).toBe("이미 확정한 사실과 값이 달라요: 350g ↔ 400g");
+  expect(keepBothRequest(clashes[0])).toEqual({ factId: "new", keepBoth: true });
+  expect(pendingWithoutClash(groupFacts(facts).pending, clashes)).toEqual([facts[2]]);
+  expect(duplicates.get("new")).toBe("같은 내용이 또 있어요");
+  expect(duplicates.get("copy")).toBe("같은 내용이 또 있어요");
+  expect(warnings.size).toBe(0);
+  expect(reviewFacts(facts, review, clashes).clashes).toHaveLength(1);
+  expect(reviewFacts(facts, undefined, clashes).clashes).toEqual(clashes);
+});
+
+test("둘 다 확정한 뒤 두 행에 안내만 남기고, 같은 확정 사실이 있으면 대기 중복보다 먼저 알린다", () => {
+  const facts = readFacts([{ id: "a" }, { id: "b" }, { id: "c", status: "PENDING" }, { id: "d", status: "RETIRED" }]);
+  const pair = { factId: "a", currentId: "b", value: "1.2L", currentValue: "800ml", unit: "ml" };
+  const result = reviewFacts(facts, {
+    conflicts: [pair, { ...pair, factId: "d" }, { ...pair, currentId: "missing" }],
+    matchesPending: ["c"], matchesConfirmed: ["c"],
+  });
+  expect(result.warnings.size).toBe(2);
+  expect(result.warnings.get("a")).toBe("값이 다른 확정 사실이 있어요: 1.2L ↔ 800ml");
+  expect(result.warnings.get("b")).toBe(result.warnings.get("a"));
+  expect(result.duplicates.get("c")).toBe("이미 확정한 사실과 같아요");
+  expect(result.clashes).toEqual([]);
+  expect(reviewFacts(facts).warnings.size).toBe(0);
+});
+
+test("같은 새 값이 확정 여러 건과 다를 때 한 건만 교체하지 않도록 구분한다", () => {
+  const facts = readFacts([{ id: "a" }, { id: "b" }, { id: "c", status: "PENDING" }]);
+  const conflicts = ["a", "b"].map(currentId => ({ factId: "c", currentId }));
+  expect(reviewFacts(facts, { conflicts }).multiple.has("c")).toBe(true);
+  expect(reviewFacts(facts, { conflicts: [conflicts[0]] }).multiple.size).toBe(0);
 });

@@ -23,7 +23,7 @@
 
 | 포트 | 호출 |
 | --- | --- |
-| `confirmFact` | `POST /api/facts/{factId}/confirm` (409 본문 `clashes`는 `ApiError.body`에 남는다) |
+| `confirmFact` | `POST /api/facts/{factId}/confirm` (둘 다 확정에만 `?keepBoth=true`를 붙인다. 409 본문 `clashes`는 `ApiError.body`에 남는다) |
 | `factClashes` | `GET /api/products/{id}/fact-clashes` |
 | `adoptFact` | `POST /api/facts/{factId}/adopt` `{ replaces }` |
 | `restoreFact` | `POST /api/facts/{factId}/restore` |

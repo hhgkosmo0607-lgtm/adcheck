@@ -157,8 +157,59 @@ export function pendingWithoutClash(pending: readonly StoreFact[], clashes: read
   const inClash = new Set(clashes.map(c => c.pending.id));
   return pending.filter(f => !inClash.has(f.id));
 }
+/** 둘 다 확정할 때 지금 값은 그대로 두고 대기 사실만 확정한다. */
+export function keepBothRequest(clash: Clash) {
+  return { factId: clash.pending.id, keepBoth: true };
+}
+
 /** 나란히 보여 줄 값: 단위가 값에 이미 붙어 있지 않으면 붙인다. 값이 없으면 null */
 export function clashValue(value: string | null | undefined, unit: string | null | undefined): string | null {
   if (!value) return null;
-  return unit && !value.endsWith(unit) ? `${value}${unit}` : value;
+  return unit && /^[\d,.\s]+$/.test(value) ? `${value}${unit}` : value;
+}
+
+/** 제품 상세의 비교 결과. 행의 내용과 상태는 같은 응답의 사실 목록에서 읽는다. */
+export interface FactReview {
+  conflicts?: { factId?: string; currentId?: string; value?: string; currentValue?: string; unit?: string }[];
+  matchesConfirmed?: string[];
+  matchesPending?: string[];
+}
+
+export function reviewFacts(facts: readonly StoreFact[], review?: FactReview, refused: readonly Clash[] = []) {
+  const byId = new Map(facts.map(f => [f.id, f]));
+  const duplicates = new Map<string, string>();
+  for (const id of review?.matchesPending ?? []) duplicates.set(id, "같은 내용이 또 있어요");
+  for (const id of review?.matchesConfirmed ?? []) duplicates.set(id, "이미 확정한 사실과 같아요");
+
+  const listed: Clash[] = [];
+  const warnings = new Map<string, string>();
+  for (const pair of review?.conflicts ?? []) {
+    const fact = pair.factId && byId.get(pair.factId);
+    const current = pair.currentId && byId.get(pair.currentId);
+    if (!fact || !current || fact === current || !isConfirmed(current)) continue;
+    const { value, currentValue, unit } = pair;
+    if (isPending(fact)) {
+      listed.push({ pending: fact, current, pendingValue: value, currentValue, unit });
+    } else if (isConfirmed(fact)) {
+      const warning = difference("값이 다른 확정 사실이 있어요", value, currentValue, unit);
+      warnings.set(fact.id, warning);
+      warnings.set(current.id, warning);
+    }
+  }
+  const clashes = mergeClashes(refused, listed);
+  const seen = new Set<string>();
+  const multiple = new Set<string>();
+  for (const { pending } of clashes) {
+    if (seen.has(pending.id)) multiple.add(pending.id);
+    seen.add(pending.id);
+  }
+  return { clashes, duplicates, warnings, multiple };
+}
+
+function difference(label: string, first?: string | null, second?: string | null, unit?: string | null) {
+  return first && second ? `${label}: ${clashValue(first, unit)} ↔ ${clashValue(second, unit)}` : label;
+}
+
+export function clashMessage(clash: Clash) {
+  return difference("이미 확정한 사실과 값이 달라요", clash.currentValue, clash.pendingValue, clash.unit);
 }
