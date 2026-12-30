@@ -11,7 +11,7 @@ export interface TabItem {
 }
 
 /** 패널의 id. 탭 단추의 aria-controls와 맞춘다 */
-export function tabPanelId(group: string, id: string): string {
+function tabPanelId(group: string, id: string): string {
   return `${group}-panel-${id}`;
 }
 

@@ -10,7 +10,7 @@ import { CreativeExampleCard } from "./creative-example-card";
 import { TEMPLATE } from "@/domain/shared/labels";
 import { Button, cx, ErrorText } from "@/ui/shared";
 
-export type CreateActionProps = {
+type CreateActionProps = {
   summary: CreateSummaryValue;
   error: unknown;
   making: boolean;

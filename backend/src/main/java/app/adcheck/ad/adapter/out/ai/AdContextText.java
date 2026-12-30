@@ -29,10 +29,6 @@ final class AdContextText {
 	private AdContextText() {
 	}
 
-	static void common(StringBuilder u, Brief brief, AdContext ctx, String genreGuide) {
-		common(u, brief, ctx, genreGuide, Stage.COPY);
-	}
-
 	static void common(StringBuilder u, Brief brief, AdContext ctx, String genreGuide, Stage stage) {
 		AdBrand b = ctx.brand();
 		if (brief.subject() != null) {

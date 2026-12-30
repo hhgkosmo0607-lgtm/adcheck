@@ -2,8 +2,6 @@ import type { PageKind, PageStatus, PageSummary, PageView } from "./types";
 
 // 글 종류(BLOG·DETAIL)·상태·진행 단계에 따른 판단과 라벨. 구역·블록은 sections.ts, 검수는 review.ts, 내보내기는 export.ts.
 
-export const PAGE_KINDS: PageKind[] = ["BLOG", "DETAIL"];
-
 const KIND: Record<PageKind, { label: string; create: string; making: string; hint: string }> = {
   BLOG: { label: "블로그 글", create: "블로그 글 만들기", making: "블로그 글을 쓰고 있어요", hint: "네이버 블로그 등에 붙여 넣는 소개 글" },
   DETAIL: { label: "상세페이지", create: "상세페이지 만들기", making: "상세페이지를 만들고 있어요", hint: "쇼핑몰 상세 설명에 넣는 긴 이미지와 글" },

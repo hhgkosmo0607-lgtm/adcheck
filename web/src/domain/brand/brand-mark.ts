@@ -1,5 +1,5 @@
 /** 브랜드 목록 왼쪽 표시: 로고가 있으면 로고, 없으면 대표 색 네모. */
-export type BrandMark = { kind: "logo"; url: string } | { kind: "color"; color: string };
+type BrandMark = { kind: "logo"; url: string } | { kind: "color"; color: string };
 
 export const DEFAULT_BRAND_COLOR = "#1F2A44";
 

@@ -2,7 +2,7 @@ import type { DocumentStatus, StoreDocument } from "./store-types";
 
 // 자료(문서) 올리기: 받는 형식·한도·진행 상태 라벨. 근거: docs/store-flow.md 3장.
 
-export const DOC_EXTENSIONS = ["pdf", "docx", "pptx", "xlsx", "txt", "md", "jpg", "jpeg", "png", "webp"];
+const DOC_EXTENSIONS = ["pdf", "docx", "pptx", "xlsx", "txt", "md", "jpg", "jpeg", "png", "webp"];
 export const DOC_ACCEPT = DOC_EXTENSIONS.map(e => `.${e}`).join(",");
 export const DOC_MAX_BYTES = 30 * 1024 * 1024;
 export const DOC_HINT = "PDF, DOCX, PPTX, XLSX, TXT, MD 파일과 라벨·포장 사진(JPG, PNG). 한 파일 30MB까지";
@@ -38,10 +38,10 @@ export function readDocuments(raw: unknown): StoreDocument[] {
 export function isDocWorking(doc: Pick<StoreDocument, "status">): boolean {
   return doc.status === "QUEUED" || doc.status === "RUNNING";
 }
-export function isDocFailed(doc: Pick<StoreDocument, "status">): boolean {
+function isDocFailed(doc: Pick<StoreDocument, "status">): boolean {
   return doc.status === "FAILED";
 }
-export function isDocDone(doc: Pick<StoreDocument, "status">): boolean {
+function isDocDone(doc: Pick<StoreDocument, "status">): boolean {
   return doc.status === "DONE";
 }
 /** 하나라도 읽는 중이면 완료까지 주기적으로 다시 읽는다 */
@@ -56,7 +56,7 @@ export function newlyFinished(before: readonly StoreDocument[] | null | undefine
   return after.filter(d => !isDocWorking(d) && !wasDone.has(d.id));
 }
 
-export type DocTone = "ok" | "bad" | "accent";
+type DocTone = "ok" | "bad" | "accent";
 export function docStatus(doc: Pick<StoreDocument, "status">): { label: string; tone: DocTone } {
   if (isDocDone(doc)) return { label: "읽기 완료", tone: "ok" };
   if (isDocFailed(doc)) return { label: "읽지 못함", tone: "bad" };

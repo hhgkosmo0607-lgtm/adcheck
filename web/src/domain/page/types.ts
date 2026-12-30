@@ -5,11 +5,10 @@ import type { PageCategory } from "../shared/page-category";
 
 export type PageKind = "BLOG" | "DETAIL";
 export type PageStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
-export type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE"
+type SectionKind = "INTRO" | "BODY" | "CLOSING" | "HERO" | "FEATURE" | "SPECS" | "HOWTO" | "PURCHASE"
   | "FIT" | "SIZE" | "CARE" | "INGREDIENTS" | "INGREDIENT_LIST" | "RAW_MATERIALS" | "NUTRITION";
-export type { PageCategory };
-export type BlockType = "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
-export type Severity = "FAIL" | "CHECK";
+type BlockType = "TEXT" | "BULLET" | "SPEC_ROW" | "NOTICE";
+type Severity = "FAIL" | "CHECK";
 export type ExportFormat = "md" | "html";
 
 /** POST /api/products/{productId}/pages 요청 */
@@ -70,7 +69,7 @@ export interface PageSection {
 }
 
 /** 구역에 붙일 수 있는 제품 사진 */
-export interface PagePhoto {
+interface PagePhoto {
   id: string;
   url: string;
 }
@@ -85,12 +84,12 @@ export interface PageFinding {
   message?: string | null;
 }
 
-export interface PageReport {
+interface PageReport {
   passed: boolean;
   findings?: PageFinding[] | null;
 }
 
-export interface PageDropped {
+interface PageDropped {
   text: string;
   reason: string;
 }

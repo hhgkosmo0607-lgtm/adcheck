@@ -37,7 +37,7 @@ export function effectiveOptions(options: AdOptions, template: Template, genre: 
 }
 
 /** 사진·글 배치 기본값: 룩북형은 사진 위에 글, 나머지는 사진과 글 따로 */
-export function defaultLayout(template: Template): "OVERLAY" | "SEPARATE" {
+function defaultLayout(template: Template): "OVERLAY" | "SEPARATE" {
   return template === "FASHION_LOOK" ? "OVERLAY" : "SEPARATE";
 }
 

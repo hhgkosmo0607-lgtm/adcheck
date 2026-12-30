@@ -27,17 +27,17 @@ export function readFacts(raw: readonly RawFact[] | null | undefined): StoreFact
   return (raw ?? []).map(readFact);
 }
 
-export function isConfirmed(fact: Pick<StoreFact, "status">): boolean {
+function isConfirmed(fact: Pick<StoreFact, "status">): boolean {
   return fact.status === "CONFIRMED";
 }
-export function isPending(fact: Pick<StoreFact, "status">): boolean {
+function isPending(fact: Pick<StoreFact, "status">): boolean {
   return fact.status === "PENDING";
 }
-export function isRetired(fact: Pick<StoreFact, "status">): boolean {
+function isRetired(fact: Pick<StoreFact, "status">): boolean {
   return fact.status === "RETIRED";
 }
 
-export interface FactGroups {
+interface FactGroups {
   confirmed: StoreFact[];
   pending: StoreFact[];
   retired: StoreFact[];
@@ -104,9 +104,6 @@ export function duplicateNames(names: readonly string[]): string[] {
 }
 
 const KIND_LABEL: Record<SourceKind, string> = { MANUAL: "직접 입력", PAGE: "판매 페이지", PHOTO: "사진", DOCUMENT: "문서" };
-export function sourceKindLabel(kind: SourceKind): string {
-  return KIND_LABEL[kind];
-}
 /** 출처 한 줄: "직접 입력", "판매 페이지", "사진", "제안서.pdf · 3쪽" */
 export function sourceLabel(source: FactSource): string {
   if (source.kind !== "DOCUMENT") return KIND_LABEL[source.kind];

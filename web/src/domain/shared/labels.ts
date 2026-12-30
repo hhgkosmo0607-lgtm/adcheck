@@ -52,20 +52,6 @@ export const CARD_ROLE: Record<string, string> = {
   CTA: "구매 안내",
 };
 
-export const TEMPLATE_HINT: Record<string, string> = {
-  MIXED: "표지 → 특징(소개) → 사진 → 특징(정보) → 생활 장면 → 특징(룩북) → 상세 정보 → 후기·혜택 → 구매",
-  PRODUCT_INTRO: "표지 → 고민 → 제품 → 장점 3개 → 사용법 → 구매 (8장)",
-  INFO: "알아두면 좋은 정보 4가지 → 제품 연결 → 구매 (7장)",
-  FASHION_LOOK: "표지 → 룩·핏 → 소재 → 디테일 → 사이즈·컬러 → 구매 (6장, 사진 위주)",
-  APP_SHOWCASE: "표지 → 문제 → 해결 화면 → 기능 3개 → 체험 (7장, 화면 캡처)",
-  PHOTO_ONLY: "표지(브랜드·제품명) → 사진만 (사진 수만큼, 2~10장)",
-};
-
-/** 목적에 맞는 구성 추천 (서버 TemplateType.recommendFor와 같은 규칙) */
-export function recommendTemplate(goal: string): "PRODUCT_INTRO" | "INFO" {
-  return goal === "INTEREST" ? "INFO" : "PRODUCT_INTRO";
-}
-
 /** 버전이 생긴 방법 */
 export const ORIGIN: Record<string, string> = {
   GENERATE: "AI 제작",

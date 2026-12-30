@@ -68,10 +68,6 @@ public final class PageExport {
 		return out.toString();
 	}
 
-	public static String blogHtml(PageDraft draft) {
-		return blogHtml(draft, s -> null);
-	}
-
 	private static String blogHtml(PageDraft draft, Function<Section, String> photoUrl) {
 		var out = new StringBuilder("<h2>").append(escape(draft.title())).append("</h2>\n");
 		for (Section section : draft.sections()) {

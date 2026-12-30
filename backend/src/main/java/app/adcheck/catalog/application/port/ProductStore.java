@@ -19,9 +19,6 @@ public interface ProductStore {
 	void touch(UserId user, UUID id);
 	/** 제품의 사실 전부 (확정·확정 대기·이전 값). 글에 쓸 것은 호출한 쪽이 확정만 고른다 */
 	List<BrandFact> facts(UserId user, UUID productId);
-	default BrandFact addFact(UserId user, Product product, String content, String evidence) {
-		return addFact(user, product, BrandFact.confirmedDraft(content, evidence, null), null);
-	}
 	/** 번호를 매겨 저장한다. draft의 상태·출처를 그대로 쓴다. @param documentId 문서에서 뽑은 사실이면 그 문서, 아니면 null */
 	BrandFact addFact(UserId user, Product product, BrandFact draft, UUID documentId);
 	/** 사실이 속한 제품. 남의 사실·없는 사실이면 비어 있다 */

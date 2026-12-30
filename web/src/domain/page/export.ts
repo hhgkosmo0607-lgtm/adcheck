@@ -6,7 +6,7 @@ import type { ExportFormat, PageBlock, PageKind, PageSection, PageView } from ".
 
 export const EXPORT_BLOCKED = "검수에서 실패한 항목을 고치면 내보낼 수 있어요";
 
-export type ExportAction = "COPY_TEXT" | "COPY_RICH" | "DOWNLOAD_MD" | "DOWNLOAD_IMAGES" | "COPY_HTML";
+type ExportAction = "COPY_TEXT" | "COPY_RICH" | "DOWNLOAD_MD" | "DOWNLOAD_IMAGES" | "COPY_HTML";
 export interface ExportChoice {
   action: ExportAction;
   label: string;

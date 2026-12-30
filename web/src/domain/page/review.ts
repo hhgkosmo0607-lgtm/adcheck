@@ -7,7 +7,7 @@ import type { BlockPatch, PageFinding, PageView } from "./types";
 // 규칙 이름은 받은 글 검수와 같이 쓰므로 shared에 둔다
 export { ruleLabel } from "../shared/review-rules";
 
-export function mustFix(finding: Pick<PageFinding, "severity">): boolean {
+function mustFix(finding: Pick<PageFinding, "severity">): boolean {
   return finding.severity === "FAIL";
 }
 export function severityLabel(finding: Pick<PageFinding, "severity">): { label: string; tone: Tone } {

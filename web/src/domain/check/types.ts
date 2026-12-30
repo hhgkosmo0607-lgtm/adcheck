@@ -7,7 +7,7 @@ export interface TextReviewInput {
   sponsored: boolean;
 }
 
-export type TextSeverity = "FAIL" | "CHECK";
+type TextSeverity = "FAIL" | "CHECK";
 
 export interface TextFinding {
   rule: string;

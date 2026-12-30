@@ -52,10 +52,8 @@ public enum CardStyle {
     public String label() { return label; }
     public String titleFont() { return titleFont; }
     public String bodyFont() { return "Pretendard"; }
-    public int titleWeight() { return titleWeight; }
     public int bodyWeight() { return 500; }
     public Placement placement() { return placement; }
-    public Decoration decoration() { return decoration; }
     /**
      * AI 카드 디자인에 넘기는 분위기 설명. 자동이면 빈 글 (AI가 사진·장르로 정한다).
      * 배치 성향은 넘기지 않는다: 사진·글 배치는 사용자의 글 배치 옵션과 디자인 규칙(사진 크게)이 정한다

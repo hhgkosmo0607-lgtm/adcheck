@@ -1,8 +1,8 @@
 // 자동 검사를 끝까지 통과하지 못해 서버가 코드로 정리한 곳. 결과 화면에 묶어서 보여 준다.
 
-export type CopyNotice = { kind?: "FIXED" | "DROPPED" | "CHECK" | "STYLE"; card?: number; slot?: string | null; text?: string | null; message?: string };
+type CopyNotice = { kind?: "FIXED" | "DROPPED" | "CHECK" | "STYLE"; card?: number; slot?: string | null; text?: string | null; message?: string };
 
-export type NoticeGroup = { kind: "CHECK" | "DROPPED" | "FIXED" | "STYLE"; title: string; items: CopyNotice[] };
+type NoticeGroup = { kind: "CHECK" | "DROPPED" | "FIXED" | "STYLE"; title: string; items: CopyNotice[] };
 
 /** 확인이 필요한 곳 → 뺀 카드 → 자동으로 고친 곳 → 다듬으면 좋은 문구 순서. 빈 묶음은 뺀다 */
 export function noticeGroups(notices: CopyNotice[] | undefined): NoticeGroup[] {

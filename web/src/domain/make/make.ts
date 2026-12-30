@@ -3,7 +3,7 @@
 
 import { PAGE_CATEGORIES, type PageCategory } from "../shared/page-category";
 
-export type Output = "INSTAGRAM" | "BLOG" | "DETAIL";
+type Output = "INSTAGRAM" | "BLOG" | "DETAIL";
 /** 블로그·상세는 page API로 바로 만들고, 인스타 광고는 기존 광고 제작 흐름(/new)으로 넘긴다 */
 export type PageOutput = Exclude<Output, "INSTAGRAM">;
 
@@ -101,7 +101,7 @@ export function composeProblem(c: Pick<Composition, "outputs" | "factCodes">): s
   return null;
 }
 
-export interface PageRequest {
+interface PageRequest {
   kind: PageOutput;
   includePrice: boolean;
   mustInclude?: string;
@@ -140,7 +140,7 @@ export function compositionSummary(c: Composition): { facts: number; outputs: nu
 // ── 단계와 주소 ─────────────────────────────────────────────
 
 export type MakeStep = 1 | 2 | 3;
-export const MAKE_STEPS: { step: MakeStep; label: string }[] = [
+const MAKE_STEPS: { step: MakeStep; label: string }[] = [
   { step: 1, label: "제품" },
   { step: 2, label: "내용 구성" },
   { step: 3, label: "결과물" },
@@ -170,7 +170,7 @@ export function stepLinks(current: MakeStep, productId?: string | null): { step:
   }));
 }
 
-export interface MadeResult {
+interface MadeResult {
   productId: string | null;
   /** 만든 글의 id (탭 순서) */
   ids: string[];

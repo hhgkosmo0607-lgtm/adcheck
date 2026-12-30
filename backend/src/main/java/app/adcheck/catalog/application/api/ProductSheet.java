@@ -1,9 +1,7 @@
 package app.adcheck.catalog.application.api;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import app.adcheck.shared.domain.ProductLine;
@@ -69,12 +67,5 @@ public record ProductSheet(Brand brand, Product product, List<Fact> facts, List<
 
 	public Optional<Fact> fact(String code) {
 		return facts.stream().filter(f -> f.code().equals(code)).findFirst();
-	}
-
-	/** 고른 사실만 남긴 사본. 비었으면 그대로 */
-	public ProductSheet onlyFacts(Collection<String> codes) {
-		if (codes == null || codes.isEmpty()) return this;
-		var keep = Set.copyOf(codes);
-		return new ProductSheet(brand, product, facts.stream().filter(f -> keep.contains(f.code())).toList(), photos);
 	}
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// AdCheck 로컬 실행 코드 (내 컴퓨터에서). 백엔드·화면을 띄우고, 테스트·타입 생성·문서 검사를 돌린다.
+// AdCheck 로컬 실행 코드 (내 컴퓨터에서). 백엔드·화면을 띄우고, 테스트·웹 타입 생성을 돌린다.
 // Windows·macOS·Linux 에서 같은 명령으로 돈다 (Node 만 있으면 된다).
 //
 //   node Run/local/run.mjs <명령> [--safe] [-- 뒤는 그대로 넘김]
@@ -13,16 +13,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const BACKEND = join(ROOT, "backend");
 const FRONTEND = join(ROOT, "web");
-const MOBILE = join(ROOT, "mobile");
-const HOME = process.env.HOME || process.env.USERPROFILE || "";
 const WIN = process.platform === "win32";
 const GRADLEW = WIN ? join(BACKEND, "gradlew.bat") : "./gradlew";
 const NPM = WIN ? "npm.cmd" : "npm";
 const NPX = WIN ? "npx.cmd" : "npx";
-const PYTHON = WIN ? "python" : "python3";
-/** 문서 검사는 tools/docs/.venv 가 있으면 그것으로 (openpyxl 필요, tools/docs/README.md) */
-const VENV_PYTHON = join(ROOT, "tools", "docs", ".venv", WIN ? "Scripts" : "bin", WIN ? "python.exe" : "python");
-const DOCS_PYTHON = existsSync(VENV_PYTHON) ? VENV_PYTHON : PYTHON;
 /** 내가 쓰는 포트: 백엔드, 화면, 개발용 내장 DB */
 const PORTS = { backend: 8080, frontend: 3000, db: 54329 };
 
@@ -60,8 +54,9 @@ const SAFE_FRONTEND = {
  */
 const REAL_BACKEND = { LLM_PROVIDER: process.env.LLM_PROVIDER || "gemini" };
 
-/** 설정 파일의 값 하나 (기본 backend/.env: ngrok 주소·토큰, web/.env.local: 앱에 넘길 Supabase 주소·공개 키). 값은 화면에 내지 않는다 */
-function envValue(name, file = join(BACKEND, ".env")) {
+/** backend/.env에서 ngrok 주소·토큰을 읽는다. 값은 화면에 내지 않는다 */
+function envValue(name) {
+  const file = join(BACKEND, ".env");
   if (!existsSync(file)) return "";
   const line = readFileSync(file, "utf8").split(/\r?\n/).find((l) => l.startsWith(`${name}=`));
   return line ? line.slice(name.length + 1).trim().replace(/^["']|["']$/g, "") : "";
@@ -69,9 +64,9 @@ function envValue(name, file = join(BACKEND, ".env")) {
 
 const children = [];
 
-/** 명령 하나를 띄운다. 끝날 때까지 기다리는 Promise 를 돌려준다 (종료 코드). shown: 화면에 보일 인자 (값을 가릴 때) */
-function start(name, cmd, args, cwd, env = {}, shown = args) {
-  console.log(`▶ ${name}: ${cmd} ${shown.join(" ")}`);
+/** 명령 하나를 띄운다. 끝날 때까지 기다리는 Promise 를 돌려준다 (종료 코드) */
+function start(name, cmd, args, cwd, env = {}) {
+  console.log(`▶ ${name}: ${cmd} ${args.join(" ")}`);
   const options = { cwd, env: { ...process.env, ...env }, stdio: "inherit" };
   // Windows 의 .bat·.cmd 는 셸을 거쳐야 실행된다: 인자를 따옴표로 감싼 한 줄로 넘긴다.
   // 그 밖에서는 프로세스 묶음을 따로 만들어, 끌 때 자식까지 한 번에 끈다
@@ -194,67 +189,6 @@ async function openWhenReady() {
   }
 }
 
-/** PATH 에 있으면 그 이름, 없으면 흔히 설치되는 자리에서 찾는다 */
-function findTool(name, places) {
-  if (spawnSync(name, ["--version"], { stdio: "ignore", shell: WIN }).status === 0) return name;
-  return places.find((p) => p && existsSync(p)) ?? null;
-}
-
-/** 지금 8080 서버가 개발 서버(가짜 로그인)인지 실제 연결 서버(Supabase 로그인)인지. 개발 로그인 주소에 GET 을 보내 본다: 있으면 405, 없으면 404 */
-async function serverMode() {
-  try {
-    const r = await fetch(`http://localhost:${PORTS.backend}/api/public/dev/login`);
-    return r.status === 404 ? "real" : "dev";
-  } catch {
-    return null;
-  }
-}
-
-/**
- * 연결된 폰·에뮬레이터에서 앱을 띄운다. 서버 종류에 맞춰 로그인을 고른다:
- * 실제 연결 서버면 web/.env.local 의 Supabase 주소·공개 키를 앱에 넘기고(웹과 같은 로그인), 개발 서버면 넘기지 않는다(이메일만으로 로그인).
- * 폰의 localhost:8080 을 이 컴퓨터 서버로 잇는 adb reverse 도 기기마다 한다. -- 뒤 인자는 flutter run 에 그대로 (예: -- -d 기기이름)
- */
-async function mobile() {
-  const flutter = findTool(WIN ? "flutter.bat" : "flutter", [
-    join(HOME, "development", "flutter", "bin", WIN ? "flutter.bat" : "flutter"),
-    WIN ? "C:\\dev\\flutter\\bin\\flutter.bat" : null,
-  ]);
-  const sdks = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(HOME, "Library", "Android", "sdk"),
-    "/opt/homebrew/share/android-commandlinetools", process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Android", "Sdk")];
-  const adb = findTool(WIN ? "adb.exe" : "adb", sdks.filter(Boolean).map((d) => join(d, "platform-tools", WIN ? "adb.exe" : "adb")));
-  if (!flutter) return console.error("✖ Flutter를 찾지 못했습니다. docs/guides/team-mobile.md 의 설치 표를 보세요"), 1;
-  if (!adb) return console.error("✖ adb를 찾지 못했습니다. Android SDK의 platform-tools 를 PATH에 넣으세요 (docs/guides/team-mobile.md)"), 1;
-
-  const mode = await serverMode();
-  if (!mode) return console.error(`✖ 서버(포트 ${PORTS.backend})가 꺼져 있습니다. 먼저 서버를 켜세요: npm run backend (개발) 또는 npm run real (실제 연결)`), 1;
-
-  const devices = (spawnSync(adb, ["devices"], { encoding: "utf8" }).stdout ?? "").split(/\r?\n/).slice(1)
-    .map((l) => l.trim().split(/\s+/)).filter(([id, state]) => id && state === "device").map(([id]) => id);
-  if (!devices.length) return console.error("✖ 연결된 폰·에뮬레이터가 없습니다. 폰은 USB 디버깅을 켜고 허용, 에뮬레이터는 먼저 켜세요 (adb devices 로 확인)"), 1;
-  for (const id of devices) spawnSync(adb, ["-s", id, "reverse", `tcp:${PORTS.backend}`, `tcp:${PORTS.backend}`], { stdio: "ignore" });
-  console.log(`  기기 ${devices.length}대의 localhost:${PORTS.backend} 를 이 컴퓨터 서버로 이었습니다: ${devices.join(", ")}`);
-
-  const defines = [];
-  if (mode === "real") {
-    const file = join(FRONTEND, ".env.local");
-    const url = envValue("NEXT_PUBLIC_SUPABASE_URL", file);
-    const key = envValue("NEXT_PUBLIC_SUPABASE_ANON_KEY", file);
-    if (!url || !key) return console.error("✖ 실제 연결 서버인데 web/.env.local 에 NEXT_PUBLIC_SUPABASE_URL·NEXT_PUBLIC_SUPABASE_ANON_KEY 가 없습니다 (docs/guides/team-setup.md)"), 1;
-    defines.push(`--dart-define=SUPABASE_URL=${url}`, `--dart-define=SUPABASE_ANON_KEY=${key}`);
-    console.log("  실제 연결 서버입니다 → 앱도 Supabase 로그인 (web/.env.local 값)");
-    // npm run real 이 띄운 공개 주소(ngrok)가 있으면 앱이 그 주소로 서버를 찾게 한다 → 설치 뒤에는 USB 선 없이 와이파이·LTE로 붙는다
-    const domain = envValue("NGROK_DOMAIN");
-    const tunnelUp = domain && (await fetch(`https://${domain}/v3/api-docs`).then((r) => r.ok, () => false));
-    if (tunnelUp) {
-      defines.push(`--dart-define=API_URL=https://${domain}`);
-      console.log("  공개 주소(ngrok)로 연결합니다 → 설치 뒤에는 USB 선을 빼도 됩니다 (이 컴퓨터와 서버가 켜져 있는 동안)");
-    } else console.log("  공개 주소(ngrok)가 꺼져 있어 USB 선(adb reverse)으로 연결합니다");
-  } else console.log("  개발 서버입니다 → 앱은 이메일만으로 로그인");
-  const args = ["run", ...defines, ...passthrough];
-  return start("앱", flutter, args, MOBILE, {}, args.map((a) => a.startsWith("--dart-define=SUPABASE_ANON_KEY=") ? "--dart-define=SUPABASE_ANON_KEY=(web/.env.local)" : a));
-}
-
 const COMMANDS = {
   backend: { about: "백엔드 개발 서버 (내장 DB·가짜 로그인, http://localhost:8080)", run: () => (requireFree("backend", "db") ? backend() : 1) },
   frontend: { about: "화면 개발 서버 (http://localhost:3000)", run: () => (requireFree("frontend") ? frontend() : 1) },
@@ -278,7 +212,6 @@ const COMMANDS = {
       return code;
     },
   },
-  mobile: { about: "연결된 폰·에뮬레이터에서 앱 실행. 서버 종류에 맞춰 로그인 자동(실제 연결이면 web/.env.local 의 Supabase). 예: mobile -- -d 기기이름", run: mobile },
   stop: { about: "켜져 있는 백엔드·화면·내장 DB를 끈다", run: stop },
   test: { about: "백엔드 테스트. 예: test -- -Prender, test -- --tests '*StorageConfigTest'", run: () => start("백엔드 테스트", GRADLEW, ["test", "--console=plain", ...passthrough], BACKEND) },
   check: {
@@ -292,12 +225,11 @@ const COMMANDS = {
     },
   },
   "gen-api": {
-    about: "백엔드 규격 → OpenAPI → 웹 타입 (web/src/api) → 앱 타입 (mobile/lib/api)",
+    about: "백엔드 규격 → OpenAPI → 웹 타입 (web/src/api)",
     run: async () => {
       if ((await start("OpenAPI 내보내기", GRADLEW, ["exportOpenApi", "-q", "--console=plain"], BACKEND)) !== 0) return 1;
       if ((await installIfNeeded()) !== 0) return 1;
-      if ((await start("웹 타입 생성", NPX, ["openapi-typescript", "src/api/openapi.json", "-o", "src/api/schema.d.ts"], FRONTEND)) !== 0) return 1;
-      return start("앱 타입 생성", PYTHON, [join("tools", "dart-api", "gen.py")], ROOT);
+      return start("웹 타입 생성", NPX, ["openapi-typescript", "src/api/openapi.json", "-o", "src/api/schema.d.ts"], FRONTEND);
     },
   },
   "api-check": {
@@ -306,10 +238,6 @@ const COMMANDS = {
       if ((await start("OpenAPI 내보내기", GRADLEW, ["exportOpenApi", "-q", "--console=plain"], BACKEND)) !== 0) return 1;
       return start("API 규격 비교", "git", ["diff", "--exit-code", "--stat", "--", "web/src/api/openapi.json"], ROOT);
     },
-  },
-  docs: {
-    about: "설명 문서·정의서 자동 검사 (README에 빠진 파일·깨진 링크). 예: docs -- --mark-reviewed",
-    run: () => start("문서 검사", DOCS_PYTHON, [join("tools", "docs", "check_docs.py"), ...passthrough], ROOT),
   },
   help: { about: "이 안내", run: help },
 };

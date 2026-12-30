@@ -1,7 +1,7 @@
 // 브랜드. 계정에 없으면 "내 브랜드"를 하나 만들어 쓴다.
 // 손으로 적은 칸(requiredNotices): 백엔드 규격이 나오면 생성 타입으로 바꾼다. 근거: docs/store-flow.md 4·6장.
 
-export const DEFAULT_SHOP_NAME = "내 브랜드";
+const DEFAULT_SHOP_NAME = "내 브랜드";
 export const NOTICE_MAX = 10;
 export const NOTICE_LENGTH = 100;
 

@@ -1,6 +1,6 @@
 # Run/local — 로컬 실행 코드
 
-**내 컴퓨터에서** 백엔드와 화면을 띄우고, 테스트·타입 생성·문서 만들기를 돌리는 명령을 한 곳에 모았다.
+**내 컴퓨터에서** 백엔드와 화면을 띄우고, 테스트·웹 타입 생성을 돌리는 명령을 한 곳에 모았다.
 Node만 있으면 Windows·macOS·Linux에서 같은 명령으로 돈다. (화면 폴더는 `web/`)
 서버(운영) 배포는 [docs/deploy.md](../../docs/deploy.md)에 있다 (`Run/server/`는 그 안내로 연결만 한다).
 
@@ -41,13 +41,11 @@ node Run/local/run.mjs dev --safe  # 직접
 | 바깥 서비스에 닿지 않게 함께 띄우기 | `npm run dev:safe` | `node Run/local/run.mjs dev --safe` | `dev-safe.cmd` · `dev-safe.command` |
 | 백엔드만 | `npm run backend` | `node Run/local/run.mjs backend` | |
 | 화면만 | `npm run frontend` | `node Run/local/run.mjs frontend` | |
-| 폰·에뮬레이터에서 앱 (서버 종류에 맞춰 로그인 자동, adb reverse 포함) | `npm run mobile` | `node Run/local/run.mjs mobile` | |
 | 켜진 것 끄기 | `npm run stop` | `node Run/local/run.mjs stop` | `stop.cmd` · `stop.command` |
 | 백엔드 테스트 | `npm test` | `node Run/local/run.mjs test` | |
 | 올리기 전 확인 (테스트 → 린트 → 빌드) | `npm run check` | `node Run/local/run.mjs check` | |
-| 백엔드 규격 → 웹·앱 타입 | `npm run gen:api` | `node Run/local/run.mjs gen-api` | |
+| 백엔드 규격 → 웹 타입 | `npm run gen:api` | `node Run/local/run.mjs gen-api` | |
 | API 규격이 그대로인지 확인 (리팩터링 때) | `npm run api-check` | `node Run/local/run.mjs api-check` | |
-| 설명 문서·정의서 자동 검사 | `npm run docs` | `node Run/local/run.mjs docs` | |
 
 띄운 뒤: 백엔드 http://localhost:8080 · 화면 http://localhost:3000
 
@@ -58,7 +56,6 @@ node Run/local/run.mjs dev --safe  # 직접
 ```bash
 node Run/local/run.mjs test -- -Prender                        # 실제 크로미움 렌더링까지
 node Run/local/run.mjs test -- --tests '*StorageConfigTest'    # 테스트 하나만
-node Run/local/run.mjs docs -- --mark-reviewed                 # 정의서 검토를 마쳤다고 표시
 ```
 
 ## `real`: 실제 연결로
@@ -95,7 +92,7 @@ node Run/local/run.mjs docs -- --mark-reviewed                 # 정의서 검�
 
 | 파일 | 역할 |
 | --- | --- |
-| `run.mjs` | 실행 코드 본체. 명령(`backend`·`frontend`·`dev`·`real`·`stop`·`test`·`check`·`gen-api`·`docs`)과 `--safe` |
+| `run.mjs` | 실행 코드 본체. 명령(`backend`·`frontend`·`dev`·`real`·`stop`·`test`·`check`·`gen-api`)과 `--safe` |
 | `dev.cmd · dev-safe.cmd · real.cmd · stop.cmd` | Windows에서 두 번 눌러 쓰는 묶음. `run.mjs`를 부르기만 한다 |
 | `dev.command · dev-safe.command · real.command · stop.command · phone.command` | 맥에서 두 번 눌러 쓰는 묶음. `run.mjs`를 부르기만 한다 |
 | `../../package.json` | `npm run …` 으로 부르는 이름표. 의존 패키지는 없다 |
@@ -108,8 +105,3 @@ node Run/local/run.mjs docs -- --mark-reviewed                 # 정의서 검�
 - 새 명령은 `run.mjs`의 `COMMANDS`에 더하고, 이 문서의 표와 맨 위 `package.json`에도 더한다
 - 비밀값을 이 폴더의 파일에 적지 않는다. 설정은 `backend/.env` 등에 그대로 둔다
 - 화면 패키지(`web/node_modules`)가 없으면 처음 한 번 자동으로 설치한다. JDK 25가 없으면 Gradle이 처음 한 번 내려받는다
-
-
-## `mobile`: 폰·에뮬레이터에서 앱
-
-서버(8080)를 먼저 켜 두고 실행한다. 개발 로그인 주소(`/api/public/dev/login`)에 GET을 보내 서버 종류를 알아낸다(개발 서버 405, 실제 연결 서버 404). 실제 연결이면 `web/.env.local`의 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 `flutter run --dart-define`으로 넘기고(화면에는 키를 가림), 개발 서버면 넘기지 않는다(이메일 로그인). 연결된 기기마다 `adb reverse tcp:8080 tcp:8080`. 실제 연결이고 `NGROK_DOMAIN` 공개 주소가 응답하면 `API_URL=https://<공개 주소>`도 넘겨, 설치 뒤에는 USB 없이 붙는다. Flutter·adb는 PATH, 없으면 흔한 설치 자리(`~/development/flutter`, Android SDK `platform-tools`: `ANDROID_HOME`·`~/Library/Android/sdk`·homebrew·`%LOCALAPPDATA%`)에서 찾는다. `--` 뒤는 `flutter run`에 그대로 (예: `npm run mobile -- -d 기기이름`). 팀원 안내는 [docs/guides/team-mobile.md](../../docs/guides/team-mobile.md).

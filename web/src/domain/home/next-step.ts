@@ -1,9 +1,9 @@
 // 홈 화면: 내 저장소 흐름에서 다음에 할 일 하나를 고른다.
 // 제품 없음 → 저장소에 제품 추가 / 확정 사실 없음 → 사실 넣기 / 확정 대기 있음 → 확인하기 / 준비됨 → 만들기.
 
-export type HomeStep = "product" | "facts" | "pending" | "make";
+type HomeStep = "product" | "facts" | "pending" | "make";
 
-export interface HomeProduct {
+interface HomeProduct {
   id: string;
   name?: string | null;
   /** 확정된 사실 수 */
@@ -12,7 +12,7 @@ export interface HomeProduct {
   pending: number;
 }
 
-export interface HomeNext {
+interface HomeNext {
   step: HomeStep;
   title: string;
   body: string;

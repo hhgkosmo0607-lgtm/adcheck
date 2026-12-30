@@ -2,7 +2,7 @@ import type { Genre, Template } from "./types";
 
 /** 가상 브랜드 광고 예시. 실물 사진은 Pexels, 문구는 예시용으로 미리 작성한다. */
 export type ExampleGenre = "GOODS" | "FASHION" | "BEAUTY" | "FOOD" | "APP";
-export type ExampleCopy = { title: string; body: string; label: string };
+type ExampleCopy = { title: string; body: string; label: string };
 export type ExampleSeries = {
   brand: string;
   product: string;

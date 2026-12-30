@@ -36,7 +36,7 @@ export function readReview(raw: unknown): TextReview {
   return { passed: r?.passed === true, findings };
 }
 
-export function mustFix(finding: Pick<TextFinding, "severity">): boolean {
+function mustFix(finding: Pick<TextFinding, "severity">): boolean {
   return finding.severity === "FAIL";
 }
 export function severityLabel(finding: Pick<TextFinding, "severity">): { label: string; tone: "bad" | "warn" } {
@@ -71,7 +71,7 @@ export function findingReason(finding: Pick<TextFinding, "rule" | "message">): s
   return `${label}: ${message}`;
 }
 
-export interface Piece {
+interface Piece {
   text: string;
   hit: boolean;
 }
@@ -86,7 +86,7 @@ export function markFound(sentence: string, found: string | null | undefined): P
   ].filter(p => p.text !== "");
 }
 
-export interface Segment {
+interface Segment {
   text: string;
   /** 이 조각에 걸린 지적의 번호(orderedFindings 기준, 0부터). 걸리지 않았으면 null */
   finding: number | null;

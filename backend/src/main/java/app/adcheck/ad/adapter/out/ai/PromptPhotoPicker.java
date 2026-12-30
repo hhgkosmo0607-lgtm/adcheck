@@ -112,10 +112,6 @@ public class PromptPhotoPicker implements PhotoPickerAi {
 	}
 
 	/** AI 답을 검사해 계획으로 만든다. 쓸 수 없으면 null. */
-	PhotoPlan parse(LlmResult res, CopyResult copy, List<Photo> photos) {
-		return parse(res, copy, photos, null);
-	}
-
 	private PhotoPlan parse(LlmResult res, CopyResult copy, List<Photo> photos, CreativeChoice choice) {
 		Dto dto = LlmJson.parse(mapper, res.text(), Dto.class);
 		if (dto.cards() == null) return null;

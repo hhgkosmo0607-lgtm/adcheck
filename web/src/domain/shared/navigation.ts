@@ -8,7 +8,7 @@ export const APP_DESCRIPTION = "자료에 있는 사실만으로 인스타 광�
 export const APP_THEME_COLOR = "#1857f0";
 export const APP_BACKGROUND_COLOR = "#ffffff";
 
-export interface NavItem {
+interface NavItem {
   href: string;
   label: string;
   /** 이 메뉴에 속하는 주소의 앞부분. 하위 화면에서도 같은 메뉴가 켜진다 */

@@ -9,14 +9,14 @@ import type { PageBlock, PageSection, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx, Textarea } from "@/ui/shared";
 import { useConfirm } from "@/ui/shared/confirm";
 
-export interface BlockActions {
+interface BlockActions {
   /** 처리 중인 블록의 이름표 */
   busy: string | null;
   edit(sectionIndex: number, blockIndex: number, draft: string): Promise<boolean>;
   remove(sectionIndex: number, blockIndex: number): Promise<boolean>;
 }
 
-export interface SectionActions {
+interface SectionActions {
   /** 처리 중인 블록·구역의 이름표 */
   busy: string | null;
   moveSection(sectionIndex: number, step: -1 | 1): Promise<boolean>;

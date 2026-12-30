@@ -10,12 +10,10 @@
     "real": "node Run/local/run.mjs real",
     "backend": "node Run/local/run.mjs backend",
     "frontend": "node Run/local/run.mjs frontend",
-    "mobile": "node Run/local/run.mjs mobile",
     "stop": "node Run/local/run.mjs stop",
     "test": "node Run/local/run.mjs test",
     "check": "node Run/local/run.mjs check",
     "gen:api": "node Run/local/run.mjs gen-api",
-    "api-check": "node Run/local/run.mjs api-check",
-    "docs": "node Run/local/run.mjs docs"
+    "api-check": "node Run/local/run.mjs api-check"
   }
 }

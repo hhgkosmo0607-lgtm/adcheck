@@ -13,7 +13,7 @@ export function categoryLabel(page: Pick<PageView, "category" | "categoryLabel">
   return `${page.categoryLabel?.trim() || page.category} 구성`;
 }
 
-export type BlockLook = "text" | "bullet" | "spec" | "notice";
+type BlockLook = "text" | "bullet" | "spec" | "notice";
 const LOOK: Record<string, BlockLook> = { TEXT: "text", BULLET: "bullet", SPEC_ROW: "spec", NOTICE: "notice" };
 export function blockLook(type: string): BlockLook {
   return LOOK[type] ?? "text";

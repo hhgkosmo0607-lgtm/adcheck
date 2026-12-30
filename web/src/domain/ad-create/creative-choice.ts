@@ -2,9 +2,9 @@ import creativeRules from "./creative-rules.json";
 
 /** 예시 방향과 광고별 자료. 외부 확인 완료를 뜻하지 않으며 사용자 확인을 받는다. */
 export type CreativeDirection = "PHOTO" | "FEATURE" | "LIFESTYLE" | "COMPARISON" | "REVIEW" | "OFFER";
-export type CreativePreference = "BIG_PHOTO" | "SHORT_COPY" | "COLOR" | "FLOW" | "TONE";
-export type CreativeLayout = "PHOTO_FIRST" | "COPY_FIRST";
-export type ComparisonItem = { productId: string; factId: string };
+type CreativePreference = "BIG_PHOTO" | "SHORT_COPY" | "COLOR" | "FLOW" | "TONE";
+type CreativeLayout = "PHOTO_FIRST" | "COPY_FIRST";
+type ComparisonItem = { productId: string; factId: string };
 export type CreativeEvidence = {
   comparison?: { criterion: string; unit: string; checkedOn: string; items: ComparisonItem[]; confirmed: boolean };
   review?: { productId: string; quote: string; sourceUrl: string; approved: boolean };
@@ -26,10 +26,6 @@ export const CREATIVE_EXAMPLES = [
   { id: "COMPARISON", name: "같은 기준으로 비교", description: "여러 제품의 근거 있는 특징을 같은 기준으로 비교해요." },
   { id: "REVIEW", name: "실제 후기 중심으로", description: "광고 사용을 확인한 원문과 출처를 함께 소개해요." },
   { id: "OFFER", name: "가격과 혜택을 분명하게", description: "정상가·혜택가·기간·조건을 빠짐없이 안내해요." },
-] as const;
-export const CREATIVE_PREFERENCES = [
-  { id: "BIG_PHOTO", label: "큰 사진" }, { id: "SHORT_COPY", label: "짧은 글" },
-  { id: "COLOR", label: "색감" }, { id: "FLOW", label: "내용 흐름" }, { id: "TONE", label: "말투" },
 ] as const;
 export function chooseCreative(direction: CreativeDirection): CreativeChoice {
   return { version: "choice-v2", direction, preferences: [], layout: DIRECTION_RULES[direction].layout as CreativeLayout };

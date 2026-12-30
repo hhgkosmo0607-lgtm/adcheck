@@ -1,5 +1,5 @@
 /** 연결 상태와 결과 안내. 키 원문은 화면 계약에 없다. */
-export type AiConnection = {
+type AiConnection = {
   provider?: string; status?: string; keyLast4?: string;
   connectedAt?: string; lastUsedAt?: string;
 };

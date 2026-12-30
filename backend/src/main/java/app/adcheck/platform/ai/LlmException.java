@@ -1,7 +1,6 @@
 package app.adcheck.platform.ai;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 import app.adcheck.shared.domain.RetryableFailure;
@@ -56,11 +55,6 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 		return new LlmException(kind, message, spent == null ? null : spent.costUsd(), spent);
 	}
 
-	/** 요금이 나간 실패면 그 비용, 아니면 null */
-	public BigDecimal billed() {
-		return billed;
-	}
-
 	/** 실패한 호출을 사용량 기록에 남길 때 쓰는 모델 이름 */
 	public static final String FAILED_MODEL = "failed";
 
@@ -96,14 +90,6 @@ public class LlmException extends RuntimeException implements RetryableFailure, 
 	public LlmException withUsages(List<LlmUsage> attempts) {
 		this.usages = List.copyOf(attempts);
 		return this;
-	}
-
-	/** 이 호출 앞에 실패한 시도들(사용자 키 경로 등)을 앞에 붙인다. 이 예외의 줄이 아직 없으면 earlier만 남는다 */
-	LlmException after(List<LlmUsage> earlier) {
-		if (earlier.isEmpty()) return this;
-		var all = new ArrayList<LlmUsage>(earlier);
-		all.addAll(usages());
-		return withUsages(all);
 	}
 
 	/** 사용량 줄이 아직 없으면 이 호출 한 번의 줄로 채운다 */

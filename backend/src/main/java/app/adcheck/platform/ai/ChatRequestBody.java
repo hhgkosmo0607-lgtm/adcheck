@@ -22,10 +22,6 @@ final class ChatRequestBody {
 		static final Wire BASIC = new Wire(true, false, true);
 	}
 
-	static Map<String, Object> create(LlmCall call, String model, ChatLlmClient.Provider provider) {
-		return create(call, model, provider, Wire.BASIC);
-	}
-
 	static Map<String, Object> create(LlmCall call, String model, ChatLlmClient.Provider provider, Wire wire) {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("model", model);

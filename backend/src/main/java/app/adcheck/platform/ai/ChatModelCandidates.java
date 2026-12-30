@@ -77,10 +77,6 @@ final class ChatModelCandidates {
 		this.clock = clock;
 	}
 
-	void failed(String model, LlmException.Kind kind) {
-		failed(model, kind, null);
-	}
-
 	/** @param key 사용자 키로 불렀으면 그 키, 서비스 키면 null */
 	void failed(String model, LlmException.Kind kind, KeyScope key) {
 		Instant now = clock.instant();

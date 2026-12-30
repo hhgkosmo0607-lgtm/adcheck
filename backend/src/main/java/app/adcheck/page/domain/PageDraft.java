@@ -59,10 +59,6 @@ public record PageDraft(String title, List<Section> sections) {
 		return new PageDraft(title, rest);
 	}
 
-	public PageDraft withTitle(String title) {
-		return new PageDraft(title, sections);
-	}
-
 	/** 블록 하나를 바꾼 사본 */
 	public PageDraft withBlock(int sectionIndex, int blockIndex, Block block) {
 		var blocks = new ArrayList<>(sections.get(sectionIndex).blocks());

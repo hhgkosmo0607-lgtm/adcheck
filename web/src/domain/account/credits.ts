@@ -2,7 +2,7 @@
  * 이번 달 제작 크레딧. 블로그 글·상세페이지·인스타 광고를 하나 만들 때마다 1개 쓰고, 만들다 실패하면 돌려받는다.
  * 요금제 판단·안내 문구는 이곳에서만 한다 (화면은 값을 비교하지 않는다).
  */
-export type Credits = {
+type Credits = {
   plan?: string;
   month?: string;
   allowance?: number;

@@ -20,7 +20,7 @@ export function minimumCards(template: Template, mode: AdMode, productCount: num
 }
 
 /** 사진만 구성: 표지(브랜드·제품명) + 글 없는 사진 카드. 장수는 사진 수(2~10장)로 서버가 정한다. */
-export const PHOTO_ONLY_MIN = 2;
+const PHOTO_ONLY_MIN = 2;
 const MAX_CARDS = 10;
 
 /** 사진만 구성인지. 화면은 이 함수만 보고 장수·배치·사진 옵션을 숨긴다. */
