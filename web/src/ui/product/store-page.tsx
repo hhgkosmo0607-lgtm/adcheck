@@ -9,6 +9,7 @@ import { useLoad } from "@/application/shared/use-load";
 import { useShop } from "@/application/shared/use-shop";
 import { brandDocDeleteMessage, brandDocDetail } from "@/domain/product/documents";
 import { duplicateNames, readFacts, storeCounts } from "@/domain/product/facts";
+import { displayPrice } from "@/domain/product/price";
 import { Button, Card, Empty, ErrorText, Input, PageTitle, Spinner } from "@/ui/shared";
 import { DocumentsPanel, type DocumentsTexts } from "./documents-panel";
 import { ShopSwitcher } from "@/ui/shared/shop-switcher";
@@ -60,7 +61,7 @@ function StoreProducts({ shopId }: { shopId: string }) {
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[17px] font-bold">{p.name}</span>
-                      {p.price && <span className="block truncate text-sm text-muted">{p.price}</span>}
+                      {p.price && <span className="block truncate text-sm text-muted">{displayPrice(p.price)}</span>}
                     </span>
                   </span>
                   <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">

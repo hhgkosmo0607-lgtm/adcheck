@@ -8,11 +8,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,7 +30,6 @@ import app.adcheck.shared.domain.ai.LlmUsage;
 class CliLlmClient implements LlmClient {
 	private static final Logger log = LoggerFactory.getLogger(CliLlmClient.class);
 	private static final long TIMEOUT_SECONDS = 600;
-	private static final Pattern CODEX_TOKENS = Pattern.compile("tokens used\\s*\\n?\\s*([\\d,]+)");
 
 	private final String model;
 	private final String other;
@@ -112,7 +110,7 @@ class CliLlmClient implements LlmClient {
 
 	private LlmResult codex(LlmCall call, String model, Path dir, List<Path> images, long start) throws IOException {
 		Path last = dir.resolve("answer.txt");
-		List<String> cmd = new ArrayList<>(List.of("codex", "exec", "-m", model, "-s", "read-only", "--skip-git-repo-check",
+		List<String> cmd = new ArrayList<>(List.of("codex", "exec", "--json", "-m", model, "-s", "read-only", "--skip-git-repo-check",
 				"-C", dir.toString(), "-o", last.toString()));
 		for (Path p : images) {
 			cmd.add("-i");
@@ -126,10 +124,30 @@ class CliLlmClient implements LlmClient {
 			throw new LlmException(limit ? LlmException.Kind.RATE_LIMIT : LlmException.Kind.BAD_RESPONSE,
 					limit ? "Codex 사용 한도" : "빈 응답 (codex " + model + ")");
 		}
-		Matcher m = CODEX_TOKENS.matcher(out);
-		int total = m.find() ? Integer.parseInt(m.group(1).replace(",", "")) : 0;
-		return new LlmResult(text, new LlmUsage(call.stage(), "cli:" + model, total, 0, 0, BigDecimal.ZERO,
-				System.currentTimeMillis() - start));
+		return new LlmResult(text, codexUsage(out, call, model, System.currentTimeMillis() - start));
+	}
+
+	/** exec --json의 완료 이벤트만 읽는다. 캐시와 생각 토큰은 각각 입력과 출력에 이미 포함되어 있다. */
+	LlmUsage codexUsage(String out, LlmCall call, String model, long duration) {
+		for (String line : out.lines().toList()) {
+			if (!line.stripLeading().startsWith("{")) continue;
+			JsonNode event;
+			try {
+				event = mapper.readTree(line);
+			} catch (JacksonException ignored) {
+				// 표준 오류의 경고가 섞여도 답과 다음 이벤트를 버리지 않는다.
+				continue;
+			}
+			if (!"turn.completed".equals(event.path("type").asString(""))) continue;
+			JsonNode usage = event.path("usage");
+			if (!usage.isObject()) continue;
+			JsonNode cached = usage.path("cached_input_tokens");
+			return new LlmUsage(call.stage(), "cli:" + model, usage.path("input_tokens").asInt(0),
+					usage.path("output_tokens").asInt(0), usage.path("reasoning_output_tokens").asInt(0),
+					BigDecimal.ZERO, duration, null, cached.isNumber() ? cached.asInt() : null);
+		}
+		log.warn("Codex 사용량을 찾지 못했습니다");
+		return new LlmUsage(call.stage(), "cli:" + model, 0, 0, BigDecimal.ZERO, duration);
 	}
 
 	/** 사진은 파일로 넘기고 순서를 글로 알린다 (Claude는 Read 도구로 본다) */

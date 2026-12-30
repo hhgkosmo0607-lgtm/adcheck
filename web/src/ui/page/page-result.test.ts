@@ -40,3 +40,15 @@ test("통과한 글은 다시 검수 단추가 없고, 다른 일을 하는 중�
   editor.busy = "0:0";
   expect(recheckButton(page)!.props.disabled).toBe(true);
 });
+
+test("좁은 화면에서 본문 위 검수 요약을 누르면 검수표로 간다", () => {
+  for (const report of [page.report, { passed: true, findings: [] }]) {
+    const tree = elements(PageResult({ page: { ...page, kind: "BLOG", report }, onChanged: () => {} }));
+    const link = tree.find(e => e.type === "a" && e.props.href === "#page-report");
+    expect(link).toBeDefined();
+    expect(link!.props.className).toContain("md:hidden");
+    expect(link!.props.children).toBe(report?.passed ? "검수 통과 · 검수표 보기" : "고칠 곳 1개 · 검수표 보기");
+    expect(tree.indexOf(link!)).toBeLessThan(tree.findIndex(e => e.type === "body"));
+    expect(tree.some(e => e.props.id === "page-report")).toBe(true);
+  }
+});

@@ -25,6 +25,12 @@ export function reportCounts(page: Pick<PageView, "report">): { passed: boolean;
   return { passed: canExport(page), fails, checks: findings.length - fails };
 }
 
+/** 좁은 화면에서 검수표로 가기 전에 보여 줄 한 줄 */
+export function reviewLinkLabel({ passed, fails, checks }: ReturnType<typeof reportCounts>): string {
+  const result = passed ? "검수 통과" : fails ? `고칠 곳 ${fails}개` : "검수 실패";
+  return `${result}${checks ? ` · 확인 권장 ${checks}개` : ""} · 검수표 보기`;
+}
+
 /** 블록에 걸린 지적 (본문에서 그 문장 바로 아래에 보인다). 고쳐야 할 것이 앞 */
 export function blockFindings(page: Pick<PageView, "report">, sectionIndex: number, blockIndex: number): PageFinding[] {
   const hits = findingsOf(page).filter(f => f.sectionIndex === sectionIndex && f.blockIndex === blockIndex);

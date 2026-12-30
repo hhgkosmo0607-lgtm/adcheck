@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRepositories } from "@/application/repositories";
 import type { ProductSummary } from "@/application/shared/types";
+import { displayPrice } from "@/domain/product/price";
 import { Button, Chip, ErrorText, Input } from "@/ui/shared";
 
 /** 브랜드의 제품 목록과 "제품 추가". 추가하면 바로 그 제품의 저장소로 간다. */
@@ -47,7 +48,7 @@ export function BrandProducts({ brandId, products }: { brandId: string; products
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className="block text-xs text-muted">
-                    {p.price ? `${p.price} · ` : ""}사진 {p.photoCount ?? 0}장 · 사실 {p.factCount ?? 0}개
+                    {p.price ? `${displayPrice(p.price)} · ` : ""}사진 {p.photoCount ?? 0}장 · 사실 {p.factCount ?? 0}개
                   </span>
                 </span>
                 {!p.factCount && <Chip tone="warn">사실을 넣어 주세요</Chip>}

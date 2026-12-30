@@ -126,4 +126,25 @@ class PageQueriesTest {
 		var materials = PageMaterials.of(catalog.sheet(USER, page.productId()), page.options(), catalog.retiredFacts(USER, page.productId()));
 		assertThat(materials.check(fixed, page.locale()).passed()).isTrue();
 	}
+
+	@Test
+	void editingAFeatureIntoAPriceDoesNotKeepTheOldGround() {
+		when(catalog.sheet(any(), any())).thenReturn(Samples.sheet());
+		var page = passedPage();
+		var edit = new EditPage(store, catalog, mock(PageImages.class), new BlogPhotos(query -> List.of()));
+		var edited = edit.edit(USER, page.id(), 0, 0, "가격은 29,000원이에요.", false);
+		assertThat(edited.draft().block(0, 0).orElseThrow().factIds()).isEmpty();
+		assertThat(edited.report().passed()).isTrue();
+	}
+
+	@Test
+	void readingAnOldPostCorrectsOnlyTheDisplayedGrounds() {
+		when(catalog.sheet(any(), any())).thenReturn(Samples.sheet());
+		var page = passedPage();
+		var draft = page.draft().withBlock(0, 0, Block.text("가격은 29,000원이에요.", List.of("fact_01")));
+		var original = page.edited(draft, page.report(), page.images());
+		store.save(USER, original);
+		assertThat(queries.get(USER, page.id()).page().draft().block(0, 0).orElseThrow().factIds()).isEmpty();
+		assertThat(store.find(USER, page.id())).contains(original);
+	}
 }

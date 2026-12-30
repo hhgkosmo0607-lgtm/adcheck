@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { showsImages } from "@/domain/page/page";
-import { blockKey, blockLook, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, sectionLabel, specRow, stockFor } from "@/domain/page/sections";
+import { blockKey, blockLook, canChangePhotos, canRemoveSection, evidenceLabel, factOf, hasNotice, needsPhotoUpload, sectionLabel, specRow, stockFor } from "@/domain/page/sections";
 import { blockFindings, blockSeverity, ruleLabel, severityLabel } from "@/domain/page/review";
 import type { PageBlock, PageSection, PageView } from "@/domain/page/types";
 import { Button, Card, Chip, cx, Textarea } from "@/ui/shared";
@@ -46,6 +47,12 @@ export function PageBody({ page, highlight, actions }: { page: PageView; highlig
       <Card>
         <article className="max-w-2xl">
           <p className="mb-4 rounded-lg bg-wash px-3 py-2 text-sm text-muted">문장을 누르면 고치거나 지울 수 있어요. ‘근거 1’ 같은 표시를 누르면 어떤 자료로 쓴 문장인지 볼 수 있어요. 구역 오른쪽 위 단추로 순서를 바꾸거나 구역을 지울 수 있어요.</p>
+          {needsPhotoUpload(page) && (
+            <p className="mb-4 text-sm">
+              제품 사진을 올리면 글에 사진을 넣을 수 있어요.{" "}
+              <Link href={`/products/${page.productId}?tab=photos`} className="font-semibold text-accent underline">사진 올리기</Link>
+            </p>
+          )}
           {page.sections?.some(stockFor) && (
             <p className="mb-4 text-sm text-muted">
               참고 이미지는 분위기를 보여 주는 사진이에요. 내보내기 전에 제품으로 오해할 사진이나 상표·로고가 보이는 사진은 빼 주세요.

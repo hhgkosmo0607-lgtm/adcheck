@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePageEditor } from "@/application/page/use-page-editor";
-import { firstFixTarget, reportCounts } from "@/domain/page/review";
+import { firstFixTarget, reportCounts, reviewLinkLabel } from "@/domain/page/review";
 import type { PageView } from "@/domain/page/types";
 import { Button, Card, Chip, ErrorText } from "@/ui/shared";
 import { PageBody } from "./page-body";
@@ -35,7 +35,10 @@ export function PageResult({ page, onChanged }: { page: PageView; onChanged: (pa
     <div className="flex flex-col gap-5 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
       <div className="contents xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:block xl:max-h-[calc(100dvh-3rem)] xl:space-y-5 xl:overflow-y-auto">
         <Card className="order-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <a href={`#${REPORT_ID}`} className="inline-flex min-h-9 items-center text-sm font-semibold text-accent underline md:hidden">
+            {reviewLinkLabel(counts)}
+          </a>
+          <div className="hidden flex-wrap items-center gap-2 md:flex">
             <h2 className="mr-1 text-lg font-bold">검수 결과</h2>
             {counts.passed && <Chip tone="ok">통과</Chip>}
             {counts.fails > 0 && <Chip tone="bad">고쳐야 함 {counts.fails}</Chip>}

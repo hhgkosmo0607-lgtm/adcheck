@@ -5,6 +5,7 @@ import { useState } from "react";
 import { collapse, COLLAPSED_PRODUCTS } from "@/domain/shared/collapse";
 import { Button, cx, ErrorText, Input } from "@/ui/shared";
 import type { ProductSummary } from "@/application/shared/types";
+import { PriceInput } from "./price-input";
 
 /**
  * 어떤 제품을 광고하나요? 이전에 광고한 제품은 사진·장점이 그대로 남아 있어 고르기만 하면 된다.
@@ -121,7 +122,7 @@ export function ProductPicker({
         <form onSubmit={create} className="space-y-2 rounded-xl border border-line p-3">
           <Input required maxLength={80} placeholder="제품 이름 (예: 데일리 텀블러 480ml)" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <Input maxLength={40} placeholder="가격 (선택)" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <PriceInput placeholder="가격 (선택)" value={price} onChange={setPrice} />
             <Input type="url" maxLength={500} placeholder="판매 링크 (선택)" value={salesUrl} onChange={(e) => setSalesUrl(e.target.value)} />
           </div>
           <div className="flex gap-2">

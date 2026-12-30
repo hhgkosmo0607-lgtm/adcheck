@@ -9,6 +9,7 @@ import app.adcheck.catalog.application.api.ProductSheet;
 import app.adcheck.catalog.application.api.ProductSheet.RetiredFact;
 import app.adcheck.page.domain.Fact;
 import app.adcheck.page.domain.Grounds;
+import app.adcheck.page.domain.NumericCitations;
 import app.adcheck.page.domain.PageAssembly;
 import app.adcheck.page.domain.PageDraft;
 import app.adcheck.page.domain.PageKind;
@@ -71,6 +72,10 @@ public record PageMaterials(ProductSheet context, Grounds grounds, PageAssembly.
 
 	public List<UUID> photoIds(PageKind kind) {
 		return photos(context, kind).stream().map(ProductSheet.Photo::id).toList();
+	}
+
+	public PageDraft correctCitations(PageDraft draft, String locale) {
+		return new NumericCitations(PageLanguage.of(locale).numbers(), grounds).correct(draft);
 	}
 
 	/** 규칙 검수: 브랜드 금지 표현과 질병·치료 표현 목록을 함께 넘긴다 */

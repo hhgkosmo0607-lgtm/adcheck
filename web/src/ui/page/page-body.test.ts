@@ -37,3 +37,16 @@ test("제품 사진 목록이 비어 있어도 참고 이미지를 다시 고르
   expect(html).toContain("참고 이미지 빼기");
   expect(html).not.toContain("제품 사진으로 바꾸기");
 });
+
+test("제품 사진이 없는 블로그만 해당 제품의 사진 올리기로 안내한다", () => {
+  const href = 'href="/products/p?tab=photos"';
+  const intro = { kind: "INTRO" } as const;
+  for (const sections of [[intro], [intro, page.sections![1]]]) {
+    const html = render({ ...page, photos: [], sections });
+    expect(html).toContain("제품 사진을 올리면");
+    expect(html).toContain(href);
+  }
+  expect(render(page)).not.toContain(href);
+  expect(render({ ...page, sections: [intro], photos: [{ id: "p", url: "/p.jpg" }] })).not.toContain(href);
+  expect(render({ ...page, kind: "DETAIL", sections: [] })).not.toContain(href);
+});

@@ -9,6 +9,7 @@ import { useLoad } from "@/application/shared/use-load";
 import { adHref, composeProblem, compositionSummary, keepComposition, OUTPUTS, pageOutputs, pageRequests, restoreComposition, resultHref, selectedCategory, startComposition, toggle, wantsAd, wantsDetail, type Category, type Composition, type PageOutput } from "@/domain/make/make";
 import { creditsHint, creditsProblem, remainingCredits } from "@/domain/account/credits";
 import { confirmedFacts, groupFacts, readFacts } from "@/domain/product/facts";
+import { displayPrice } from "@/domain/product/price";
 import type { PageCategoryOption } from "@/domain/page/types";
 import type { StoreFact } from "@/domain/product/store-types";
 import { noticesOf } from "@/domain/shop/shop";
@@ -188,7 +189,7 @@ function Compose({ productId, name, price, facts, pending, notices, category, ca
             </Field>
             <label className="flex min-h-10 cursor-pointer items-center gap-3 text-[15px]">
               <input type="checkbox" checked={c.includePrice} onChange={e => set({ includePrice: e.target.checked })} />
-              <span>가격 넣기 <span className="text-muted">{price ? `(${price})` : "(기본 정보에 가격이 없으면 들어가지 않아요)"}</span></span>
+              <span>가격 넣기 <span className="text-muted">{price ? `(${displayPrice(price)})` : "(기본 정보에 가격이 없으면 들어가지 않아요)"}</span></span>
             </label>
             <Field label="말투 메모 (선택)" hint="비워 두면 브랜드 설정의 말투를 써요">
               <Input maxLength={200} placeholder="예: 친구에게 말하듯 편하게" value={c.tone} onChange={e => set({ tone: e.target.value })} />

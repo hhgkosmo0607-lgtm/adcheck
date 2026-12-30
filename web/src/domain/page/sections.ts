@@ -82,6 +82,11 @@ export function canChangePhotos(page: Pick<PageView, "kind" | "photos">): boolea
   return (page.photos ?? []).length > 0;
 }
 
+/** 참고 이미지는 제품 사진이 아니다. 이미 쓸 수 있는 사진이 있으면 구역에서 바로 고른다. */
+export function needsPhotoUpload(page: Pick<PageView, "kind" | "sections" | "photos">): boolean {
+  return page.kind === "BLOG" && !canChangePhotos(page) && !page.sections?.some(section => section.photoId || section.photoUrl);
+}
+
 /** 제품 사진을 우선한다. 첫 구역·도입·상세 구역에는 참고 이미지를 표시하지 않는다. */
 export function stockFor(section: PageSection, index: number): StockPhoto | null {
   if (index <= 0 || section.photoId || section.photoUrl || !section.stockPhoto?.stock) return null;

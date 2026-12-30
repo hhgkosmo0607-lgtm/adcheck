@@ -18,6 +18,7 @@ import { DocumentsPanel } from "./documents-panel";
 import { FactList } from "./fact-list";
 import { LinkFacts } from "./link-facts";
 import { PhotoPicker } from "./photo-picker";
+import { PriceInput } from "./price-input";
 import { ProductPages } from "./product-pages";
 import { SpecsEditor } from "./specs-editor";
 
@@ -151,7 +152,7 @@ function ProductInfoForm({ detail, onSaved }: { detail: ProductDetail; onSaved: 
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="가격">
-          <Input maxLength={40} placeholder="29,000원" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <PriceInput placeholder="29,000원" value={price} onChange={setPrice} />
         </Field>
         <Field label="판매 링크" hint="자료 탭에서 이 주소의 사실과 사진을 가져올 수 있어요">
           <Input type="url" maxLength={500} placeholder="https://" value={salesUrl} onChange={(e) => setSalesUrl(e.target.value)} />

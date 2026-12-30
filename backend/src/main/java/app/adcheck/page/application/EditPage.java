@@ -119,6 +119,7 @@ public class EditPage {
 	private Page save(UserId user, Page page, PageDraft draft) {
 		var materials = PageMaterials.of(catalog.sheet(user, page.productId()), page.options(),
 				catalog.retiredFacts(user, page.productId()));
+		draft = materials.correctCitations(draft, page.locale());
 		PageReport report = materials.check(draft, page.locale());
 		// AI 의미 검수의 표시는 인용한 문장이 글에 그대로 남아 있을 때만 이어 간다 (자리는 다시 찾는다)
 		var carried = new ArrayList<Finding>();

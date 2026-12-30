@@ -25,6 +25,62 @@ class FactLockTest {
 	}
 
 	@Test
+	void priceFactCanCorrectAnIdEvenWithoutAProductPrice() {
+		var basis = new Grounds(List.of(new Fact("a", "무게 280g", ""), new Fact("b", "가격 39,000원", "")), List.of());
+		var draft = new PageDraft("제품", List.of(new Section(SectionKind.CLOSING, null, null,
+				List.of(text("가격은 39,000원입니다.", "a")))));
+		assertThat(lock.lock(draft, basis, "제품").draft().block(0, 0)).contains(text("가격은 39,000원입니다.", "b"));
+	}
+
+	@Test
+	void preservesAnUnparsedPriceAndEvidenceOnlySupport() {
+		var basis = new Grounds(List.of(new Fact("a", "판매가 39000", ""), new Fact("b", "기본 가격", "39,000원")),
+				List.of("39,000원"));
+		var block = text("가격은 39,000원이에요.", "a", "b");
+		var draft = new PageDraft("제품", List.of(new Section(SectionKind.CLOSING, null, null, List.of(block))));
+		assertThat(lock.lock(draft, basis, "제품").draft().block(0, 0)).contains(block);
+	}
+
+	@Test
+	void simpleQuantityMustMatchTheAttributeAndUnit() {
+		var basis = new Grounds(List.of(new Fact("a", "무게 480g", ""), new Fact("b", "용량 0.48L", ""),
+				new Fact("c", "증정품 480ml", "")), List.of("용량 480ml"));
+		var draft = new PageDraft("제품", List.of(new Section(SectionKind.FEATURE, null, null,
+				List.of(text("용량은 480ml입니다.", "a")))));
+		assertThat(lock.lock(draft, basis, "제품").draft().block(0, 0).orElseThrow().factIds()).containsExactly("b");
+	}
+
+	@Test
+	void onlyPriceFactsBelongOnAStandalonePrice() {
+		var basis = new Grounds(List.of(new Fact("a", "노트북 수납 가능", ""), new Fact("b", "안쪽 주머니", ""),
+				new Fact("price", "판매가 3만 9천 원", "")), List.of("39,000원"));
+		var draft = new PageDraft("제품", List.of(
+				new Section(SectionKind.CLOSING, null, null, List.of(text("가격은 39,000원이에요.", "a", "b"))),
+				new Section(SectionKind.FEATURE, null, null, List.of(text("판매가: 39000원", "price", "a")))));
+		var result = lock.lock(draft, basis, "제품");
+		assertThat(result.dropped()).isEmpty();
+		assertThat(result.draft().block(0, 0).orElseThrow().factIds()).containsExactly("price");
+		assertThat(result.draft().block(1, 0).orElseThrow().factIds()).containsExactly("price");
+	}
+
+	@Test
+	void priceFromProductAloneDoesNotNeedUnrelatedFacts() {
+		var result = lockOne(text("가격은 29,000원입니다.", "fact_01", "fact_02"));
+		assertThat(result.draft().block(0, 0).orElseThrow().factIds()).isEmpty();
+	}
+
+	@Test
+	void preservesGroundsForOtherClaimsAndRejectsUnknownIds() {
+		for (String sentence : List.of("12시간 보온에 가격은 29,000원이에요.", "따뜻함이 오래가요. 가격은 29,000원입니다.",
+				"29,000원에 가벼운 제품을 만나 보세요.", "가격은 29,000원, 무게는 280g입니다.")) {
+			var original = text(sentence, "fact_01", "fact_02");
+			assertThat(lockOne(original).draft().block(0, 0)).contains(original);
+		}
+		assertThat(lockOne(text("가격은 29,000원이에요.", "unknown")).dropped()).hasSize(1);
+		assertThat(lockOne(text("가격은 99,000원이에요.", "fact_01")).dropped()).hasSize(1);
+	}
+
+	@Test
 	void unknownFactIdIsDropped() {
 		var locked = lockOne(text("오래 따뜻해요.", "fact_09"));
 		assertThat(locked.draft().sections()).isEmpty();

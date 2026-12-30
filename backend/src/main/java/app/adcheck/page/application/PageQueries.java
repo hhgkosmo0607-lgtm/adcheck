@@ -47,12 +47,26 @@ public class PageQueries {
 	}
 
 	public Detail get(UserId user, UUID id) {
-		return detail(user, store.find(user, id).orElseThrow(() -> new NotFoundException("글")));
+		var page = stored(user, id);
+		var ctx = catalog.sheet(user, page.productId());
+		if (page.done()) {
+			// 예전 글도 화면에서는 근거를 바로잡는다. 내보내기 검수와 동시 수정 비교에는 저장 원본을 쓴다.
+			var draft = PageMaterials.of(ctx, page.options()).correctCitations(page.draft(), page.locale());
+			page = page.edited(draft, page.report(), page.images());
+		}
+		return detail(ctx, page);
+	}
+
+	private Page stored(UserId user, UUID id) {
+		return store.find(user, id).orElseThrow(() -> new NotFoundException("글"));
 	}
 
 	/** 방금 고친 글처럼 이미 읽은 글에 재료를 붙인다 */
 	public Detail detail(UserId user, Page page) {
-		var ctx = catalog.sheet(user, page.productId());
+		return detail(catalog.sheet(user, page.productId()), page);
+	}
+
+	private Detail detail(ProductSheet ctx, Page page) {
 		var paths = new LinkedHashMap<UUID, String>();
 		for (ProductSheet.Photo photo : PageMaterials.photos(ctx, page.kind())) paths.put(photo.id(), photo.storagePath());
 		return new Detail(page, ctx.facts().stream().map(f -> new Fact(f.code(), f.content(), f.evidence())).toList(), paths);
@@ -72,7 +86,7 @@ public class PageQueries {
 	public Exported export(UserId user, UUID id, String format, Function<String, String> photoUrl) {
 		var chosen = PageExport.Format.read(format);
 		if (chosen == null) throw new BadRequestException("내보낼 형식은 md 또는 html로 골라주세요");
-		Detail detail = get(user, id);
+		Detail detail = detail(user, stored(user, id));
 		Page page = detail.page();
 		if (!page.exportable()) throw new ConflictException(page.done()
 				? "검수에서 걸린 곳을 고친 뒤 내보낼 수 있어요" : "다 만들어진 글만 내보낼 수 있어요");

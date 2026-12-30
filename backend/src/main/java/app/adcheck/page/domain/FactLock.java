@@ -31,6 +31,7 @@ public final class FactLock {
 	 * @param fallbackTitle 제목이 사실과 맞지 않을 때 대신 쓸 제목 (제품 이름)
 	 */
 	public Locked lock(PageDraft draft, Grounds grounds, String fallbackTitle) {
+		var citations = new NumericCitations(numbers, grounds);
 		var dropped = new ArrayList<Dropped>();
 		var sections = new ArrayList<Section>();
 		for (Section section : draft.sections()) {
@@ -39,7 +40,8 @@ public final class FactLock {
 				continue;
 			}
 			var kept = new ArrayList<Block>();
-			for (Block block : section.blocks()) {
+			for (Block original : section.blocks()) {
+				Block block = citations.correct(original);
 				var reason = block.text().isEmpty() ? Optional.of("빈 글입니다") : reason(block, grounds);
 				if (reason.isPresent()) dropped.add(new Dropped(block.text(), reason.get()));
 				else kept.add(block);
